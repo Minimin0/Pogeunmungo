@@ -121,3 +121,16 @@ app.*.symbols
 !**/ios/**/default.perspectivev3
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
+
+# Local secrets and Supabase CLI state
+.env
+.env.*
+!.env.example
+*.keystore
+supabase/.temp/
+supabase/.branches/
+
+# Track app dependency lockfile and Gradle wrapper scripts
+!pubspec.lock
+!android/gradlew
+!android/gradlew.bat
