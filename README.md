@@ -7,11 +7,13 @@ Flutter와 Dart로 구현하는 2.5D 감성 서점. 몽글 사서와의 대화, 
 ## 프로젝트 현황
 
 - 서비스 개선 방향: V2.0 확정
-- 현재 단계: 저장소 및 개발 기준 문서 초기화 (앱 구현 전)
-- 필수 기술: Flutter / Dart, Android 우선
+- 현재 단계: Flutter iOS 기본 앱 초기화 (서비스 기능 구현 전)
+- 필수 기술: Flutter / Dart, iOS 우선 (Android는 향후 호환성 검증)
 - 백엔드 권장안: Supabase / PostgreSQL (팀 확인 및 기술 검증 필요)
 - [통합 기획서 V2.0](docs/PRODUCT_SPEC_V2.md)
 - [개발 및 Codex 작업 규칙](AGENTS.md)
+- [Phase 0 엔지니어링 준비 보고서](docs/engineering/PHASE_0_READINESS.md)
+- [공통 기반 보고서](docs/engineering/PHASE_1B_FOUNDATION_REPORT.md)
 
 ## 협업
 
@@ -33,7 +35,9 @@ cd Pogeunmungo
 git switch develop
 ```
 
-Flutter 프로젝트 초기화 이후 SDK 버전과 실행 명령을 이곳에 추가한다. 현재는 아직 실행 가능한 앱이 없다.
+Flutter 3.47.2 / Dart 3.13.2에서 기본 iOS 앱을 검증했다. `flutter pub get` 후 iPhone 시뮬레이터에서 `flutter run`으로 실행할 수 있다. 자세한 결과는 [Phase 1-A 보고서](docs/engineering/PHASE_1A_BOOTSTRAP_REPORT.md)를 참고한다.
+
+iOS 개발은 macOS의 Xcode, iPhone 시뮬레이터와 실기기를 기준으로 검증한다. 프로젝트 초기화 후 시뮬레이터 실행, Xcode 빌드·디버깅, 개발용 실기기 코드 서명과 설치를 확인한다. 백그라운드 오디오와 `AVAudioSession` 동작은 실기기에서 별도로 검증한다. 학교의 Android 또는 APK 필수 제출 여부는 확인 전이다.
 
 ## 제품 원칙
 

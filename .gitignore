@@ -1,4 +1,5 @@
 # Miscellaneous
+.DS_Store
 *.class
 *.lock
 *.log
@@ -127,6 +128,9 @@ app.*.symbols
 .env.*
 !.env.example
 *.keystore
+*.p8
+*.p12
+*.mobileprovision
 supabase/.temp/
 supabase/.branches/
 
