@@ -1,2 +1,40 @@
-# Pogeunmungo
-Flutter &amp; Dart 기반 2.5D 감성 서점
+# 포근문고 · Pogeunmungo
+
+> 마음이 지친 날, 책 한 권이 먼저 다가오는 곳.
+
+Flutter와 Dart로 구현하는 2.5D 감성 서점. 몽글 사서와의 대화, 감정 기반 도서 추천, 개인 책장과 음악·자연음 휴식을 하나의 방문 경험으로 연결한다.
+
+## 프로젝트 현황
+
+- 서비스 개선 방향: V2.0 확정
+- 현재 단계: 저장소 및 개발 기준 문서 초기화 (앱 구현 전)
+- 필수 기술: Flutter / Dart, Android 우선
+- 백엔드 권장안: Supabase / PostgreSQL (팀 확인 및 기술 검증 필요)
+- [통합 기획서 V2.0](docs/PRODUCT_SPEC_V2.md)
+- [개발 및 Codex 작업 규칙](AGENTS.md)
+
+## 협업
+
+| 브랜치 | 목적 |
+| --- | --- |
+| main | 안정적인 최종 버전 |
+| develop | 통합 개발 |
+| feature/* | 기능 단위 개발 |
+| fix/* | 오류 수정 |
+| refactor/* | 구조 개선 |
+
+`develop` 최신 상태에서 작업 브랜치를 만들고, 작업 완료 후 Pull Request로 `develop`에 통합한다. `main`은 검증된 결과만 반영한다. 브랜치 보호 설정은 별도로 확인한다.
+
+## 시작하기
+
+```bash
+git clone https://github.com/Minimin0/Pogeunmungo.git
+cd Pogeunmungo
+git switch develop
+```
+
+Flutter 프로젝트 초기화 이후 SDK 버전과 실행 명령을 이곳에 추가한다. 현재는 아직 실행 가능한 앱이 없다.
+
+## 제품 원칙
+
+비로그인 접근, 한 권씩 추천, 사용자의 선택 존중, 과거의 아픔을 먼저 언급하지 않는 대화, 선택적 기록 저장, 비의료적 휴식 경험. 실제 사용자 데이터나 비밀 키는 저장소에 올리지 않는다.
