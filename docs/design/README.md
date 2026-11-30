@@ -14,7 +14,7 @@
 
 ## 79개 이미지 설치
 
-이미지 ZIP은 Git에 넣지 않는다. `design-v2.0` Release는 문서 PR 병합 후 발행 예정이며 현재 다운로드 URL이 없다. 발행 전에는 담당자가 전달한 `Pogeunmungo_79_Individual_Screens.zip`만 사용한다. SHA-256은 [체크섬](SHA256SUMS.txt)으로 확인한다. Release 발행 후 저장소 루트에서:
+이미지 ZIP은 Git에 넣지 않는다. [design-v2.0 Release](https://github.com/Minimin0/Pogeunmungo/releases/tag/design-v2.0)에서 `Pogeunmungo_79_Individual_Screens.zip`을 받는다. SHA-256은 [체크섬](SHA256SUMS.txt)으로 확인한다. 저장소 루트에서:
 
 ```sh
 mkdir -p .design-reference/downloads
@@ -25,7 +25,7 @@ cd ../..
 python3 -m zipfile -e .design-reference/downloads/Pogeunmungo_79_Individual_Screens.zip .design-reference/design-v2.0
 ```
 
-발행 전 전달받은 ZIP은 마지막 명령의 입력 경로만 바꿔 압축을 푼다. 이미지 위치는 저장소 루트의 `.design-reference/design-v2.0/` 뒤에 매니페스트 `path`를 붙인다. 예: `.design-reference/design-v2.0/screens/A/A01_최초_앱_실행.png`. 이 폴더는 Git에서 제외하며 앱 런타임 `assets/`와 분리한다. 압축 해제 후 `docs/design/DESIGN_REVIEW.html`을 브라우저에서 열어 ID·제목으로 검색할 수 있다. 이미지가 없으면 카드에 경로 안내가 표시된다.
+별도 전달받은 같은 해시의 ZIP은 마지막 명령의 입력 경로만 바꿔 압축을 푼다. 이미지 위치는 저장소 루트의 `.design-reference/design-v2.0/` 뒤에 매니페스트 `path`를 붙인다. 예: `.design-reference/design-v2.0/screens/A/A01_최초_앱_실행.png`. 이 폴더는 Git에서 제외하며 앱 런타임 `assets/`와 분리한다. 압축 해제 후 `docs/design/DESIGN_REVIEW.html`을 브라우저에서 열어 ID·제목으로 검색할 수 있다. 이미지가 없으면 카드에 경로 안내가 표시된다.
 
 ## 구현 경계
 
