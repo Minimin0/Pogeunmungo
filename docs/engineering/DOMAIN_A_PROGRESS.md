@@ -1,0 +1,29 @@
+# Domain A 진행 현황
+
+기준: `develop` / Foundation `6b86923cd53c6e31ac936e2935b21a0829d4b457`. 담당: 최민. [제품 명세](../PRODUCT_SPEC_V2.md), [팀 합의](FOUNDATION_REVIEW_DECISIONS.md), [보안 계약](SECURITY_CONTRACT.md)을 따른다.
+
+## 현재 단계
+
+| 단계 | 브랜치 | 상태 | 커밋·PR |
+| --- | --- | --- | --- |
+| 2-A1 인증·세션 | `feature/auth` | 독립 구현 및 검증 완료, 공통 계약 연결 대기 | 이 브랜치의 기능 커밋과 PR 참조 |
+| 2-A2 사서 대화 | 미생성 | 대기 | 없음 |
+| 2-A3 추천 | 미생성 | 공통 Book·카탈로그 대기 | 없음 |
+| 2-A4 휴식·오디오 | 미생성 | 대기 | 없음 |
+| 2-A5 개인 기록·DB | 미생성 | 제품 DB·보안 계약 대기 | 없음 |
+| 2-A6 설정·개인정보·안전 | 미생성 | 보안 정책 대기 | 없음 |
+| 2-A7 디자인·QA | 미생성 | 승인 디자인·실기기 대기 | 없음 |
+
+## A1 결과
+
+- `AuthSnapshot`, `AuthRepository`, Supabase 구현, 테스트용 Fake, Auth ViewModel·화면을 `lib/features/auth/` 안에 구현했다. SDK 토큰과 원문 오류는 UI 모델에 전달하지 않는다. 게스트, 가입 확인 대기, 로그인, 로그아웃, 계정 교체, 만료 표현을 다룬다.
+- 검증: `dart format` 통과; `flutter analyze` 0건; `flutter test` 30 통과·로컬 선택 테스트 1 건 기본 실행에서 skip(기존 25 유지); 로컬 Auth 통합 테스트 1 통과; `flutter build ios --simulator` 통과. 합성 로컬 계정 1개는 시험 후 삭제했다. 자세한 절차와 제한은 [A1 보고서](PHASE_2A1_AUTH_REPORT.md).
+- 발견·해결: 로컬 직접 `SupabaseClient`는 기본 PKCE에 async storage가 필요했다. 테스트 전용 클라이언트를 implicit 흐름으로 구성했다. 늦게 끝난 세션 복원이 새 계정 상태를 덮지 않도록 ViewModel이 작업 완료 후 현재 Repository 상태를 읽는다.
+- 미해결 보안: Keychain 저장·실기기 세션 삭제, 기존 access JWT 잔여 효력, 제품 개인 데이터 읽기·쓰기 세션 검사, 캐시·구독 정리, 자연 만료 및 계정 삭제는 NOT RUN. 실제 개인정보 서버 저장 금지.
+- 팀원 의존성: 공통 `Result<T>`·오류 코드 및 라우트 PR이 develop에 병합된 뒤 Repository 반환과 앱 진입 경로를 연결한다. 노대영의 책장 Repository가 인증 상태 변경 시 캐시·지연 응답을 제거해야 한다.
+
+## 다음 작업과 전체 완료 조건
+
+다음 독립 작업은 합성 데이터 기반 2-A2 사서 상태 머신과 위젯 테스트다. A1의 공통 연결과 Keychain·실기기 게이트는 별도 후속 PR로 추적한다. 이후 A3는 검수 카탈로그, A5·A6의 서버 개인 기록은 제품 DB·동의·세션 정책 및 [보안 게이트](SECURITY_CONTRACT.md)의 승인을 기다린다.
+
+Domain A 완료 조건은 각 P0 여정의 오류·빈 상태와 접근성, 독립 PR 교차 리뷰, 전체 Flutter/iOS 회귀, 제품 RLS·A/B 직접 API, 실제 iPhone 오디오·세션·계정 전환, 권리 검수 및 출시 개인정보 게이트 통과다. 조건부 항목을 완료로 계산하지 않는다.
