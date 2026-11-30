@@ -14,7 +14,7 @@
 - [PR #13](https://github.com/Minimin0/Pogeunmungo/pull/13)은 Ready 전환 후 일반 squash merge로 `develop`에 병합됐다. GitHub가 `MERGEABLE/CLEAN`, 체크 0건을 보고했고, 조회 당시 GitHub 리뷰 기록은 0건이었다. 브랜치 보호·리뷰 조건의 관리자 우회 옵션은 사용하지 않았다. GitHub의 private repository 보호 설정 API는 HTTP 403으로 직접 조회할 수 없었다.
 - 실제 `develop` 병합 커밋 및 [design-v2.0 Release](https://github.com/Minimin0/Pogeunmungo/releases/tag/design-v2.0)의 태그 대상: `2c21a716fe748f4b1db013d78d529575a2d7a06b`.
 - Release에는 `Pogeunmungo_79_Individual_Screens.zip`(74,760,662 bytes)과 `SHA256SUMS.txt`(104 bytes)를 첨부했다. Draft에서 두 파일을 다시 다운로드해 ZIP SHA-256 `b7c09b9daf3a97fea2342c1c8066f89c9eefd795fa583d07395240a998a91545`, 체크섬 파일의 바이트 일치, ZIP 무결성 및 PNG 79개를 확인한 뒤 발행했다. 발행 후 태그 SHA와 두 첨부 파일을 재확인했다.
-- 병합 후 확정된 Release URL은 이 별도 문서 PR에서 [README](../design/README.md)와 [버전 기록](../design/DESIGN_VERSION.md)에 반영한다.
+- 병합 후 확정된 Release URL은 별도 [문서 PR #15](https://github.com/Minimin0/Pogeunmungo/pull/15)에서 [README](../design/README.md)와 [버전 기록](../design/DESIGN_VERSION.md)에 반영한다. 이 문서 PR은 상대 담당자 리뷰 전에는 병합하지 않는다.
 
 ## 남은 문제
 
