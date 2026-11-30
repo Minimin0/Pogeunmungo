@@ -268,5 +268,13 @@ void main() {
       expect(() => vm.onAppInactive(), returnsNormally);
       expect(vm.walkTo(const WorldPoint(150, 80)), isFalse);
     });
+
+    test('can be disposed twice without throwing', () {
+      final vm = _viewModel();
+
+      vm.dispose();
+
+      expect(() => vm.dispose(), returnsNormally);
+    });
   });
 }

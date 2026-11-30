@@ -74,8 +74,10 @@ class SpaceViewModel extends ChangeNotifier {
     if (hadInput) notifyListeners();
   }
 
+  /// 여러 번 호출해도 안전하다(소유자가 방어적으로 한 번 더 해제하는 경우).
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     super.dispose();
   }
