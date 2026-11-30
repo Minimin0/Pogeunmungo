@@ -7,7 +7,9 @@ Flutter와 Dart로 구현하는 2.5D 감성 서점. 몽글 사서와의 대화, 
 ## 프로젝트 현황
 
 - 서비스 개선 방향: V2.0 확정
-- 현재 단계: Flutter iOS 기본 앱 초기화 (서비스 기능 구현 전)
+- 현재 단계: Foundation 기술 POC 및 계약 검토 완료, 팀 리뷰 방향 합의; PR 병합 및 제품 기능 개발 전
+- [Foundation 리뷰 합의 (25개 항목)](docs/engineering/FOUNDATION_REVIEW_DECISIONS.md)
+- [팀 개발 가이드](docs/engineering/TEAM_DEVELOPMENT_GUIDE.md)
 - 필수 기술: Flutter / Dart, iOS 우선 (Android는 향후 호환성 검증)
 - 백엔드 권장안: Supabase / PostgreSQL (팀 확인 및 기술 검증 필요)
 - [통합 기획서 V2.0](docs/PRODUCT_SPEC_V2.md)

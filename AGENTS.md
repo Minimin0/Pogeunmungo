@@ -1,7 +1,7 @@
 # 포근문고 개발 규칙
 
 ## 기준 문서 및 범위
-- docs/PRODUCT_SPEC_V2.md를 제품 및 개발 명세의 기준으로 사용한다.
+- docs/PRODUCT_SPEC_V2.md를 제품 및 개발 명세의 기준으로 사용한다. docs/engineering/FOUNDATION_REVIEW_DECISIONS.md의 합의된 변경 범위가 이전 제안보다 우선하며, 보안·실기기·세부 계약 미검증 사항은 승인된 것으로 간주하지 않는다.
 - Flutter와 Dart는 필수 기술이다. iOS를 우선 검증하고 Android는 향후 호환성 검증 대상으로 둔다.
 - 기술 권장안 및 미확정 사항을 임의로 확정하지 않는다. SDK·패키지 버전은 호환성 검증 후 고정한다.
 - P0를 우선 구현하고, P1/P2는 팀 합의 및 P0 검증 후 진행한다.

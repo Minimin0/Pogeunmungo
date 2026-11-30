@@ -1,6 +1,6 @@
 # Phase 1-D 보안·개인정보 계약 제안
 
-**상태: 팀 승인 대기.** [제품 명세](../PRODUCT_SPEC_V2.md), [DB 계약](DATABASE_CONTRACT.md), [실측 보고](PHASE_1D_CONTRACT_REPORT.md)에 의존한다. 아래의 정책은 제안이며 배포 설정으로 확정되지 않았다.
+**상태: 협업 리뷰 방향 합의, 세션·동의·삭제 등 보안 세부 정책 승인 대기.** [합의 기록](FOUNDATION_REVIEW_DECISIONS.md)은 기존 보안 게이트를 완화하지 않는다. [제품 명세](../PRODUCT_SPEC_V2.md), [DB 계약](DATABASE_CONTRACT.md), [실측 보고](PHASE_1D_CONTRACT_REPORT.md)에 의존한다. 아래의 정책은 제안이며 배포 설정으로 확정되지 않았다.
 
 ## 경계와 권한
 

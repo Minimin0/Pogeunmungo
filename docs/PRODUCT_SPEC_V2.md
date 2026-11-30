@@ -19,6 +19,8 @@
 
 > 문서 상태: 서비스 개선 방향 확정. 기술 상세안은 개발 전 검증 및 팀 협의 대상이다. 본 문서는 구현 완료 보고서가 아니다.
 
+> 2026-11-30 두 담당자 합의: PR #1의 22개 방향 수용·3개 조건부 수용. 세부 구현·보안 정책·실기기 검증은 해당 게이트를 통과하기 전 완료로 간주하지 않는다. 상세: [Foundation 리뷰 합의](engineering/FOUNDATION_REVIEW_DECISIONS.md). 합의된 내용만 이 명세의 이전 제안보다 우선하며 미확정 사항은 그대로 유지한다.
+
 ## 목차
 
 | 제품 기획 | 기술 설계 | 개발 및 검증 |
@@ -513,8 +515,7 @@ Supabase는 사용자 데이터를 관리하는 백엔드 인프라로만 활용
 | lib/features/bookstore/ | 서점 공간 및 캐릭터 이동 |
 | lib/features/librarian/ | 사서 대화 |
 | lib/features/recommendation/ | 감정 분류 및 추천 엔진 |
-| lib/features/books/ | 도서 데이터 및 검색 |
-| lib/features/reading/ | 책 카드 및 열람 |
+| lib/features/catalog/ | 도서 데이터, 검색, 책 카드 및 열람 |
 | lib/features/bookshelf/ | 개인 책장 |
 | lib/features/relaxation/ | 음악, 자연음, 수면 타이머 |
 | lib/features/settings/ | 개인 설정 및 기록 관리 |
@@ -1192,7 +1193,7 @@ Flutter와 Dart를 중심으로 실제 애플리케이션의 모든 핵심 경�
 | 백엔드 | Supabase 채택 제안 |
 | 로그인 방식 | 이메일·비밀번호 제안 |
 | 상태 관리 | ChangeNotifier 기반 제안 |
-| 캐릭터 이동 | 실제 3D가 아닌 좌표 기반 2.5D 제안. 기존 PDF와 PPT 간 이동 구현 범위 차이는 기술 검증 후 조정 |
+| 캐릭터 이동 | 2.5D 고정 기준 월드·균일 스케일, 조이스틱·바닥 터치·접근 판정·직접 메뉴. 경로 탐색·다층·카메라 회전은 P0 제외. 상세 월드 크기와 실기기 검증은 후속 작업 |
 | 추천 알고리즘 | Dart 규칙 기반 가중치 모델 제안 |
 | 대화 저장 | 명시적 선택에 따른 저장 원칙. 구체 UX 및 보존기간 확정 필요 |
 | 세부 패키지 버전 | 개발 환경 검증 후 고정 |

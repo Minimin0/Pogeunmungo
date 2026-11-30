@@ -1,6 +1,6 @@
 # Phase 1-D 제품 DB 계약 제안
 
-**상태: 팀 승인 대기, 제품 마이그레이션 미적용.** 기준: [제품 명세 §13–15](../PRODUCT_SPEC_V2.md), [POC 마이그레이션](../../supabase/migrations/20261129163206_poc_auth_rls.sql), [도메인 계약](DOMAIN_CONTRACTS.md). POC의 `poc_*`는 제품 스키마가 아니다. 아래 테이블은 P0에 필요한 최소 집합이며 별도 RPC는 현재 제안하지 않는다.
+**상태: 리뷰 방향 합의, 세부 DB/보안 계약 승인 대기, 제품 마이그레이션 미적용.** [합의 기록](FOUNDATION_REVIEW_DECISIONS.md)을 참조한다. 기준: [제품 명세 §13–15](../PRODUCT_SPEC_V2.md), [POC 마이그레이션](../../supabase/migrations/20261129163206_poc_auth_rls.sql), [도메인 계약](DOMAIN_CONTRACTS.md). POC의 `poc_*`는 제품 스키마가 아니다. 아래 테이블은 P0에 필요한 최소 집합이며 별도 RPC는 현재 제안하지 않는다.
 
 ## ERD
 
@@ -32,7 +32,7 @@ erDiagram
 
 `recommendation_history`는 한 권을 **제안한 기록**이고 `bookshelf_items`는 사용자가 직접 저장한 책이다. 제안 행은 `response=null`로 만들고 수락 시 `accepted`, 거절·재추천 시 `declined`로 **한 번만** 바꾼다. 재추천마다 새 `request_id`와 새 제안 행을 만든다. `book_id`·`user_id`·`recommended_at`·`catalog_version`은 변경하지 않는다. 승인 대안은 단일 테이블의 append-only `offered/accepted/declined` 사건 행이며, 별도 테이블 증설은 제안하지 않는다. 현재 권장안은 응답 단회 UPDATE를 허용하므로 이전 문서의 불변 이벤트 표현을 철회한다. 한쪽 삭제·추가가 다른 쪽을 자동 변경하지 않는다. 거절 이유·감정 원문·추천 이유는 이력에 저장하지 않는다.
 
-`books.id`는 앱 JSON과 DB에 동일한 UUID를 사용한다. Repository는 `catalog_version`을 비교해 오래된 카탈로그를 사용자에게 알리지만 **서버도** 이력·책장 INSERT에서 보낸 `catalog_version`과 `books`의 현재 버전·검수/활성 상태를 동일 트랜잭션에서 확인해야 한다. 권장안은 해당 도서 행을 잠그고 검증하는 좁은 DB 트리거다. 대안은 버전별 도서 행과 복합 FK로 과거 버전 보존까지 모델링하는 방식이며, 데이터 규모·이력 표시 요구를 보고 선택한다. 단순 FK `book_id→books.id`와 앱 검사만으로는 직접 Data API 우회를 막지 못한다. 출판 필드의 필수 여부와 도서 개정 시 ID 유지 규칙은 검수 후 승인한다.
+`books.id`는 앱 JSON과 DB에 동일한 UUID를 사용한다. Repository는 `catalog_version`을 비교해 오래된 카탈로그를 사용자에게 알리지만 **서버도** 이력·책장 INSERT에서 보낸 `catalog_version`과 `books`의 현재 버전·검수/활성 상태를 동일 트랜잭션에서 확인해야 한다. 권장안은 해당 도서 행을 잠그고 검증하는 좁은 DB 트리거다. 대안은 버전별 도서 행과 복합 FK로 과거 버전 보존까지 모델링하는 방식이며, 데이터 규모·이력 표시 요구를 보고 선택한다. 단순 FK `book_id→books.id`와 앱 검사만으로는 직접 Data API 우회를 막지 못한다. 출판일과 ISBN은 nullable 유지에 합의했다. 도서 개정 시 ID 유지 규칙은 검수 후 승인한다. 로컬 JSON 단일 버전이 원본이며 서버 books는 참조·버전 검증용이다.
 
 ## GRANT와 RLS
 
@@ -41,7 +41,7 @@ erDiagram
 | 테이블 | SELECT | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
 | `profiles` | 본인 | 본인(생성 흐름 확정 시) | 본인, `id` 유지 | 본인 또는 계정 삭제 흐름 |
-| `books` | 검수·활성 도서(비활성 열람 정책 미확정) | 일반 사용자 금지 | 일반 사용자 금지 | 일반 사용자 금지 |
+| `books` | 검수·활성 도서 및 기존 책장의 일반 비활성 도서 열람 유지 방향(공개 범위·권리/안전 철회 정책 세부 승인 대기) | 일반 사용자 금지 | 일반 사용자 금지 | 일반 사용자 금지 |
 | `recommendation_history` | 본인 | 본인·유효 도서/버전 | 본인 `response`만 null→`accepted|declined` 단회 | 본인(기록 삭제 UX 확정 시) |
 | `bookshelf_items` | 본인 | 본인·유효 도서/버전 | 일반 사용자 금지(삭제 후 재저장) | 본인 |
 | `conversations` | 본인 | 본인·동의 확인 | 일반 사용자 금지(원문 필드 없음) | 본인 |
@@ -53,3 +53,7 @@ erDiagram
 ## 보존·삭제와 검증
 
 개별 대화 DELETE는 메시지 CASCADE, 전체 삭제는 사용자 소유 대화 전체 DELETE, 계정 삭제는 사용자 FK 데이터 CASCADE를 목표로 한다. 도서 참조는 보존을 위해 RESTRICT하고 비활성화한다. 백업·로그의 삭제 기한과 복원 시 재출현 방지는 운영 정책 승인 전 미확정이다. 서비스 키를 앱에 넣지 않으며 계정 삭제의 권한 있는 서버 경로는 별도 심사한다. 검증 기준: 새 로컬 DB에 마이그레이션 재현, 테이블별 GRANT, A/B 양방향 CRUD, 익명, 위조, 부모 FK, 동의 철회, 삭제 cascade, Data API 결과와 실제 행 변화 확인. **실증 근거:** [POC 18 pgTAP·133 API assertion](PHASE_1D_CONTRACT_REPORT.md); 제품 스키마 자체는 NOT RUN.
+
+## 합의된 작업 순서 (A10 조건부)
+
+공통 모델·오류·인증 계약 및 보안 선행 의존성 → books/버전 검증 → bookshelf_items/RLS → 추천 이력 및 대화 기록 → 통합 보안 검증. DB PR은 한 담당자씩 작성하고 상대 리뷰한다. 실제 스키마와 모든 보안 정책의 구현 및 검증은 별도 승인/게이트 대상이다.
