@@ -1,0 +1,53 @@
+# Phase 1-D 제품 DB 계약 제안
+
+**상태: 팀 승인 대기, 제품 마이그레이션 미적용.** 기준: [제품 명세 §13–15](../PRODUCT_SPEC_V2.md), [POC 마이그레이션](../../supabase/migrations/20261129163206_poc_auth_rls.sql), [도메인 계약](DOMAIN_CONTRACTS.md). POC의 `poc_*`는 제품 스키마가 아니다. 아래 테이블은 P0에 필요한 최소 집합이며 별도 RPC는 현재 제안하지 않는다.
+
+## ERD
+
+```mermaid
+erDiagram
+  auth_users ||--o| profiles : owns
+  auth_users ||--o| user_preferences : owns
+  auth_users ||--o{ recommendation_history : owns
+  auth_users ||--o{ bookshelf_items : owns
+  auth_users ||--o{ conversations : owns
+  books ||--o{ recommendation_history : referenced
+  books ||--o{ bookshelf_items : saved
+  conversations ||--o{ conversation_messages : contains
+```
+
+## 테이블·제약
+
+모든 시간은 `timestamptz` UTC 저장, 클라이언트에서 현지화한다. `NOT NULL` 생략 표기가 없는 필드는 필수다. UUID는 `auth.users.id` 또는 `gen_random_uuid()`와 연계한다.
+
+| 테이블 | 컬럼과 타입 | 키·제약·인덱스 | 삭제 |
+|---|---|---|---|
+| `profiles` | `id uuid`, `nickname text?`, `created_at timestamptz`, `updated_at timestamptz` | PK `id`, FK `id→auth.users`; nickname 길이·공백 검증 | 사용자 삭제 시 CASCADE |
+| `books` | `id uuid`, `title text`, `author text`, `publisher text?`, `published_at date?`, `isbn text?`, `genres text[]`, `themes text[]`, `keywords text[]`, `rest_goals text[]`, `reading_burden text`, `summary text`, `recommendation_reasons jsonb`, `cover_asset text?`, `review_status text`, `is_active boolean`, `catalog_version text` | PK `id`; 제목·저자·버전 공백 금지; 부담/검수상태 CHECK; `isbn` 부분 UNIQUE(값 있을 때); 검색 범위가 결정되면 인덱스 실측 | 물리 삭제 제한, 비활성화·버전 교체 우선 |
+| `recommendation_history` | `id uuid`, `user_id uuid`, `book_id uuid`, `recommended_at timestamptz`, `response text?`, `request_id uuid` | PK `id`, FK `user_id→auth.users`, `book_id→books` RESTRICT; UNIQUE `(user_id,request_id)` 재시도 멱등성; response CHECK; `(user_id,recommended_at DESC)` | 사용자 CASCADE, 도서 RESTRICT |
+| `bookshelf_items` | `user_id uuid`, `book_id uuid`, `saved_at timestamptz` | PK `(user_id,book_id)`; FK 각각 사용자 CASCADE·도서 RESTRICT; PK가 사용자 조회 인덱스 겸용 | 사용자 CASCADE, 도서 RESTRICT |
+| `conversations` | `id uuid`, `user_id uuid`, `created_at timestamptz`, `saved_at timestamptz` | PK `id`, UNIQUE `(id,user_id)`; FK 사용자 CASCADE; `(user_id,saved_at DESC)` | 사용자 CASCADE, 자식 CASCADE |
+| `conversation_messages` | `id uuid`, `conversation_id uuid`, `user_id uuid`, `sequence_no integer`, `role text`, `content text`, `created_at timestamptz` | PK `id`; FK `(conversation_id,user_id)→conversations(id,user_id)` CASCADE; UNIQUE `(conversation_id,sequence_no)`; sequence>0, role `user|librarian`, content 길이 CHECK; `(conversation_id,sequence_no)` | 부모 CASCADE |
+| `user_preferences` | `user_id uuid`, `music_volume real`, `nature_volume real`, `sfx_volume real`, `voice_sfx_enabled boolean`, `save_conversations boolean`, `updated_at timestamptz` | PK/FK `user_id→auth.users` CASCADE; 각 볼륨 유한·0..1 CHECK; 저장 동의 기본 false | 사용자 CASCADE |
+
+`recommendation_history`는 제안 이벤트 기록이고 `bookshelf_items`는 사용자가 직접 저장한 책이다. 한쪽 삭제·추가가 다른 쪽을 자동 변경하지 않는다. `books.id`는 앱 JSON과 DB에 동일한 UUID를 사용하며 `catalog_version`을 비교한다. 앱이 모르는 ID나 다른 버전은 이력/책장에 저장하지 않고 갱신 오류를 보여준다. 서버 FK만으로는 클라이언트 버전 일치를 증명하지 못하므로 Repository에서 검사하고 통합 테스트로 검증한다. 출판 필드의 필수 여부와 도서 개정 시 ID 유지 규칙은 검수 후 승인한다.
+
+## GRANT와 RLS
+
+전 개인 테이블 RLS 활성화. `anon`에는 개인 테이블 권한 없음. `authenticated`에는 필요한 SELECT/INSERT/UPDATE/DELETE만 명시한다. `books`는 `anon`·`authenticated` SELECT만, 쓰기는 검수 파이프라인의 별도 관리자 역할로 제한한다. 단순 권한 부여와 RLS를 모두 요구한다.
+
+| 테이블 | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| `profiles` | 본인 | 본인(생성 흐름 확정 시) | 본인, `id` 유지 | 본인 또는 계정 삭제 흐름 |
+| `books` | 검수·활성 도서(비활성 열람 정책 미확정) | 일반 사용자 금지 | 일반 사용자 금지 | 일반 사용자 금지 |
+| `recommendation_history` | 본인 | 본인·유효 도서 | 일반 사용자 금지(불변 이벤트) | 본인(기록 삭제 UX 확정 시) |
+| `bookshelf_items` | 본인 | 본인 | 일반 사용자 금지(삭제 후 재저장) | 본인 |
+| `conversations` | 본인 | 본인·동의 확인 | 일반 사용자 금지(원문 필드 없음) | 본인 |
+| `conversation_messages` | 본인+부모 소유 | 본인+부모 소유+동의 확인 | 일반 사용자 금지(정정 UX 필요 시 재검토) | 부모 삭제 경로 또는 본인+부모 소유 |
+| `user_preferences` | 본인 | 본인 | 본인, `user_id` 유지 | 계정 삭제 흐름 |
+
+`USING`은 기존 행의 `auth.uid()=user_id`, `WITH CHECK`는 새 행의 동일 조건을 적용한다. 메시지의 복합 FK는 A가 B 부모를 참조하는 것을 DB에서도 막는다. 동의 체크는 직접 Data API의 INSERT/UPDATE까지 적용해야 한다. 저장 요청과 철회가 동시에 들어오는 경우 단순 RLS의 MVCC 스냅샷만으로 선후관계를 보장하지 않으므로, 제품 적용 전에 **한 트랜잭션의 행 잠금 또는 동등한 직렬화 경로**를 설계·pgTAP/동시 API 테스트로 확정한다. 이에 필요한 최소 함수만 승인 후 만든다. 현재 POC의 `conversations`에는 원문 필드가 없어 UPDATE 허용이 곧 원문 우회라는 주장은 성립하지 않는다.
+
+## 보존·삭제와 검증
+
+개별 대화 DELETE는 메시지 CASCADE, 전체 삭제는 사용자 소유 대화 전체 DELETE, 계정 삭제는 사용자 FK 데이터 CASCADE를 목표로 한다. 도서 참조는 보존을 위해 RESTRICT하고 비활성화한다. 백업·로그의 삭제 기한과 복원 시 재출현 방지는 운영 정책 승인 전 미확정이다. 서비스 키를 앱에 넣지 않으며 계정 삭제의 권한 있는 서버 경로는 별도 심사한다. 검증 기준: 새 로컬 DB에 마이그레이션 재현, 테이블별 GRANT, A/B 양방향 CRUD, 익명, 위조, 부모 FK, 동의 철회, 삭제 cascade, Data API 결과와 실제 행 변화 확인. **실증 근거:** [POC 18 pgTAP·133 API assertion](PHASE_1D_CONTRACT_REPORT.md); 제품 스키마 자체는 NOT RUN.
