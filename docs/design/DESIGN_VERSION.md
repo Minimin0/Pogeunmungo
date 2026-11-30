@@ -1,0 +1,13 @@
+# 디자인 버전 기록
+
+| 항목 | 값 |
+| --- | --- |
+| 지정 버전 | V2.0 |
+| 확인한 화면 ZIP | `Pogeunmungo_79_Individual_Screens.zip` |
+| ZIP SHA-256 | `b7c09b9daf3a97fea2342c1c8066f89c9eefd795fa583d07395240a998a91545` |
+| 화면 | 기존 A–H 54장 + 신규 I–L 25장 = 79장 |
+| 이미지 규격 | 전부 1170×2532 PNG |
+| Release tag | `design-v2.0` — 아직 생성되지 않음 |
+| 디자인 승인 | 대기; 문서 ZIP과 SCREEN_REGISTRY 원본 미확보 |
+
+이 버전은 전달된 ZIP의 식별자이며 제품 디자인 승인, 화면 전이 확정, 에셋 권리 완료를 뜻하지 않는다. 네 개의 동일 이름 변형 ZIP 사본은 동일 SHA-256이었다. 기존 54장 ZIP 안의 파일과 A–H의 바이트가 일치했다. 검증 세부는 [QA 보고](DESIGN_QA_REPORT.md)에 있다.

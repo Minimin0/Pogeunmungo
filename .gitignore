@@ -124,6 +124,7 @@ app.*.symbols
 !/dev/ci/**/Gemfile.lock
 
 # Local secrets and Supabase CLI state
+.design-reference/
 .env
 .env.*
 !.env.example

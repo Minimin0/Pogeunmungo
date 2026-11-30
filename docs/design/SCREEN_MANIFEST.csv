@@ -1,0 +1,80 @@
+﻿id,path,width,height,sha256,type,reference,review
+A01,screens/A/A01_최초_앱_실행.png,1170,2532,46ecf0f335d0d2ce6a67d8da9df6942099a7b7489cc1a18b089a4ed960d4fa49,original_unchanged,original ZIP,original byte-identical
+A02,screens/A/A02_시작_화면.png,1170,2532,abec2a4418c0b70f38d415f3004699df0c26a47034bdfc7b34fb847b9f8f3740,original_unchanged,original ZIP,original byte-identical
+A03,screens/A/A03_랜덤_닉네임_확인.png,1170,2532,1e64877f4af5b0bae343c63fe317fa0bc0b0b8f558084cad68819ee0b36cba09,original_unchanged,original ZIP,original byte-identical
+A04,screens/A/A04_닉네임_변경.png,1170,2532,dd3422a1974b3341c3c0d298dfefe41fba99786a7ee079fd9629368a587f2ce6,original_unchanged,original ZIP,original byte-identical
+A05,screens/A/A05_서점_입장_전환.png,1170,2532,ea5c3dd0f10bf582bf4d06c00c7e78f1b0eb55a398aaff7cbb38960aee926c76,original_unchanged,original ZIP,original byte-identical
+B01,screens/B/B01_서점_메인.png,1170,2532,fe91dcb07f50f105b6452d6a33fe26f714eeb6996b2da67461c77da2acbfc123,original_unchanged,original ZIP,original byte-identical
+B02,screens/B/B02_조이스틱_이동.png,1170,2532,a9e9b191994cde146eb187849c90dd3e0f4591f5ed8e2d42d83972811392ca46,original_unchanged,original ZIP,original byte-identical
+B03,screens/B/B03_터치_목적지_이동.png,1170,2532,97c38a50af75146054aea3e0a73205c13ac9ecd95cca258b736ae06b2b6c34f6,original_unchanged,original ZIP,original byte-identical
+B04,screens/B/B04_목적지_접근_불가.png,1170,2532,0f1e3a8dc414b8b5d4237fb867a8d50f62c4ffaa04e9e0fa4f4151fcc53fb4c8,original_unchanged,original ZIP,original byte-identical
+B05,screens/B/B05_사서_접근.png,1170,2532,63b58e9992a8c51e087e53dd077715475742b43dca02fb56ddc9c0af2d9b9b23,original_unchanged,original ZIP,original byte-identical
+B06,screens/B/B06_감정_서가_접근.png,1170,2532,10c06dfabe641b2c828f6eaae48a22b6e84826a318de9cb06531d88bc5a662b6,original_unchanged,original ZIP,original byte-identical
+B07,screens/B/B07_열람_공간_접근.png,1170,2532,1b0e5b244c619230e2b0d9cb9c5dd5b2ef1407cd36e1165b149125dcb29a95a8,original_unchanged,original ZIP,original byte-identical
+B08,screens/B/B08_휴식_공간_접근.png,1170,2532,be93b4b30507a9e16943adc2a92ab89109dc5d99d46afab64b3ab0f90d9ee30b,original_unchanged,original ZIP,original byte-identical
+B09,screens/B/B09_서점_복귀.png,1170,2532,86fb11dd5f2f65057e90e0ef6e285c49701d8beee4f2ad3ca7e749ef14d33a49,original_unchanged,original ZIP,original byte-identical
+C01,screens/C/C01_대화_시작.png,1170,2532,8d241c30ec46ad434b8fb458077e3933e18e5628aae9d9cb26836a4620e6a283,original_unchanged,original ZIP,original byte-identical
+C02,screens/C/C02_감정_테마_선택.png,1170,2532,247fd14e448eb435173cdea6d7771365826cb87ff1a6c05d31378dc6d784688c,original_unchanged,original ZIP,original byte-identical
+C03,screens/C/C03_사용자_메시지_입력.png,1170,2532,70fa9755f81d27a671259cc9879e4973c4ffd282afce60313edbacdcea97330d,original_unchanged,original ZIP,original byte-identical
+C04,screens/C/C04_사서_공감_응답.png,1170,2532,023ae24c14a104509f92943e15f9a40a6409302df698ca82a0a62136863b93fb,original_unchanged,original ZIP,original byte-identical
+C05,screens/C/C05_추가_질문.png,1170,2532,d2cb10378d2a6f04cfd634f580e56a73b246954f29c0541ed0961dc8bd46cca0,original_unchanged,original ZIP,original byte-identical
+C06,screens/C/C06_빠른_답장_선택.png,1170,2532,d44498c4e530db7f2ab628b1dda7e6c93bd66c8ff2dc809dfe7b08133a6eee29,original_unchanged,original ZIP,original byte-identical
+C07,screens/C/C07_도서_선정_중.png,1170,2532,6f6be1b68d7d6258f3c3b695f9994fda96c5a842f83ba37b848fcf5bfca5fd2f,original_unchanged,original ZIP,original byte-identical
+C08,screens/C/C08_추천_결과_확인.png,1170,2532,ff97b92f47d9e98020eed1f484151049e247e3e67bc677b586cd30f56e2f4f6f,original_unchanged,original ZIP,original byte-identical
+D01,screens/D/D01_책_카드_앞면.png,1170,2532,44fad6cca4588b6cd2bccae6612f38f292981a306dbbac1003b454ac9e717d6d,original_unchanged,original ZIP,original byte-identical
+D02,screens/D/D02_카드_뒤집기.png,1170,2532,f0be17154baa1cee0428389881521f4259d9f84275aeb3b819269aef17ada93c,original_unchanged,original ZIP,original byte-identical
+D03,screens/D/D03_책_카드_뒷면.png,1170,2532,e814479554801f522b5f6674a942a07bde8fddc6e802a2a3d5610feecc31ff5f,original_unchanged,original ZIP,original byte-identical
+D04,screens/D/D04_추천_이유_확장.png,1170,2532,d38cd9900edf2413a216fe610f946375dac9b33121283a3e6158e3937abad16e,original_unchanged,original ZIP,original byte-identical
+D05,screens/D/D05_열람_책상.png,1170,2532,20135d9c9e9acaa4e0abcc6e3a37d5be8eeb74db09a7661be87ffc16f70e5f40,original_unchanged,original ZIP,original byte-identical
+D06,screens/D/D06_공감_반응_완료.png,1170,2532,17d4701bf898cfe9d6f35ee62512fc0014ba022943081e787cee93515bbd7edd,original_unchanged,original ZIP,original byte-identical
+D07,screens/D/D07_이미지_저장_확인.png,1170,2532,00fd932cb15d63a3450878966c6e5b183e0a75dd16a587bd785907b6933b3482,original_unchanged,original ZIP,original byte-identical
+D08,screens/D/D08_저장_완료.png,1170,2532,588d64594c68bfb57d61a81143dbc9fbf32d83cc55aaaa744526603562f94ffc,original_unchanged,original ZIP,original byte-identical
+E01,screens/E/E01_검색_화면.png,1170,2532,40ba2203e7058af899251af99d02cb5db9df200f938e6251022192a4b6b256e0,original_unchanged,original ZIP,original byte-identical
+E02,screens/E/E02_검색어_입력.png,1170,2532,d703ab4ebdca3c783bfced8e5bc5de52dc3547a06579e43fcbac2de20b19d221,original_unchanged,original ZIP,original byte-identical
+E03,screens/E/E03_감정_필터_선택.png,1170,2532,e822b2c1f565e782a5a08326a5d36c147a1f3be10f688302cd5b05f35c362edb,original_unchanged,original ZIP,original byte-identical
+E04,screens/E/E04_검색_결과.png,1170,2532,f60e7354c6da1151235681cbe2ae637df72e916752e81fb239dcd5f55c72680b,original_unchanged,original ZIP,original byte-identical
+E05,screens/E/E05_도서_선택.png,1170,2532,103ed195defe5df8a46c6aed0457ad309137683f7e4af1733e01c9086b2a33d4,original_unchanged,original ZIP,original byte-identical
+E06,screens/E/E06_검색_결과_없음.png,1170,2532,ee72e3ffce0eaf547bed3cbf9e4d1b4760216eeff6e9a3df32f443e082a625fd,original_unchanged,original ZIP,original byte-identical
+F01,screens/F/F01_나만의_방.png,1170,2532,bdf1af3095a4080474fab7b4c2eb81461f2e27b62fb2f680d258a7db9b61ac87,original_unchanged,original ZIP,original byte-identical
+F02,screens/F/F02_LP_목록.png,1170,2532,075363a115342fde35d00599f24648c241520475c284467f50754a12c2a1c5a0,original_unchanged,original ZIP,original byte-identical
+F03,screens/F/F03_음악_선택_완료.png,1170,2532,5521e83cb4277b35ff1d55589bef1f72a74e1ada16c1578f3de084f4696a5565,original_unchanged,original ZIP,original byte-identical
+F04,screens/F/F04_재생-일시정지.png,1170,2532,62799656f075abaad5c5d0dc5a932843c6c40740736fbc88398048e8f1423ba2,original_unchanged,original ZIP,original byte-identical
+F05,screens/F/F05_자연_소리_선택.png,1170,2532,8a44f0ed181b42bd417c4a444a3d10aa3d36d57fdc5e02e73bf32fb800d726a9,original_unchanged,original ZIP,original byte-identical
+F06,screens/F/F06_개별_볼륨_조절.png,1170,2532,3271b8d6540a9baea5016684ae9a2f173901c533deaf4b5df4cdd84e9827d91c,original_unchanged,original ZIP,original byte-identical
+G01,screens/G/G01_함께_듣기_입장.png,1170,2532,ca60edf7a3e294a847f802a0c614ecdd41259ed0805d457ebe60e83501aebf62,original_unchanged,original ZIP,original byte-identical
+G02,screens/G/G02_공동_음악_감상.png,1170,2532,d7b1e81c67cf82f2904bef80c3b7f4a6c8fb7b3e374ce2d49ee2c2ef74688f78,original_unchanged,original ZIP,original byte-identical
+G03,screens/G/G03_참여_인원.png,1170,2532,bcdfa693aea6ec299424dededba91b72ce14a71de790a0a563f186d663bc78e0,original_unchanged,original ZIP,original byte-identical
+G04,screens/G/G04_양털_하트.png,1170,2532,a1f3e0f0588d20710b2e2b667e1e59c0052ced92407cacf3b7e022ebbb229412,original_unchanged,original ZIP,original byte-identical
+G05,screens/G/G05_끄덕끄덕.png,1170,2532,522470abfc8d3d99f79a7b3ccb6cf405f4409ad9ad1407a019e0fd3969a40f9e,original_unchanged,original ZIP,original byte-identical
+H01,screens/H/H01_위기_표현_감지.png,1170,2532,9ba7736d08f7f79d3b96d3ec7bd56a73334075acbca9a80abfcf4efc3a784476,original_unchanged,original ZIP,original byte-identical
+H02,screens/H/H02_상담기관_연결.png,1170,2532,8648db442600b0922b74ca64738ce64edada38f793e370703373b390473e91a2,original_unchanged,original ZIP,original byte-identical
+H03,screens/H/H03_네트워크_오류.png,1170,2532,d92c8c43c2e5811ba3130ae491b1e2e9af442cd087c18498ac5c39326990aa75,original_unchanged,original ZIP,original byte-identical
+H04,screens/H/H04_AI_응답_실패.png,1170,2532,01dce325e429f86b531521c307816bdd744016fc5c0987be1888abef516be74d,original_unchanged,original ZIP,original byte-identical
+H05,screens/H/H05_세션_종료_확인.png,1170,2532,20c12964c832e9038a808162b09cd48195efd3ee210bcf69744567fa22e21dbc,original_unchanged,original ZIP,original byte-identical
+H06,screens/H/H06_세션_종료_처리.png,1170,2532,eef95d857f3a44e0fc7b66384058dbc69990ebd52498f7e07956f2988eb15021,original_unchanged,original ZIP,original byte-identical
+H07,screens/H/H07_종료_완료.png,1170,2532,e0a8d063af8c5131dc893dcd856bb43cfe3a91c85bd543b11d4028b52e11049e,original_unchanged,original ZIP,original byte-identical
+I01,screens/I/I01_로그인.png,1170,2532,e21b342fa2f45f9263c018bdf8292cd4d4de19b20dc4a9d684e096f5cf9c57a3,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+I02,screens/I/I02_회원가입.png,1170,2532,38e0a71c23b26beaded5a4bc96df9b1923f21b144236c22c24339331016da9b8,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+I03,screens/I/I03_비밀번호_재설정.png,1170,2532,14e4ad6ac7479e0436cf3f60e5048e923db78c1fffa11c29440be4d48afe148f,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+I04,screens/I/I04_이메일_확인_안내.png,1170,2532,0801a70d252834f55a3ac56b3ef8451f1a5c251bd6831d78dd48464f74be33f9,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+I05,screens/I/I05_인증_및_세션_전환.png,1170,2532,b63f0a731bce3161bb29a21238c83b8fa27cef8462bd0197bdc709cd562f8b45,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+I06,screens/I/I06_인증_실패_세션_만료.png,1170,2532,39af9c028272264efc05abdfbda0e96fb6facab216622e0520afdcea92d782a1,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+J01,screens/J/J01_나만의_책장.png,1170,2532,4ce7b7cb48e5e3b520190bb0c39da48b88a751fbe16a5a5090f06eb91c715cf1,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+J02,screens/J/J02_빈_책장.png,1170,2532,78cd9fa94361698c415b6689dfd9c656633894f665f28685d9f927af8fe1aa36,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+J03,screens/J/J03_책_보관_결과.png,1170,2532,ba5e8fc1a31b4e75373f1700f9551b0c7f23f23a828a4fae7280a773c6194db5,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+J04,screens/J/J04_책장_제거_확인.png,1170,2532,73b134cb9ff76da1e40bc0d296161e2fc3f04a2d0f864a9dff8c78edfda9af5b,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+J05,screens/J/J05_게스트_책장_전환_안내.png,1170,2532,5d1ffb44d5868dc09bfc18655c72ef8639c32f1e0b02ae0b7ca0e7465a8c76d6,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K01,screens/K/K01_설정.png,1170,2532,7a9787f42011fd4ba652be83c789906b1ea479f5f5b271c4a80f3e6c454942a5,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K02,screens/K/K02_대화_저장_동의.png,1170,2532,5a543867af4d47cab7870176e958fcc7f4125308aa4876c57218324d198755d5,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K03,screens/K/K03_대화_기록_목록.png,1170,2532,98ce9d4773dd679888e70e30005c5cf4b32a38e22caabeac9c80c992ebcda279,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K04,screens/K/K04_추천_이력.png,1170,2532,a94e9c4c05093a1677e248018412232b9e17a3c81a30ef667e01cb902b9dd533,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K05,screens/K/K05_개인정보_및_계정_관리.png,1170,2532,59a4777d012530a3aede5009e775268ead015b8a000ee51f9660b0078308de65,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K06,screens/K/K06_저장_대화_상세.png,1170,2532,784550d3f7a6eb5a940e45b4a21fb0fbb0873a65845b1b0cd712b0c0b38fc0fa,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K07,screens/K/K07_오디오_설정.png,1170,2532,f732ca59938ecca3ea7e7c417b1e127153a15d59c5b98181478a8054c5aca875,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K08,screens/K/K08_기록_삭제_확인.png,1170,2532,4397655aed018861f52cf4b7bf62e4de5b4fa602d9770c4475fba10b25b1d716,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K09,screens/K/K09_로그아웃_확인.png,1170,2532,0ae6617b3cad848e4c80381c338e953452fb55f0ecec074796cef4dfdc6faec9,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K10,screens/K/K10_계정_삭제_확인.png,1170,2532,7d025621cafcd15c4120a3a12717b0a6d2d9d681ecb8e46629dd6ae03a5a9b60,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+K11,screens/K/K11_계정_삭제_완료.png,1170,2532,5ade2bbc3b522c0554044f3ff0f874f5aec48adc8c9affa6b506b180c712443f,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+L01,screens/L/L01_추천_후보_없음.png,1170,2532,d3bfde82948b782b589f20c8ad5f9873ba236968b14654bcfcaea6fd8847fe6a,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+L02,screens/L/L02_카탈로그_버전_불일치.png,1170,2532,8a29e7fe7174f56aae991e6fd4263791c68c9aaecd398ca8fb685f5baea6aa57,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required
+L03,screens/L/L03_오디오_재생_오류.png,1170,2532,21050216aff37dee2571a427ddc96b853db90d00ed13fd9588e86e75571a720d,new_reference_composite,original art + crisp native-scale UI rendering,static design draft; team review required

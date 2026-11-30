@@ -7,6 +7,12 @@
 - P0를 우선 구현하고, P1/P2는 팀 합의 및 P0 검증 후 진행한다.
 - 기존 디자인 시안은 참고 자료이며 완성된 앱으로 취급하지 않는다.
 
+## UI/UX 디자인 참조
+- UI 구현 전 `docs/design/README.md`를 읽고, 제공된 경우 `USER_FLOW_V2.md`와 `SCREEN_TRANSITIONS.md`를 확인한다. 누락된 원본 문서는 존재한다고 가정하지 않는다.
+- 화면별 PNG는 디자인 레퍼런스로 사용하며 기존 시안을 임의로 재해석하지 않는다. 공통 디자인 변경은 두 담당자가 검토한다.
+- 전체 화면 PNG를 앱 UI에 배치하지 않는다. 실제 화면은 Flutter 위젯으로 구현하고 배경·캐릭터·가구 등은 독립 에셋으로 사용한다.
+- 제품 정책은 최신 `docs/PRODUCT_SPEC_V2.md`와 `docs/engineering/SECURITY_CONTRACT.md`를 우선한다. P1/P2 기능을 P0에 임의로 포함하지 않는다.
+
 ## 구현
 - Feature-first 구조 및 필요한 범위의 MVVM/Repository를 사용한다.
 - 화면 전체를 정적 이미지로 대체하지 않는다. 분리된 에셋과 Flutter 위젯으로 2.5D 공간을 구성한다.
