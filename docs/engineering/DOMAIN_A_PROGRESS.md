@@ -9,7 +9,7 @@
 | 2-A1 인증·세션 | `feature/auth` | 독립 구현 및 검증 완료, 공통 계약 연결 대기 | `6dea631`; [초안 PR #6](https://github.com/Minimin0/Pogeunmungo/pull/6) |
 | 2-A2 사서 대화 | `feature/librarian` | 독립 선택형 흐름 검증 완료, 추천·오디오·공통 라우트 연결 대기 | `3aedcd4`; [초안 PR #8](https://github.com/Minimin0/Pogeunmungo/pull/8) |
 | 2-A3 추천 | 미생성 | 공통 Book·카탈로그 대기 | 없음 |
-| 2-A4 휴식·오디오 | 미생성 | 대기 | 없음 |
+| 2-A4 휴식·오디오 | `feature/rest-audio` | 합성 소스 기반 독립 로직·기본 화면 검증, 실기기·Sfx·fade 대기 | `bb8459e`; [초안 PR #12](https://github.com/Minimin0/Pogeunmungo/pull/12) |
 | 2-A5 개인 기록·DB | 미생성 | 제품 DB·보안 계약 대기 | 없음 |
 | 2-A6 설정·개인정보·안전 | 미생성 | 보안 정책 대기 | 없음 |
 | 2-A7 디자인·QA | 미생성 | 승인 디자인·실기기 대기 | 없음 |
@@ -24,6 +24,6 @@
 
 ## 다음 작업과 전체 완료 조건
 
-2-A2의 선택형 상태 머신·위젯은 합성 선택지로 검증했다(보고서는 `feature/librarian`의 PR #8). 다음 독립 작업은 공통 Book 계약을 확인한 뒤 합성 도서 기반 2-A3 추천 로직이다. A1/A2의 공통 연결과 Keychain·실기기 게이트는 후속 PR로 추적한다. A5·A6의 서버 개인 기록은 제품 DB·동의·세션 정책 및 [보안 게이트](SECURITY_CONTRACT.md)의 승인을 기다린다.
+2-A2의 선택형 상태 머신·위젯은 합성 선택지로 검증했다(보고서는 `feature/librarian`의 PR #8). 2-A4의 오디오·휴식 기본 로직은 합성 소스로 검증했다(보고서는 `feature/rest-audio`의 PR #12). 다음 작업은 공통 Book 계약을 확인한 뒤 합성 도서 기반 2-A3 추천 로직이다. A1/A2/A4의 공통 연결과 Keychain·음원 권리·실기기 게이트는 후속 PR로 추적한다. A5·A6의 서버 개인 기록은 제품 DB·동의·세션 정책 및 [보안 게이트](SECURITY_CONTRACT.md)의 승인을 기다린다.
 
 Domain A 완료 조건은 각 P0 여정의 오류·빈 상태와 접근성, 독립 PR 교차 리뷰, 전체 Flutter/iOS 회귀, 제품 RLS·A/B 직접 API, 실제 iPhone 오디오·세션·계정 전환, 권리 검수 및 출시 개인정보 게이트 통과다. 조건부 항목을 완료로 계산하지 않는다.
