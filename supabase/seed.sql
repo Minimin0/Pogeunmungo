@@ -1,0 +1,2 @@
+-- Test-only fixtures live in supabase/tests and are rolled back by pgTAP.
+-- API tests create unique local accounts; no persistent seed data is needed.
