@@ -64,6 +64,23 @@ void main() {
     expect(controller.stateOf(AudioChannel.nature).sourceId, isNull);
   });
 
+  test('user volume change cancels an in-flight fade', () async {
+    final fading = controller.fade(
+      AudioChannel.music,
+      0,
+      const Duration(milliseconds: 100),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 15));
+    await controller.setVolume(AudioChannel.music, 0.8);
+    await fading;
+    expect(controller.stateOf(AudioChannel.music).volume, 0.8);
+    expect(ports[AudioChannel.music]!.volume, 0.8);
+    expect(
+      () => controller.fade(AudioChannel.voice, 0, Duration.zero),
+      throwsArgumentError,
+    );
+  });
+
   test('dispose releases all ports and rejects further playback', () async {
     await controller.play(AudioChannel.music, 'music-test');
     await controller.disposeAudio();

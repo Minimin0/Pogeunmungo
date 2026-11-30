@@ -47,6 +47,7 @@ class AudioController extends ChangeNotifier {
           channel: Future<void>.value(),
       },
       _volume = {for (final channel in AudioChannel.values) channel: 0.4},
+      _epoch = {for (final channel in AudioChannel.values) channel: 0},
       _phase = {
         for (final channel in AudioChannel.values) channel: AudioPhase.idle,
       } {
@@ -67,6 +68,7 @@ class AudioController extends ChangeNotifier {
   final Map<AudioChannel, AudioPort> _ports;
   final Map<AudioChannel, Future<void>> _pending;
   final Map<AudioChannel, double> _volume;
+  final Map<AudioChannel, int> _epoch;
   final Map<AudioChannel, AudioPhase> _phase;
   final Map<AudioChannel, String> _source = {};
   final Map<AudioChannel, String> _error = {};
@@ -125,11 +127,14 @@ class AudioController extends ChangeNotifier {
     });
   }
 
-  Future<void> pause(AudioChannel channel) => _run(channel, () async {
-    if (_phase[channel] != AudioPhase.playing) return;
-    await _ports[channel]!.pause();
-    _setPhase(channel, AudioPhase.paused);
-  });
+  Future<void> pause(AudioChannel channel) {
+    _epoch[channel] = _epoch[channel]! + 1;
+    return _run(channel, () async {
+      if (_phase[channel] != AudioPhase.playing) return;
+      await _ports[channel]!.pause();
+      _setPhase(channel, AudioPhase.paused);
+    });
+  }
 
   Future<void> resume(AudioChannel channel) => _run(channel, () async {
     if (_phase[channel] != AudioPhase.paused) return;
@@ -137,11 +142,14 @@ class AudioController extends ChangeNotifier {
     _setPhase(channel, AudioPhase.playing);
   });
 
-  Future<void> stop(AudioChannel channel) => _run(channel, () async {
-    await _ports[channel]!.stop();
-    _source.remove(channel);
-    _setPhase(channel, AudioPhase.idle);
-  });
+  Future<void> stop(AudioChannel channel) {
+    _epoch[channel] = _epoch[channel]! + 1;
+    return _run(channel, () async {
+      await _ports[channel]!.stop();
+      _source.remove(channel);
+      _setPhase(channel, AudioPhase.idle);
+    });
+  }
 
   Future<void> setVolume(AudioChannel channel, double value) {
     if (!value.isFinite || value < 0 || value > 1) {
@@ -152,6 +160,7 @@ class AudioController extends ChangeNotifier {
         ? [AudioChannel.effects, AudioChannel.voice]
         : [channel];
     for (final target in channels) {
+      _epoch[target] = _epoch[target]! + 1;
       _volume[target] = value;
     }
     notifyListeners();
@@ -171,6 +180,9 @@ class AudioController extends ChangeNotifier {
 
   Future<void> setMuted(bool value) async {
     _muted = value;
+    for (final channel in AudioChannel.values) {
+      _epoch[channel] = _epoch[channel]! + 1;
+    }
     notifyListeners();
     await Future.wait(
       AudioChannel.values.map(
@@ -187,6 +199,31 @@ class AudioController extends ChangeNotifier {
 
   Future<void> stopRest() =>
       Future.wait([stop(AudioChannel.music), stop(AudioChannel.nature)]);
+
+  Future<void> fade(AudioChannel channel, double target, Duration duration) {
+    if (channel != AudioChannel.music && channel != AudioChannel.nature) {
+      throw ArgumentError.value(channel, 'channel');
+    }
+    if (!target.isFinite || target < 0 || target > 1 || duration.isNegative) {
+      throw ArgumentError('Invalid fade');
+    }
+    final epoch = _epoch[channel] = _epoch[channel]! + 1;
+    final start = _volume[channel]!;
+    final steps = duration == Duration.zero ? 1 : 10;
+    return _run(channel, () async {
+      for (var step = 1; step <= steps; step++) {
+        if (epoch != _epoch[channel]) return;
+        if (duration != Duration.zero) {
+          await Future<void>.delayed(duration ~/ steps);
+        }
+        if (epoch != _epoch[channel]) return;
+        final value = start + (target - start) * step / steps;
+        _volume[channel] = value;
+        await _ports[channel]!.setVolume(_muted ? 0 : value);
+        notifyListeners();
+      }
+    });
+  }
 
   Future<void> _run(AudioChannel channel, Future<void> Function() action) {
     if (_closed) throw StateError('AudioController is disposed');
@@ -214,6 +251,9 @@ class AudioController extends ChangeNotifier {
   Future<void> disposeAudio() async {
     if (_closed) return;
     _closed = true;
+    for (final channel in AudioChannel.values) {
+      _epoch[channel] = _epoch[channel]! + 1;
+    }
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }

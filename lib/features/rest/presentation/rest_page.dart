@@ -85,6 +85,12 @@ class RestPage extends StatelessWidget {
                       : audio.play(channel, sourceId),
                 ),
         ),
+        if (state.phase == AudioPhase.playing ||
+            state.phase == AudioPhase.paused)
+          TextButton(
+            onPressed: () => _run(audio.stop(channel)),
+            child: Text('$label 정지'),
+          ),
         Slider(
           value: state.volume,
           onChanged: (value) => _run(audio.setVolume(channel, value)),

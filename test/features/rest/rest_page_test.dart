@@ -37,6 +37,9 @@ void main() {
     await tester.tap(find.text('자연음 재생'));
     await tester.pump();
     expect(audio.stateOf(AudioChannel.nature).phase, AudioPhase.playing);
+    await tester.tap(find.text('자연음 정지'));
+    await tester.pump();
+    expect(audio.stateOf(AudioChannel.nature).phase, AudioPhase.idle);
     await tester.tap(find.text('타이머 시작'));
     await tester.pump();
     expect(audio.endsAt, timer.endsAt);
