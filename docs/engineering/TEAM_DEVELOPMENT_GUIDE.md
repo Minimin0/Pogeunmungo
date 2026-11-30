@@ -26,6 +26,44 @@
 
 PR 리뷰는 한 명 승인으로 끝내지 않고 작성자가 재현 가능한 근거를 첨부한다. 공통 계약 변경은 다른 담당자가 자기 호출자에 미치는 영향과 마이그레이션 호환성을 확인한다. 강제 푸시와 타인 변경 덮어쓰기는 금지한다. macOS iOS 빌드 CI와 Android/APK 제출 의무는 학교 요구를 확인한 뒤 결정한다.
 
+## 파일·Repository 경계
+
+| 담당 | 제품 파일 경계와 논리 인터페이스 |
+|---|---|
+| 최민 | `lib/features/auth/`, `librarian/`, `recommendation/`, `rest/`, `audio/` 및 해당 `test/features/`; `AuthRepository.current/changes/signIn/signOut`, `RecommendationService.recommend`, `RecommendationHistoryRepository.recordOffer/respond/list`, `ConversationRepository.save/delete/deleteAll`, `AudioController.play/pause/stop/dispose`. Auth 토큰은 Auth Repository와 SDK 내부에만 둔다. |
+| 노대영 | `lib/features/space/`, `catalog/`, `bookshelf/` 및 해당 `test/features/`; `CatalogRepository.list/getById/catalogVersion`, `BookshelfRepository.list/save/remove`, 공간 이동·충돌 모델. 게스트 책장은 앱 세션 메모리에서 관리한다. |
+| 공동 | `lib/app/` 라우팅·테마, `lib/shared/` 오류 반환/도서 모델, `supabase/migrations/`·`supabase/tests/`, `pubspec.yaml`. 작성 전에 변경 목적과 호출자를 공유하고 다른 담당자가 리뷰한다. 공통 오류는 [도메인 계약](DOMAIN_CONTRACTS.md)의 `DomainFailure`를 사용한다. |
+
+위 인터페이스는 **서버 엔드포인트가 아닌 제품 코드 계약 제안**이다. 실제 시그니처·동기/비동기 형태와 세션 정책은 두 사람 승인 후 고정한다. `lib/poc/`, `test/poc/`, `assets/poc/`는 검증 전용으로 유지하고 제품 파일에서 import하지 않는다.
+
+## 동시 착수와 선행 승인
+
+최민은 합성 데이터로 인증 화면 상태·사서 선택 흐름·로컬 추천/오디오 오류 UI를, 노대영은 viewport 좌표·직접 메뉴·가상 카탈로그 탐색·게스트 메모리 책장을 **동시에** 개발할 수 있다. 실제 도서 공개·서버 개인 데이터 쓰기는 도서 ID/버전·권리, 동의/삭제, RLS/GRANT, 세션 정책 승인이 선행되어야 한다. 두 담당자는 공통 도서 모델과 오류 코드를 첫 공동 PR에서 고정한 뒤 교차 호출을 연결한다.
+
+DB 마이그레이션은 `develop` 기준 최신 파일을 확인하고 담당 1명이 한 PR에서 새 파일로 추가한다. 상대는 같은 기간 DB 스키마 PR을 병렬 제출하지 않고 리뷰한다. 승인 후 로컬 DB 재현·pgTAP·직접 Data API 테스트를 실행한다. 충돌 시 새 마이그레이션으로 순서와 제약을 정리하며 기존 파일을 수정하지 않는다.
+
+## P0 기능 완료 조건
+
+| 기능 | 제품 완료 판정에 필요한 결과 |
+|---|---|
+| P0-01 기반 | 공통 오류·접근성·라우팅, iOS 빌드/실행, 포맷·분석·테스트 통과 |
+| P0-02 게스트/로그인 | 선택적 로그인, 세션 복원·로그아웃·A/B 전환, 이전 사용자 데이터 제거 |
+| P0-03 공간 | 발 기준 이동·충돌·직접 메뉴·비활성화 입력 해제, 여러 비율·실기기 Profile |
+| P0-04 사서 | 허용/금지 전이·거절/종료·안전 안내, 일반 대화/발화 중단, 감소 애니메이션 |
+| P0-05 추천 | 검수 활성 도서 한 권, 이유/태그 일치, 0점·빈 후보·버전 오류 |
+| P0-06 탐색 | 검수 카탈로그 ID/출판 정보/권리 확인, 검색·열람·없는 도서 처리 |
+| P0-07 재추천/이력 | 제안별 기록, 단회 수락/거절, 제외·소진·재시도 멱등성, 책장 독립 |
+| P0-08 책장 | 게스트 세션 한정, 로그인 중복 방지·A/B 소유권·삭제 |
+| P0-09 대화 저장 | 명시적 동의, 원자 저장·철회 경합·개별/전체 삭제·계정 삭제 및 RLS |
+| P0-10~11 오디오 | 사용자 재생·음소거·볼륨, 채널 제어·오류·dispose, 권리·실기기 청취 |
+| P0-12 안전/예외 | 위기 안내의 한계 표시, 일반 흐름 중단, 네트워크/빈 상태/접근성 |
+
+## 로컬 재현과 실기기 담당
+
+새 팀원/에이전트는 `AGENTS.md` → [제품 명세](../PRODUCT_SPEC_V2.md) → [Phase 1-E 판정](PHASE_1E_FINAL_REVIEW.md) → [도메인](DOMAIN_CONTRACTS.md)·[DB](DATABASE_CONTRACT.md)·[보안](SECURITY_CONTRACT.md) → 이 문서 순으로 읽는다. 저장소 체크아웃 후 설치 버전을 확인하고 `flutter pub get`, `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, `flutter build ios --simulator`를 실행한다. DB는 [포근문고 전용 로컬 재현 절차](SUPABASE_LOCAL_SETUP.md)에서 project ID와 포트를 먼저 확인하고 해당 스택만 시작한다. `supabase db reset`은 이 로컬 스택의 데이터를 삭제하므로 다른 프로젝트나 볼륨에는 사용하지 않는다. 이어 `supabase test db`, 기존/확장 Python API 테스트, `supabase db lint --schema public`, `supabase db advisors --type security`를 실행한다. 실제 키·토큰은 출력/커밋하지 않는다.
+
+노대영은 공간 이동·충돌·깊이·화면 비율과 Profile FPS를 기준 iPhone 실기기에서 P0 공간 통합 시 검증한다. 최민은 Keychain 세션 저장/삭제·계정 전환, 오디오 청취/인터럽트/AVAudioSession과 안전 전환을 인증·오디오 통합 시 실기기에서 검증한다. 두 사람은 릴리스 후보에서 개발 서명·설치·전체 게스트/로그인 여정을 함께 재검증하고 기기/OS/빌드/결과를 PR에 기록한다.
+
 ## 열린 합의 항목
 
 추천 가중치·0점 문구/동점, 도서 출판 정보 필수성·실제 검수·권리, 저장 동의 시 과거 메모리 대화 포함 여부·철회 시 기존 기록 삭제, 동시성 직렬화 경로, Keychain 플러그인/기존 세션 이관, JWT 잔여 효력 허용치, 계정 삭제 서버 권한 경로, 백업 보존, 오디오 인터럽트 재개·P1 백그라운드 패키지, 실기기 기준 모델과 제출 형식. 현재 승인된 것으로 표시하지 않는다.

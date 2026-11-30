@@ -4,15 +4,15 @@
 
 ## 인증 — 최민
 
-`AuthSession { userId: UUID?, accessToken: String?, expiresAt: DateTime?, status: guest|authenticated|expired }`. 게스트는 세 값이 null이고 로컬 카탈로그·대화·추천·오디오만 이용한다. 인증 상태 스트림은 `signedIn`, `tokenRefreshed`, `signedOut`, `expired`를 전달한다. 계정 전환은 이전 사용자 Repository 구독·화면 상태·캐시를 비우고 새 세션 ID로 다시 조회한다. 로그아웃 후 게스트 화면으로 복귀하며 서버 개인 데이터 접근은 현재 토큰에 종속된다. 네트워크 오류는 기존 세션을 임의로 다른 사용자로 바꾸지 않고 재시도 상태로 둔다. 테스트: 게스트 접근, A→로그아웃→B 전환 시 A 데이터 없음, 만료·새로고침 실패. **근거:** [로컬 API 검증](PHASE_1D_CONTRACT_REPORT.md); 앱 세션 전환은 NOT RUN.
+`AuthSnapshot { userId: String?, expiresAt: DateTime?, status: guest|authenticated|expired }`. `userId`는 정규화된 UUID 문자열이며 게스트에서는 두 선택 필드가 null이다. `AuthSession`은 SDK가 보유하는 내부 세션을 뜻하며 별도 일반 도메인 모델을 만들지 않는다. `accessToken`·refresh token은 Auth Repository/SDK 내부에만 두고 일반 도메인·UI 상태·로그로 전달하지 않는다. 게스트는 로컬 카탈로그·대화·추천·오디오만 이용한다. 인증 상태 스트림은 `signedIn`, `tokenRefreshed`, `signedOut`, `expired`를 전달한다. 계정 전환은 이전 사용자 Repository 구독·화면 상태·캐시를 비우고 새 사용자로 다시 조회한다. 로그아웃 후 게스트 화면으로 복귀하며 서버 개인 데이터 접근은 현재 SDK 세션에 종속된다. 네트워크 오류는 기존 세션을 임의로 다른 사용자로 바꾸지 않고 재시도 상태로 둔다. 테스트: 게스트 접근, A→로그아웃→B 전환 시 A 데이터 없음, 만료·새로고침 실패. **근거:** [로컬 API 검증](PHASE_1D_CONTRACT_REPORT.md); 앱 세션 전환은 NOT RUN.
 
 ## 도서 — 노대영, 추천 조회는 최민
 
-`Book { id: UUID, title: String, author: String, publisher: String?, publishedAt: DateTime?, isbn: String?, catalogVersion: String, reviewStatus: draft|reviewed|rejected, isActive: bool, themes: Set<String>, restGoals: Set<String>, genres: Set<String>, readingBurden: light|medium|heavy, summary: String, recommendationReasons: Map<String,String>, coverAsset: String? }`. `id`는 최초 등록 후 변경하지 않는다. 로컬 JSON과 서버 `books.id`·`catalog_version`이 일치한 경우에만 서버 이력·책장 참조를 쓴다. 검수된 활성 도서만 추천한다. 제목·저자·출판 정보 및 추천 문구는 권리·사실 검수 대상이다. 버전 불일치·ID 미존재는 저장 차단 및 카탈로그 갱신/재시도 안내. 테스트: 중복 ID, 누락 버전, 미검수 필터, 양쪽 ID 대조. **미확정:** 출판연도와 ISBN 필수성, 실제 15권과 에셋 권리.
+`Book { id: String, title: String, author: String, publisher: String?, publishedOn: String?, isbn: String?, catalogVersion: String, reviewStatus: draft|reviewed|rejected, isActive: bool, themes: List<String>, restGoals: List<String>, genres: List<String>, keywords: List<String>, readingBurden: light|medium|heavy, summary: String, recommendationReasons: Map<String,String>, coverAsset: String? }`. `id`는 PostgreSQL `uuid`와 주고받는 소문자 하이픈 포함 정규 UUID 문자열이며 최초 등록 후 변경하지 않는다. `publishedOn`은 `date`의 시간대 없는 `YYYY-MM-DD` 문자열이고 실제 달력 날짜를 검증한다. 네 목록은 DB `text[]`와 JSON 배열로 변환하며 빈/중복 값 검증을 한다. 시간값은 UTC ISO-8601로 직렬화한다. 로컬 JSON과 서버 `books.id`·`catalog_version`이 일치한 경우에만 서버 이력·책장 참조를 쓴다. 검수된 활성 도서만 추천한다. 제목·저자·출판 정보 및 추천 문구는 권리·사실 검수 대상이다. 버전 불일치·ID 미존재는 저장 차단 및 카탈로그 갱신/재시도 안내. 테스트: 중복 ID, 잘못된 UUID/날짜, 누락 버전, 미검수 필터, 양쪽 ID 대조. **미확정:** 출판일과 ISBN 필수성, 실제 15권과 에셋 권리.
 
 ## 추천 — 최민
 
-`RecommendationInput { catalogVersion: String, currentTheme: String?, restGoal: String?, genre: String?, maxBurden: ReadingBurden?, excludedBookIds: Set<UUID>, recentBookIds: List<UUID> }`. 입력은 현재 세션의 명시적 선택과 비민감 이력만 사용하며 과거 대화 원문은 자동 조회하지 않는다. `RecommendationResult { bookId: UUID?, score: num?, reason: String?, status: offered|noCandidate|catalogMismatch|safetyRedirect }`; `offered` 때만 ID·점수·검수된 이유가 필수다. 재추천은 직전 ID를 제외 목록에 넣고 한 권씩 다시 계산한다. 후보 소진과 최고 점수 0 이하는 `noCandidate`로 직접 탐색을 안내한다. 동점 정책과 최종 가중치는 도서 검수 뒤 확정한다. 테스트: 0점, 빈 후보, 버전 불일치, 제외, 이유와 실제 태그 일치, 과거 민감 대화 미사용. **근거:** 현재 POC는 태그 불일치와 빈 목록을 null로 처리하지만 실제 도서 품질은 NOT RUN.
+`RecommendationInput { catalogVersion: String, currentTheme: String?, restGoal: String?, genre: String?, maxBurden: ReadingBurden?, excludedBookIds: Set<String>, recentBookIds: List<String> }`. ID는 Book과 같은 UUID 문자열이다. 입력은 현재 세션의 명시적 선택과 비민감 이력만 사용하며 과거 대화 원문은 자동 조회하지 않는다. `RecommendationResult { bookId: String?, score: num?, reason: String?, status: offered|noCandidate|catalogMismatch|safetyRedirect }`; `offered` 때만 ID·점수·검수된 이유가 필수다. 한 번 제안할 때 이력 1행을 만들고 `response=null`로 시작한다. 수락·거절 시 해당 행의 응답만 단회 확정하며, 재추천은 앞 행을 거절로 확정한 뒤 직전 ID를 제외하고 새 제안 행을 만든다. 책장 저장은 별도 사용자 동작이다. 게스트 이력은 메모리에만 둔다. 후보 소진과 최고 점수 0 이하는 `noCandidate`로 직접 탐색을 안내한다. 동점 정책과 최종 가중치는 도서 검수 뒤 확정한다. 테스트: 0점, 빈 후보, 버전 불일치, 제외, 이유와 실제 태그 일치, 응답 중복 변경 차단, 과거 민감 대화 미사용. **근거:** 현재 POC는 태그 불일치와 빈 목록을 null로 처리하지만 실제 도서 품질·이력 쓰기는 NOT RUN.
 
 ## 사서 대화 — 최민
 
@@ -20,7 +20,7 @@
 
 ## 개인 책장 — 노대영
 
-`BookshelfItem { userId: UUID, bookId: UUID, savedAt: DateTime }`. 추천 이력과 별도 저장이며 추천을 수락해도 자동 보관하지 않는다. `(userId, bookId)`가 고유하고 동일 책 재저장은 중복 상태로 처리한다. 게스트 책장은 세션 한정이며 서버 보관은 로그인 사용자 본인만 한다. 항목 삭제는 해당 연결만 제거하고 도서·추천 이력은 유지한다. 계정 삭제는 모든 항목 연쇄 삭제. 테스트: 중복, A/B 읽기·쓰기·삭제, 도서 삭제/비활성 정책, 로그아웃 캐시 제거. **근거:** POC 복합 PK와 RLS 133개 API 검증; 제품 책장 NOT RUN.
+`BookshelfItem { userId: String?, bookId: String, savedAt: DateTime }`. ID는 정규 UUID 문자열이다. 게스트 항목은 `userId=null`로 현재 앱 세션 메모리에만 두고 앱 종료 때 사라진다. **권장안(승인 대기):** 로그인 책장으로 자동 병합하지 않는다. 대안은 사용자의 명시적 선택 뒤 중복을 제거해 가져오는 방식이다. 서버 보관은 로그인 사용자 본인만, `(userId, bookId)`가 고유하다. 추천 수락은 자동 보관하지 않는다. 동일 책 재저장은 중복 상태로 처리한다. 항목 삭제는 해당 연결만 제거하고 도서·추천 이력은 유지한다. 계정 삭제는 모든 항목 연쇄 삭제. 테스트: 게스트 종료/로그인 전환, 중복, A/B 읽기·쓰기·삭제, 도서 삭제/비활성 정책, 로그아웃 캐시 제거. **근거:** POC 복합 PK와 RLS 133개 API 검증; 제품 책장 NOT RUN.
 
 ## 공간 — 노대영
 
@@ -29,6 +29,12 @@
 ## 오디오 — 최민
 
 `AudioChannel = music|nature|effects|voice`; `AudioState { channel: AudioChannel, sourceId: String?, phase: idle|loading|playing|paused|error|disposed, volume: double, muted: bool, loop: bool, errorCode: String?, endsAt: DateTime? }`. `sourceId`, `errorCode`, `endsAt`는 해당 상태에서만 값이 있다. 볼륨은 유한한 0..1, 음소거는 채널 설정을 유지하면서 출력 0, 음악·자연음만 반복한다. play/pause/stop/dispose는 채널별 직렬화하고 dispose 뒤 호출은 오류다. 인터럽트 시작 때 일시정지, 종료 후 자동 재개 여부는 사용자 의도·플랫폼 정책에 따른다. 타이머는 남은 초를 누적하지 않고 절대 종료 시각으로 판정한다. 비동기 플레이어 오류는 `error`로 표출하고 재생 실패 시 소스를 정리한다. 안전 안내 진입 시 일반 대화/voice 채널을 멈춘다. 테스트: 네 채널 독립성, mute, 중복, 실패, dispose, 타이머 재개, 인터럽트. **근거:** POC 5개 오디오 테스트; 비동기 오류 스트림·실기기 청취/AVAudioSession·백그라운드(P1) NOT RUN.
+
+설정 계약 `AudioPreferences { musicVolume: double, natureVolume: double, sfxVolume: double, voiceSfxEnabled: bool }`는 DB `user_preferences`의 동명 snake_case 네 필드와 일치한다. `effects`와 `voice`는 `sfxVolume`을 공유하며 `voiceSfxEnabled=false`면 voice를 재생하지 않는다. 전역 `muted`와 `endsAt`은 현재 세션 상태이며 DB에 저장하지 않는다. 음소거 지속·voice 독립 볼륨은 필요성이 확인되면 팀 합의로 확장한다.
+
+## 공통 오류 반환
+
+제품 Repository는 성공 `value` 또는 `DomainFailure { code: DomainErrorCode, retryable: bool, messageKey: String }` 중 하나를 반환한다. `code`는 `invalidInput|unauthenticated|forbidden|consentRequired|catalogMismatch|conflict|networkUnavailable|storageFailure|audioFailure|unknown` 중 하나다. 추천 후보 소진은 오류가 아닌 `RecommendationResult.noCandidate`다. `messageKey`는 UI의 현지화 키이고 원문·토큰·서버 예외 문자열을 포함하지 않는다. 내부 예외는 민감값을 제거한 진단 로그로만 처리한다. 예: 버전이 다른 책장 저장→`catalogMismatch`/재시도 가능, 중복 보관→`conflict`, 오프라인 서버 저장→`networkUnavailable`; 직접 검색과 게스트 로컬 흐름은 계속 가능하다. 테스트: 각 실패를 UI 상태에 매핑하고 비밀값이 반환·로그되지 않는지 확인. **상태:** 팀 승인 대기, 제품 구현 NOT RUN.
 
 ## 승인 조건
 
