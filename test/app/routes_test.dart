@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pogeunmungo/app/pogeunmungo_app.dart';
+import 'package:pogeunmungo/app/route_args.dart';
+import 'package:pogeunmungo/app/routes.dart';
+import 'package:pogeunmungo/shared/space/interaction_id.dart';
+
+Future<void> openRoute(
+  WidgetTester tester,
+  String name, {
+  Object? arguments,
+}) async {
+  await tester.pumpWidget(const PogeunmungoApp());
+  final context = tester.element(find.text('기능 연결 확인'));
+  Navigator.of(context).pushNamed(name, arguments: arguments);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('AppRoutes', () {
+    test('keeps the existing route names', () {
+      expect(AppRoutes.space, '/');
+      expect(AppRoutes.auth, '/auth');
+      expect(AppRoutes.librarian, '/librarian');
+      expect(AppRoutes.recommendation, '/recommendation');
+      expect(AppRoutes.bookshelf, '/bookshelf');
+      expect(AppRoutes.rest, '/rest');
+    });
+
+    test('adds the routes of the shared contract', () {
+      expect(AppRoutes.entrance, '/entrance');
+      expect(AppRoutes.bookSearch, '/book-search');
+      expect(AppRoutes.emotionShelf, '/emotion-shelf');
+      expect(AppRoutes.readingDesk, '/reading-desk');
+      expect(AppRoutes.bookCard, '/book-card');
+    });
+
+    test('maps every interaction area to a route', () {
+      expect(
+        {for (final i in InteractionId.values) i: AppRoutes.routeFor(i)},
+        {
+          InteractionId.librarianCounter: AppRoutes.librarian,
+          InteractionId.emotionShelf: AppRoutes.emotionShelf,
+          InteractionId.readingDesk: AppRoutes.readingDesk,
+          InteractionId.myBookshelf: AppRoutes.bookshelf,
+          InteractionId.myRoom: AppRoutes.rest,
+          InteractionId.exit: AppRoutes.entrance,
+        },
+      );
+    });
+  });
+
+  group('route registration', () {
+    testWidgets('every interaction route opens a screen and returns', (
+      tester,
+    ) async {
+      for (final interaction in InteractionId.values) {
+        await openRoute(tester, AppRoutes.routeFor(interaction));
+        expect(find.text('준비 중입니다'), findsOneWidget, reason: interaction.id);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('기능 연결 확인'), findsOneWidget);
+      }
+    });
+
+    testWidgets('the new routes show their titles', (tester) async {
+      const titles = {
+        AppRoutes.entrance: '서점 입장',
+        AppRoutes.bookSearch: '도서 검색',
+        AppRoutes.emotionShelf: '감정 서가',
+        AppRoutes.readingDesk: '열람 책상',
+      };
+      for (final entry in titles.entries) {
+        await openRoute(tester, entry.key);
+        expect(find.text(entry.value), findsOneWidget, reason: entry.key);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('the book card opens with typed arguments', (tester) async {
+      await openRoute(
+        tester,
+        AppRoutes.bookCard,
+        arguments: BookCardArgs(bookId: '11111111-1111-4111-8111-111111111111'),
+      );
+
+      expect(find.text('책 카드'), findsOneWidget);
+      expect(find.text('준비 중입니다'), findsOneWidget);
+    });
+
+    testWidgets('the book card without arguments is a recoverable error', (
+      tester,
+    ) async {
+      await openRoute(tester, AppRoutes.bookCard);
+
+      expect(find.text('화면을 찾을 수 없습니다'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('기능 연결 확인'), findsOneWidget);
+    });
+
+    testWidgets('the book card with wrong argument type is an error', (
+      tester,
+    ) async {
+      await openRoute(
+        tester,
+        AppRoutes.bookCard,
+        arguments: '11111111-1111-4111-8111-111111111111',
+      );
+
+      expect(find.text('화면을 찾을 수 없습니다'), findsOneWidget);
+    });
+  });
+}
