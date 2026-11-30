@@ -1,6 +1,6 @@
 # 포근문고 UI/UX 개발 인계 V2.0
 
-**상태: 원본 설계 문서 등록, 팀 교차 검토 대기.** 화면 79개(기존 54개, 신규 25개)는 화면·상태·오버레이를 포함하며 Flutter 페이지 79개를 뜻하지 않는다. [제품 명세](../PRODUCT_SPEC_V2.md), [팀 합의](../engineering/FOUNDATION_REVIEW_DECISIONS.md), [보안 계약](../engineering/SECURITY_CONTRACT.md)이 제품 기능과 정책에 우선한다.
+**상태: V2.0 팀 내부 디자인 승인 완료(2026-12-01).** GitHub PR 리뷰 승인 및 실제 앱·콘텐츠 검수와는 별개다. 화면 79개(기존 54개, 신규 25개)는 화면·상태·오버레이를 포함하며 Flutter 페이지 79개를 뜻하지 않는다. [제품 명세](../PRODUCT_SPEC_V2.md), [팀 합의](../engineering/FOUNDATION_REVIEW_DECISIONS.md), [보안 계약](../engineering/SECURITY_CONTRACT.md)이 제품 기능과 정책에 우선한다.
 
 ## 읽는 순서
 

@@ -1,6 +1,6 @@
 # V2.0 디자인 인계 QA
 
-**판정: 문서·화면 ID·로컬 이미지 경로 검증 통과, 팀 디자인 승인 대기.** 기준은 [제품 명세](../PRODUCT_SPEC_V2.md), [팀 합의](../engineering/FOUNDATION_REVIEW_DECISIONS.md), [보안 계약](../engineering/SECURITY_CONTRACT.md)이다.
+**판정: 문서·화면 ID·로컬 이미지 경로 검증 통과, 팀 내부 V2.0 디자인 승인 완료(2026-12-01).** GitHub 리뷰 승인과 제품·콘텐츠 검증은 별개다. 기준은 [제품 명세](../PRODUCT_SPEC_V2.md), [팀 합의](../engineering/FOUNDATION_REVIEW_DECISIONS.md), [보안 계약](../engineering/SECURITY_CONTRACT.md)이다.
 
 | 검사 | 결과 | 근거 |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 | 이미지·매니페스트 | PASS | 79개 경로 존재, PNG 1170×2532, SHA-256 79개 일치; 기존 54개는 이전 검증에서 별도 ZIP과 바이트 동일 |
 | 문서 상대 링크 | PASS | `docs/design/*.md`의 로컬 링크 누락 0; 기존 화면 54개 인벤토리 링크를 실제 로컬 경로로 변경 |
 | 뷰어 경로·구문 | PASS | HTML 및 79개 이미지 URL 로컬 HTTP 200, 이미지 MIME `image/png`, JavaScript `node --check` 통과 |
-| 브라우저 육안 실행·검색 상호작용 | NOT RUN | 브라우저 접근 호스트가 사용 불가하여 화면 표시와 검색 동작을 직접 확인하지 못함 |
+| 브라우저 육안 실행·검색 상호작용 | PASS | Chrome에서 로컬 HTML 실행, A01 썸네일 표시 확인, ID `A01` 검색 1/79, 한글 `서점` 검색 3/79 |
 | 실기기 가독성·접근성·사용권 | NOT RUN | 설계 자료 검증이며 제품 UI·아트 승인이 아님 |
 
 원본 Registry의 `reference`는 기존 54개에만 제공 당시 `references/original/...` 경로가 있고 신규 25개는 비어 있다. HTML 뷰어는 Registry의 ID·제목·우선순위와 79장 [화면 매니페스트](SCREEN_MANIFEST.csv)의 실제 경로를 ID로 결합한다. 제공 문서 ZIP에는 HTML 원본이 없으므로 저장소에서 작성한 뷰어다. 원본 PNG·흐름도·콘택트 시트는 변경하지 않았다.
@@ -24,4 +24,4 @@
 - F 계열 수면 타이머는 P1. I03/I04/K10/K11은 인증·계정 삭제의 실제 동작과 보안 게이트 통과 전 활성화하지 않는다.
 - 신규 I–L의 정적 합성 시안과 `ASSET_MANIFEST.csv`의 18개 그룹은 최종 독립 에셋이 아니다. 실제 도서·음원·이미지 권리, 화면 문구·대비·터치 영역, Flutter 구현·실기기 시각 QA는 미완료다.
 
-팀 교차 검토가 화면 전이와 시각 수치의 최종 승인보다 선행해야 한다. [README](README.md)에 로컬 이미지 설치 및 뷰어 사용법을 기록했다.
+팀 내부 디자인 승인은 완료됐지만 실제 GitHub 리뷰 기록과 앱 구현·접근성·실기기 검증은 별도다. [README](README.md)에 로컬 이미지 설치 및 뷰어 사용법을 기록했다.
