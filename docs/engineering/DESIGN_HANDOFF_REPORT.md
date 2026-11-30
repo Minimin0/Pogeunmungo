@@ -30,5 +30,5 @@ Draft의 target이 문서 PR 병합 커밋이고 두 첨부 파일의 이름·�
 
 ## Git 기록
 
-- 커밋 SHA: PR 생성 후 갱신.
-- PR: 생성 후 갱신. develop 대상이며 두 담당자의 디자인 검토 전 병합하지 않는다.
+- 자료 등록 커밋 SHA: `abcb5c0a64f136789a08397e2eeae9099946f8d7`.
+- PR: [#13 — docs: establish UI/UX design handoff v2.0](https://github.com/Minimin0/Pogeunmungo/pull/13), develop 대상 초안. 두 담당자의 디자인 검토 전 병합하지 않는다.
