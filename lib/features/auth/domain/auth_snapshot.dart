@@ -1,3 +1,5 @@
+import '../../../shared/catalog/validators.dart';
+
 enum AuthStatus { guest, authenticated, expired }
 
 class AuthSnapshot {
@@ -11,10 +13,20 @@ class AuthSnapshot {
       userId = null,
       expiresAt = null;
 
-  const AuthSnapshot.authenticated({
-    required String this.userId,
-    required DateTime this.expiresAt,
-  }) : status = AuthStatus.authenticated;
+  factory AuthSnapshot.authenticated({
+    required String userId,
+    required DateTime expiresAt,
+  }) {
+    if (!isCanonicalUuid(userId)) {
+      throw ArgumentError.value(userId, 'userId', '정규 UUID여야 합니다');
+    }
+    if (!expiresAt.isUtc) {
+      throw ArgumentError.value(expiresAt, 'expiresAt', 'UTC여야 합니다');
+    }
+    return AuthSnapshot._(AuthStatus.authenticated, userId, expiresAt);
+  }
+
+  const AuthSnapshot._(this.status, this.userId, this.expiresAt);
 
   final AuthStatus status;
   final String? userId;

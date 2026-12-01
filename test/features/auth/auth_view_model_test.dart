@@ -20,6 +20,23 @@ void main() {
     await repository.dispose();
   });
 
+  test('authenticated snapshot rejects invalid identity and local expiry', () {
+    expect(
+      () => AuthSnapshot.authenticated(
+        userId: 'not-a-uuid',
+        expiresAt: DateTime.utc(2030),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => AuthSnapshot.authenticated(
+        userId: '00000000-0000-0000-0000-000000000001',
+        expiresAt: DateTime(2030),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('validates input without contacting Auth', () async {
     expect(
       await model.submit(email: 'bad', password: 'x', signUp: false),
