@@ -13,7 +13,7 @@ void main() {
         home: MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
           child: LibrarianPage(
-            feelingOptions: const {'tired': '지친 하루 끝에'},
+            feelingOptions: const {'tired_day': '지친 하루 끝에'},
             restGoalOptions: const {'comfort': '공감과 위로'},
             onRecommendationRequested: (f, g) {
               feeling = f;
@@ -33,7 +33,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('공감과 위로'));
     await tester.pump();
-    expect(feeling, 'tired');
+    expect(feeling, 'tired_day');
     expect(goal, 'comfort');
     expect(find.text('어울리는 책 한 권을 찾아볼게요.'), findsOneWidget);
   });

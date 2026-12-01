@@ -1,3 +1,5 @@
+import '../../../shared/catalog/taxonomy.dart';
+
 enum DialogueState {
   greeting,
   purposeSelection,
@@ -20,6 +22,7 @@ enum DialogueEventType {
   accept,
   requestSafetyHelp,
   close,
+  restart,
 }
 
 class DialogueEvent {
@@ -38,6 +41,13 @@ class DialogueMachine {
   String? restGoalId;
 
   bool apply(DialogueEvent event) {
+    if (event.type == DialogueEventType.restart) {
+      if (state != DialogueState.completed) return false;
+      state = DialogueState.greeting;
+      feelingId = null;
+      restGoalId = null;
+      return true;
+    }
     if (state == DialogueState.completed) return false;
     if (event.type == DialogueEventType.close) {
       state = DialogueState.completed;
@@ -52,10 +62,13 @@ class DialogueMachine {
     }
 
     final choice = event.choiceId?.trim();
-    if ((event.type == DialogueEventType.selectFeeling ||
-            (event.type == DialogueEventType.continueToBook &&
-                state == DialogueState.clarification)) &&
-        (choice == null || choice.isEmpty)) {
+    if (event.type == DialogueEventType.selectFeeling &&
+        (choice == null || EmotionTheme.fromSlug(choice) == null)) {
+      return false;
+    }
+    if (event.type == DialogueEventType.continueToBook &&
+        state == DialogueState.clarification &&
+        (choice == null || RestGoal.fromSlug(choice) == null)) {
       return false;
     }
     final next = switch ((state, event.type)) {
@@ -83,7 +96,8 @@ class DialogueMachine {
     };
     if (next == null) return false;
     if (event.type == DialogueEventType.selectFeeling) feelingId = choice;
-    if (event.type == DialogueEventType.continueToBook && choice != null) {
+    if (event.type == DialogueEventType.continueToBook &&
+        state == DialogueState.clarification) {
       restGoalId = choice;
     }
     state = next;
