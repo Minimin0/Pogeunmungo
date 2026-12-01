@@ -4,24 +4,26 @@
 /// [id] 값은 저장·로그에 남을 수 있으므로 바꾸지 않는다. 새 영역은 추가만 한다.
 enum InteractionId {
   /// 사서 카운터: 몽글 사서와 대화
-  librarianCounter,
+  librarianCounter('librarianCounter'),
 
   /// 감정 서가: 테마별 도서 탐색
-  emotionShelf,
+  emotionShelf('emotionShelf'),
 
   /// 열람 책상: 추천받은 책 카드 확인
-  readingDesk,
+  readingDesk('readingDesk'),
 
   /// 나만의 책장
-  myBookshelf,
+  myBookshelf('myBookshelf'),
 
   /// 나만의 방: 음악·자연음 휴식
-  myRoom,
+  myRoom('myRoom'),
 
   /// 서점 퇴장
-  exit;
+  exit('exit');
 
-  String get id => name;
+  const InteractionId(this.id);
+
+  final String id;
 
   static InteractionId? fromId(String id) {
     for (final value in values) {
