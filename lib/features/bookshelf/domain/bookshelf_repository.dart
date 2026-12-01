@@ -14,6 +14,7 @@ abstract interface class BookshelfRepository {
   ///
   /// - 이미 보관한 책: `conflict`
   /// - 버전이 서버와 다름·존재하지 않는 도서: `catalogMismatch`
+  /// - 미검수·비활성 도서: 신규 저장 불가(`invalidInput`)
   /// - 오프라인에서 서버 저장: `networkUnavailable`
   Future<Result<BookshelfItem>> save({
     required String bookId,

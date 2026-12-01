@@ -95,9 +95,13 @@ slug는 JSON·DB `text[]`·추천 입력이 공유하는 안정 ID다. 한글 �
 
 ## Repository 인터페이스 (구현은 후속 PR)
 
-- `CatalogRepository`: `catalogVersion()`, `list()`, `getById(id)`. 없는 도서는 `invalidInput`. 비활성 도서도 반환한다.
-- `BookshelfRepository`: `list()`(최근 보관순), `save(bookId, catalogVersion)`, `remove(bookId)`, `dispose()`. 중복은 `conflict`, 버전 불일치는 `catalogMismatch`, `remove`는 멱등이다. 구현은 인증 변경을 구독해 캐시를 비우고 지연 응답을 버려야 한다(합의 B14).
+- `CatalogRepository`: `catalogVersion()`, `list()`, `getById(id)`. `list()`는 신규 추천·검색·서가에 표시할 `reviewed && active`만 반환한다. `getById`는 draft/rejected를 숨기고, 기존 책장의 일반 비활성 reviewed 도서만 제한적으로 열람할 수 있다. 없는 도서는 `invalidInput`이다. 제품 로더는 `CatalogEnvelope.fromPublicJsonString`으로 draft/rejected 번들을 거부하고, `recommendableBooks`·`publicById`를 Repository 경계에서 사용한다. 개발 fixture에는 기존 `fromJsonString`을 사용한다.
+- `BookshelfRepository`: `list()`(최근 보관순), `save(bookId, catalogVersion)`, `remove(bookId)`, `dispose()`. 중복은 `conflict`, 버전 불일치는 `catalogMismatch`, 미검수·비활성 도서의 신규 저장은 `invalidInput`, `remove`는 멱등이다. 구현은 인증 변경을 구독해 캐시를 비우고 지연 응답을 버려야 한다(합의 B14). 로컬 `CatalogEnvelope.saveableById`가 신규 저장 후보를 판별하며 서버는 별도로 같은 트랜잭션에서 검증해야 한다.
 - 시그니처는 두 담당자 승인 전 제안이다.
+
+`Result<void>`의 성공값은 `Success(null)`이다. Dart에서는 `void`의 `valueOrNull`을 값으로 사용할 수 없으므로 `isSuccess`, `when` 또는 sealed switch로 판별한다.
+
+**권리·안전 철회는 아직 별도 상태가 없다.** 철회 도서는 공개 JSON에서 제거하고 기존 책장 항목은 도서 상세 대신 이용 불가 상태를 보여 주는 보수적 운영안을 제안한다. 일반 비활성 도서와 철회 도서의 영속 구분 및 서버 SELECT/RLS 정책은 두 담당자가 합의한 뒤 DB 계약·마이그레이션에 반영한다. 현재 `reviewed && !isActive`만으로 철회 여부를 추론하지 않는다.
 
 ## 이번 PR에서 정하지 않은 것
 
