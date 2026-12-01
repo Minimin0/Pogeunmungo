@@ -26,5 +26,20 @@ void main() {
       expect(InteractionId.fromId('ReadingDesk'), isNull);
       expect(InteractionId.fromId(''), isNull);
     });
+
+    test('frozen external ids round-trip independently of enum names', () {
+      const frozenIds = {
+        InteractionId.librarianCounter: 'librarianCounter',
+        InteractionId.emotionShelf: 'emotionShelf',
+        InteractionId.readingDesk: 'readingDesk',
+        InteractionId.myBookshelf: 'myBookshelf',
+        InteractionId.myRoom: 'myRoom',
+        InteractionId.exit: 'exit',
+      };
+      for (final entry in frozenIds.entries) {
+        expect(entry.key.id, entry.value);
+        expect(InteractionId.fromId(entry.value), entry.key);
+      }
+    });
   });
 }

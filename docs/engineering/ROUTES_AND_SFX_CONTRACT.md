@@ -39,11 +39,12 @@
 
 | 필드 | 규칙 |
 |---|---|
-| `bookId` | 비어 있지 않은 문자열. 형식·존재 검증은 카탈로그 조회(`getById`)가 한다 |
-| `reasonText` | null 또는 비어 있지 않은 문자열. 직접 탐색으로 열면 null |
-| `reasonIsPersonalized` | 테마·휴식 목적에 맞춘 이유일 때만 true. 기본 이유나 이유 없음은 false이며 이때 UI는 이유를 **개인 맞춤처럼 표시하지 않는다** |
+| `bookId` | 정규 UUID. 도서 존재는 카탈로그 조회가 확인한다 |
+| `catalogVersion` | 직접 탐색은 null, 추천은 선택 도서의 버전. 표시 직전 현재 버전과 재대조한다 |
+| `reason` (`BookReason?`) | 직접 탐색은 null. 추천은 `Book.reasonFor`로만 생성하며 출처는 `ReasonSource`로 보존한다 |
+| `reasonText` / `reasonIsPersonalized` | 읽기 전용 파생 getter. `fallback`은 항상 비개인화 |
 
-`reasonIsPersonalized`는 PR A의 `ReasonSource`가 `theme`/`restGoal`이면 true, `fallback`이면 false로 채운다(호출 측에서 변환). 두 PR이 서로 의존하지 않도록 `ReasonSource`를 직접 쓰지 않았다.
+직접 탐색은 `BookCardArgs(bookId: id)`, 추천은 `BookCardArgs.forRecommendation(book: selectedBook, currentCatalogVersion: version, theme: ..., restGoal: ...)`을 사용한다. 후자는 `Result<BookCardArgs>`를 반환하며 미검수·비활성·오래된 도서는 `catalogMismatch`다. 호출자가 임의 문구와 개인화 boolean을 주입할 수 없다. 이 변경은 PR #2의 `Book`·`BookReason`·`Result`에 의존하므로 **#2 다음 #3** 순서로 적용한다. 실제 책 카드 화면은 표시 직전 `isCurrentCatalogVersion`과 Repository 조회 결과를 대조해야 한다.
 
 ## 접근 영역(`InteractionId`)
 
@@ -56,7 +57,7 @@
 | `myRoom` | 나만의 방 | `rest` |
 | `exit` | 서점 퇴장 | `entrance` |
 
-- id는 언어 비의존 안정 문자열(enum 이름)이다. **바꾸지 않고 추가만 한다.**
+- id는 언어 비의존 고정 문자열이며 enum 이름과 별도로 명시한다. **기존 여섯 값을 바꾸지 않고 추가만 한다.**
 - 직접 메뉴와 공간 접근 영역이 같은 `InteractionId`를 쓰므로 이동 가능 여부와 상관없이 같은 화면에 접근한다.
 - `exit`가 입장 화면으로 이동하는 방식(스택 교체 등)은 공간 화면이 정한다.
 
@@ -92,6 +93,8 @@ SfxScope.of(context).play(SfxId.pageTurn);
 ```
 
 scope가 없으면 `NoopSfxPlayer`가 쓰여 화면과 위젯 테스트는 별도 설정이 필요 없다. 이번 PR은 앱 루트에 구현체를 연결하지 않는다(구현이 아직 없음).
+
+실제 구현 PR에서는 앱 루트에 기록형 `SfxPlayer`를 주입한 위젯 테스트로 입장·발걸음·카드 이벤트를 확인한다. 해당 테스트가 no-op만으로 통과하면 연결 누락을 검출하지 못하므로 기록된 `SfxId`를 반드시 단언한다. 비동기 재생 실패와 dispose 후 호출은 오디오 구현 테스트에서 별도 확인한다.
 
 ## 이번 PR에서 정하지 않은 것
 
