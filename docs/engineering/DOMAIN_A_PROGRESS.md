@@ -4,11 +4,17 @@
 
 ## 현재 단계
 
+2026-12-01 통합 작업은 `origin/develop` `8dd027c`에서 분기한
+`feature/domain-a-development-01`에서 진행했다. Integration 02의 공통 계약
+보완 두 건을 순서대로 적용하고 초안 PR #6·#8을 로컬에서 결합했다. 원본 브랜치,
+원격 PR 및 운영 DB는 변경하지 않았다. 세부 검증과 남은 게이트는
+[개발 01 보고서](DOMAIN_A_DEVELOPMENT_01_REPORT.md)를 따른다.
+
 | 단계 | 브랜치 | 상태 | 커밋·PR |
 | --- | --- | --- | --- |
 | 2-A1 인증·세션 | `feature/auth` | 독립 구현 및 검증 완료, 공통 계약 연결 대기 | `6dea631`; [초안 PR #6](https://github.com/Minimin0/Pogeunmungo/pull/6) |
 | 2-A2 사서 대화 | `feature/librarian` | 독립 선택형 흐름 검증 완료, 추천·오디오·공통 라우트 연결 대기 | `3aedcd4`; [초안 PR #8](https://github.com/Minimin0/Pogeunmungo/pull/8) |
-| 2-A3 추천 | 미생성 | 공통 Book·카탈로그 대기 | 없음 |
+| 2-A3 추천 | `feature/domain-a-development-01` | 합성 도서 기반 단일 선택 엔진 구현·검증, UI·실제 카탈로그 연결 대기 | [개발 01 보고서](DOMAIN_A_DEVELOPMENT_01_REPORT.md) |
 | 2-A4 휴식·오디오 | `feature/rest-audio` | 합성 소스 기반 독립 로직·기본 화면·fade 검증, 실기기·Sfx 대기 | `6244d73`; [초안 PR #12](https://github.com/Minimin0/Pogeunmungo/pull/12) |
 | 2-A5 개인 기록·DB | 미생성 | 제품 DB·보안 계약 대기 | 없음 |
 | 2-A6 설정·개인정보·안전 | 미생성 | 보안 정책 대기 | 없음 |
