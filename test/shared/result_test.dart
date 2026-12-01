@@ -78,6 +78,22 @@ void main() {
       const Result<void> result = Success(null);
 
       expect(result.isSuccess, isTrue);
+      expect(
+        result.when(success: (_) => 'saved', failure: (_) => 'failed'),
+        'saved',
+      );
+    });
+
+    test('Success<void> and Failure<void> require branch-based handling', () {
+      const Result<void> success = Success(null);
+      const Result<void> failed = Failure(failure);
+
+      expect(success.isSuccess, isTrue);
+      expect(failed.isSuccess, isFalse);
+      expect(
+        failed.when(success: (_) => 'saved', failure: (e) => e.code.name),
+        'conflict',
+      );
     });
   });
 }

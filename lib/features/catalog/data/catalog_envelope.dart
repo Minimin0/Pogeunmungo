@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../shared/catalog/book.dart';
 import '../../../shared/catalog/catalog_format_exception.dart';
+import '../../../shared/catalog/taxonomy.dart';
 
 /// 카탈로그 JSON 봉투: `{ "catalogVersion": "...", "books": [...] }`.
 ///
@@ -73,13 +74,41 @@ class CatalogEnvelope {
     return CatalogEnvelope.parse(decoded);
   }
 
+  /// 제품 번들은 검수되지 않은 도서를 포함할 수 없다. 일반적인 추천 종료로
+  /// 비활성화된 reviewed 도서는 기존 책장 열람을 위해 남길 수 있다.
+  factory CatalogEnvelope.fromPublicJsonString(String source) {
+    final catalog = CatalogEnvelope.fromJsonString(source);
+    for (var i = 0; i < catalog.books.length; i++) {
+      if (catalog.books[i].reviewStatus != ReviewStatus.reviewed) {
+        throw CatalogFormatException(
+          'catalog.books[$i].reviewStatus: 공개 카탈로그에는 검수 완료 도서만 허용됩니다',
+        );
+      }
+    }
+    return catalog;
+  }
+
   final String catalogVersion;
   final List<Book> books;
   final Map<String, Book> _byId;
 
   Book? byId(String id) => _byId[id];
 
-  /// 신규 추천 후보. 비활성 도서는 [byId]로는 계속 찾을 수 있다.
+  /// 공개 조회에서는 draft/rejected를 숨긴다. 비활성 reviewed 도서는
+  /// 기존 책장 상세 화면에서만 사용하며 신규 탐색 목록에는 넣지 않는다.
+  Book? publicById(String id) {
+    final book = _byId[id];
+    return book?.reviewStatus == ReviewStatus.reviewed ? book : null;
+  }
+
+  /// 신규 책장 저장은 현재 추천·탐색 가능한 도서만 허용한다.
+  Book? saveableById(String id) {
+    final book = publicById(id);
+    return book?.isRecommendable == true ? book : null;
+  }
+
+  /// 신규 추천·검색·서가 후보. 일반 비활성 도서는 [publicById]로만
+  /// 기존 책장 상세에서 찾을 수 있다.
   List<Book> get recommendableBooks => [
     for (final book in books)
       if (book.isRecommendable) book,
