@@ -4,6 +4,12 @@
 
 ## 현재 단계
 
+2026-12-02 게스트 수직 슬라이스는 `feature/domain-a-guest-journey`에서
+로컬 구현·검증했다. 기준 develop 및 공통 계약 보완 별도 브랜치, 실제로
+통과한 여정 테스트와 시뮬레이터 캡처 범위는
+[Development 02 보고서](DOMAIN_A_DEVELOPMENT_02_REPORT.md)에 기록했다.
+실제 개인정보·서버 저장 및 릴리스 게이트는 계속 미완료다.
+
 2026-12-01 통합 작업은 `origin/develop` `8dd027c`에서 분기한
 `feature/domain-a-development-01`에서 진행했다. Integration 02의 공통 계약
 보완 두 건을 순서대로 적용하고 초안 PR #6·#8을 로컬에서 결합했다. 원본 브랜치,
