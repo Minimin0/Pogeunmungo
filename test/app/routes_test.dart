@@ -11,7 +11,7 @@ Future<void> openRoute(
   Object? arguments,
 }) async {
   await tester.pumpWidget(const PogeunmungoApp());
-  final context = tester.element(find.text('기능 연결 확인'));
+  final context = tester.element(find.text('서점에 들어가기'));
   Navigator.of(context).pushNamed(name, arguments: arguments);
   await tester.pumpAndSettle();
 }
@@ -59,7 +59,7 @@ void main() {
         expect(find.text('준비 중입니다'), findsOneWidget, reason: interaction.id);
         await tester.pageBack();
         await tester.pumpAndSettle();
-        expect(find.text('기능 연결 확인'), findsOneWidget);
+        expect(find.text('서점에 들어가기'), findsOneWidget);
       }
     });
 
@@ -97,7 +97,7 @@ void main() {
       expect(find.text('화면을 찾을 수 없습니다'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('기능 연결 확인'), findsOneWidget);
+      expect(find.text('서점에 들어가기'), findsOneWidget);
     });
 
     testWidgets('the book card with wrong argument type is an error', (

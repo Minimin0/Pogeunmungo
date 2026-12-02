@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../features/space/space_page.dart';
 import '../shared/app_status.dart';
 import '../shared/feature_placeholder.dart';
 import 'app_router.dart';
+import 'guest_journey_page.dart';
 import 'routes.dart';
 import 'theme.dart';
 
@@ -14,8 +14,8 @@ class PogeunmungoApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: '포근문고',
     theme: AppTheme.light,
+    home: const GuestJourneyPage(),
     routes: {
-      AppRoutes.space: (_) => const SpacePage(),
       AppRoutes.auth: (_) => const FeaturePlaceholder(title: '로그인'),
       AppRoutes.librarian: (_) => const FeaturePlaceholder(title: '사서 대화'),
       AppRoutes.recommendation: (_) => const FeaturePlaceholder(title: '도서 추천'),

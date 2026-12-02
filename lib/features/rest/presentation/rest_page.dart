@@ -11,6 +11,7 @@ class RestPage extends StatelessWidget {
     required this.audio,
     required this.timer,
     required this.timerDuration,
+    this.backgroundAsset,
     this.musicSourceId,
     this.natureSourceId,
     super.key,
@@ -19,49 +20,63 @@ class RestPage extends StatelessWidget {
   final AudioController audio;
   final RestTimer timer;
   final Duration timerDuration;
+  final String? backgroundAsset;
   final String? musicSourceId;
   final String? natureSourceId;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('휴식 공간')),
-    body: SafeArea(
-      child: ListenableBuilder(
-        listenable: Listenable.merge([audio, timer]),
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const Text('편하게 쉬어가세요.'),
-            const SizedBox(height: 20),
-            _channel('음악', AudioChannel.music, musicSourceId),
-            _channel('자연음', AudioChannel.nature, natureSourceId),
-            SwitchListTile(
-              title: const Text('전체 음소거'),
-              value: audio.stateOf(AudioChannel.music).muted,
-              onChanged: (value) => _run(audio.setMuted(value)),
+    body: Stack(
+      children: [
+        if (backgroundAsset != null)
+          Positioned.fill(
+            child: Image.asset(backgroundAsset!, fit: BoxFit.cover),
+          ),
+        if (backgroundAsset != null)
+          Positioned.fill(
+            child: ColoredBox(color: Colors.white.withValues(alpha: 0.75)),
+          ),
+        SafeArea(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([audio, timer]),
+            builder: (context, _) => ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                const Text('편하게 쉬어가세요.'),
+                const SizedBox(height: 20),
+                _channel('음악', AudioChannel.music, musicSourceId),
+                _channel('자연음', AudioChannel.nature, natureSourceId),
+                SwitchListTile(
+                  title: const Text('전체 음소거'),
+                  value: audio.stateOf(AudioChannel.music).muted,
+                  onChanged: (value) => _run(audio.setMuted(value)),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  timer.endsAt == null
+                      ? '휴식 타이머가 꺼져 있어요.'
+                      : '종료 예정: ${TimeOfDay.fromDateTime(timer.endsAt!.toLocal()).format(context)}',
+                ),
+                AppButton(
+                  label: timer.endsAt == null ? '타이머 시작' : '타이머 취소',
+                  onPressed: () {
+                    if (timer.endsAt == null) {
+                      timer.start(timerDuration);
+                      audio.setEndsAt(timer.endsAt);
+                    } else {
+                      timer.cancel();
+                      audio.setEndsAt(null);
+                    }
+                  },
+                ),
+                if (timer.errorCode != null)
+                  const Text('타이머 종료 후 오디오를 멈추지 못했어요.'),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              timer.endsAt == null
-                  ? '휴식 타이머가 꺼져 있어요.'
-                  : '종료 예정: ${TimeOfDay.fromDateTime(timer.endsAt!.toLocal()).format(context)}',
-            ),
-            AppButton(
-              label: timer.endsAt == null ? '타이머 시작' : '타이머 취소',
-              onPressed: () {
-                if (timer.endsAt == null) {
-                  timer.start(timerDuration);
-                  audio.setEndsAt(timer.endsAt);
-                } else {
-                  timer.cancel();
-                  audio.setEndsAt(null);
-                }
-              },
-            ),
-            if (timer.errorCode != null) const Text('타이머 종료 후 오디오를 멈추지 못했어요.'),
-          ],
+          ),
         ),
-      ),
+      ],
     ),
   );
 

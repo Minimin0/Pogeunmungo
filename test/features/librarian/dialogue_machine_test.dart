@@ -26,6 +26,10 @@ void main() {
       );
       expect(dialogue.restGoalId, 'comfort');
       expect(dialogue.state, DialogueState.recommendation);
+      expect(
+        send(DialogueEventType.continueToBook, choiceId: 'comfort'),
+        isFalse,
+      );
       expect(send(DialogueEventType.anotherBook), isTrue);
       expect(send(DialogueEventType.continueToBook), isTrue);
       expect(send(DialogueEventType.accept), isTrue);

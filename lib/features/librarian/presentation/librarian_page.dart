@@ -13,6 +13,7 @@ class LibrarianPage extends StatefulWidget {
     required this.onRecommendationRequested,
     required this.playSpeech,
     required this.stopSpeech,
+    this.librarianAsset,
     this.onClose,
     super.key,
   });
@@ -23,6 +24,7 @@ class LibrarianPage extends StatefulWidget {
   onRecommendationRequested;
   final Future<void> Function() playSpeech;
   final Future<void> Function() stopSpeech;
+  final String? librarianAsset;
   final VoidCallback? onClose;
 
   @override
@@ -65,6 +67,13 @@ class _LibrarianPageState extends State<LibrarianPage> {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            if (widget.librarianAsset != null) ...[
+              SizedBox(
+                height: 180,
+                child: Image.asset(widget.librarianAsset!, fit: BoxFit.contain),
+              ),
+              const SizedBox(height: 16),
+            ],
             Semantics(
               label: model.fullText,
               liveRegion: true,
