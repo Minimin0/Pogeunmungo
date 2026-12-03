@@ -31,7 +31,8 @@
 
 | 앱 경로 | 용도 | 출처 상태 |
 | --- | --- | --- |
-| `assets/images/space/backgrounds/reading_corner.png` | 책 카드 화면 배경(D01~D04, D09) | DESIGN_APPROVED |
+| `assets/images/space/backgrounds/reading_corner.png` | 책 카드·열람 책상 화면 배경(D01~D05, D09) | DESIGN_APPROVED |
+| `assets/images/space/reading/open_book.png` | 열람 책상(D05) 펼친 책 장식(내용 없음). SHA-256 `56c30e36…74da7` | DESIGN_APPROVED |
 | `assets/images/books/cover_01.png` ~ `cover_07.png` | 표지 이미지가 없는 도서의 대체 표지(D09) | DESIGN_APPROVED |
 | `assets/images/characters/animation/frames/mongle/expression_neutral/00.png` | 몽글 사서 기본 표정 | MOTION_CANDIDATE |
 | `assets/images/characters/animation/frames/mongle/expression_sad/00.png` | 읽기 실패 안내의 몽글 사서 | MOTION_CANDIDATE |

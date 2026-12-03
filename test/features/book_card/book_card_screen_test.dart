@@ -29,6 +29,11 @@ const _anotherKey = Key('book_card_another');
 const _reasonKey = Key('book_card_reason');
 const _noticeKey = Key('book_card_saved_notice');
 const _loadingKey = Key('book_card_loading');
+const _readKey = Key('book_card_read');
+const _reasonDetailKey = Key('book_card_reason_detail');
+const _reasonSheetKey = Key('book_card_reason_sheet');
+const _reasonCloseKey = Key('book_card_reason_close');
+const _reasonReadKey = Key('book_card_reason_read');
 
 CatalogRepository _catalog() => LocalCatalogRepository(
   loader: () async =>
@@ -70,6 +75,7 @@ Future<_Harness> _pump(
   CatalogRepository? catalog,
   VoidCallback? onClose,
   VoidCallback? onRequestAnother,
+  VoidCallback? onOpenReadingDesk,
   double textScale = 1,
   bool load = true,
   bool disableAnimations = false,
@@ -106,6 +112,7 @@ Future<_Harness> _pump(
           viewModel: vm,
           onClose: onClose,
           onRequestAnother: onRequestAnother,
+          onOpenReadingDesk: onOpenReadingDesk,
         ),
       ),
     ),
@@ -310,6 +317,117 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(find.byKey(_flipKey));
       await tester.tap(find.byKey(_flipKey));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('열람 책상으로 가기(D01·D03 → D05)', () {
+    testWidgets('onOpenReadingDesk가 있으면 앞면에서 열람하기를 누를 수 있다', (tester) async {
+      var opened = 0;
+      await _pump(tester, onOpenReadingDesk: () => opened++);
+      await tester.tap(find.byKey(_readKey));
+      expect(opened, 1);
+    });
+
+    testWidgets('onOpenReadingDesk가 없으면 열람하기 버튼이 없다', (tester) async {
+      await _pump(tester);
+      expect(find.byKey(_readKey), findsNothing);
+    });
+  });
+
+  group('추천 이유 확장(D04)', () {
+    const reason = '잠깐 멈춰서 소중한 것들을 떠올리고 싶을 때 함께 읽어봐요.';
+
+    testWidgets('이유가 있으면 뒷면에서 추천 이유 보기로 시트를 열고 닫는다', (tester) async {
+      await _pump(tester, reasonText: reason, reasonIsPersonalized: true);
+      expect(find.byKey(_reasonDetailKey), findsNothing, reason: '앞면에는 없다');
+      await tester.tap(find.byKey(_flipKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_reasonDetailKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_reasonSheetKey), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(_reasonSheetKey),
+          matching: find.text(reason),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(_reasonSheetKey),
+          matching: find.text('사서의 한 줄'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(_reasonCloseKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_reasonSheetKey), findsNothing);
+    });
+
+    testWidgets('맞춤 이유가 아니면 책 소개 한 줄로 표시하고 맞춤처럼 보이지 않는다', (tester) async {
+      await _pump(tester, reasonText: reason);
+      await tester.tap(find.byKey(_flipKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_reasonDetailKey));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(_reasonSheetKey),
+          matching: find.text('책 소개 한 줄'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(_reasonSheetKey),
+          matching: find.text('사서의 한 줄'),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('이유가 없으면(직접 탐색) 추천 이유 보기 버튼이 없다', (tester) async {
+      await _pump(tester);
+      await tester.tap(find.byKey(_flipKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_reasonDetailKey), findsNothing);
+    });
+
+    testWidgets('시트에서 열람하기를 누르면 열람 책상으로 알린다', (tester) async {
+      var opened = 0;
+      await _pump(
+        tester,
+        reasonText: reason,
+        onOpenReadingDesk: () => opened++,
+      );
+      await tester.tap(find.byKey(_flipKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_reasonDetailKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_reasonReadKey));
+      expect(opened, 1);
+    });
+
+    testWidgets('긴 이유는 시트 안에서 스크롤되고 글자 2배에서도 넘치지 않는다', (tester) async {
+      final long = List.filled(40, reason).join(' ');
+      await _pump(tester, reasonText: long, textScale: 2);
+      await tester.ensureVisible(find.byKey(_flipKey));
+      await tester.tap(find.byKey(_flipKey));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(_reasonDetailKey));
+      await tester.tap(find.byKey(_reasonDetailKey));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(_reasonCloseKey), findsOneWidget);
+      await tester.drag(
+        find.descendant(
+          of: find.byKey(_reasonSheetKey),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        const Offset(0, -300),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

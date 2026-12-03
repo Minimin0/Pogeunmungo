@@ -58,6 +58,7 @@ void main() {
       const implemented = {
         InteractionId.myBookshelf,
         InteractionId.emotionShelf,
+        InteractionId.readingDesk,
       };
       for (final interaction in InteractionId.values) {
         if (implemented.contains(interaction)) continue;
@@ -70,10 +71,7 @@ void main() {
     });
 
     testWidgets('the new routes show their titles', (tester) async {
-      const titles = {
-        AppRoutes.entrance: '서점 입장',
-        AppRoutes.readingDesk: '열람 책상',
-      };
+      const titles = {AppRoutes.entrance: '서점 입장'};
       for (final entry in titles.entries) {
         await openRoute(tester, entry.key);
         expect(find.text(entry.value), findsOneWidget, reason: entry.key);

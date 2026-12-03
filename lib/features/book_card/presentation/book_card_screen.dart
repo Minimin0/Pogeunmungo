@@ -24,12 +24,16 @@ class BookCardScreen extends StatelessWidget {
     required this.viewModel,
     this.onClose,
     this.onRequestAnother,
+    this.onOpenReadingDesk,
     super.key,
   });
 
   final BookCardViewModel viewModel;
   final VoidCallback? onClose;
   final VoidCallback? onRequestAnother;
+
+  /// 열람 책상(D05)으로 간다. null이면 열람 버튼을 그리지 않는다.
+  final VoidCallback? onOpenReadingDesk;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -58,7 +62,11 @@ class BookCardScreen extends StatelessWidget {
       case BookCardStatus.error:
         return _Failed(viewModel: viewModel);
       case BookCardStatus.ready:
-        return _Ready(viewModel: viewModel, onRequestAnother: onRequestAnother);
+        return _Ready(
+          viewModel: viewModel,
+          onRequestAnother: onRequestAnother,
+          onOpenReadingDesk: onOpenReadingDesk,
+        );
     }
   }
 }
@@ -191,10 +199,15 @@ class _Failed extends StatelessWidget {
 }
 
 class _Ready extends StatelessWidget {
-  const _Ready({required this.viewModel, required this.onRequestAnother});
+  const _Ready({
+    required this.viewModel,
+    required this.onRequestAnother,
+    required this.onOpenReadingDesk,
+  });
 
   final BookCardViewModel viewModel;
   final VoidCallback? onRequestAnother;
+  final VoidCallback? onOpenReadingDesk;
 
   @override
   Widget build(BuildContext context) {
@@ -217,7 +230,13 @@ class _Ready extends StatelessWidget {
             transitionBuilder: (child, animation) =>
                 FadeTransition(opacity: animation, child: child),
             child: viewModel.isBackSide
-                ? _CardBack(key: const ValueKey('back'), book: book)
+                ? _CardBack(
+                    key: const ValueKey('back'),
+                    book: book,
+                    reason: viewModel.reason,
+                    personalized: viewModel.reasonIsPersonalized,
+                    onOpenReadingDesk: onOpenReadingDesk,
+                  )
                 : _CardFront(
                     key: const ValueKey('front'),
                     book: book,
@@ -227,7 +246,11 @@ class _Ready extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.medium),
           if (viewModel.savedNotice) _SavedNotice(viewModel: viewModel),
-          _Actions(viewModel: viewModel, onRequestAnother: onRequestAnother),
+          _Actions(
+            viewModel: viewModel,
+            onRequestAnother: onRequestAnother,
+            onOpenReadingDesk: onOpenReadingDesk,
+          ),
         ],
       ),
     );
@@ -371,9 +394,18 @@ class _Tag extends StatelessWidget {
 }
 
 class _CardBack extends StatelessWidget {
-  const _CardBack({required this.book, super.key});
+  const _CardBack({
+    required this.book,
+    required this.reason,
+    required this.personalized,
+    required this.onOpenReadingDesk,
+    super.key,
+  });
 
   final Book book;
+  final String? reason;
+  final bool personalized;
+  final VoidCallback? onOpenReadingDesk;
 
   @override
   Widget build(BuildContext context) {
@@ -406,6 +438,20 @@ class _CardBack extends StatelessWidget {
           if (facts.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.medium),
             Text(facts.join(' · '), style: textTheme.bodySmall),
+          ],
+          if (reason != null) ...[
+            const SizedBox(height: AppSpacing.small),
+            TextButton(
+              key: const Key('book_card_reason_detail'),
+              style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: () => _showReasonSheet(
+                context,
+                reason: reason!,
+                personalized: personalized,
+                onOpenReadingDesk: onOpenReadingDesk,
+              ),
+              child: const Text('추천 이유 보기'),
+            ),
           ],
         ],
       ),
@@ -444,10 +490,15 @@ class _SavedNotice extends StatelessWidget {
 }
 
 class _Actions extends StatelessWidget {
-  const _Actions({required this.viewModel, required this.onRequestAnother});
+  const _Actions({
+    required this.viewModel,
+    required this.onRequestAnother,
+    required this.onOpenReadingDesk,
+  });
 
   final BookCardViewModel viewModel;
   final VoidCallback? onRequestAnother;
+  final VoidCallback? onOpenReadingDesk;
 
   @override
   Widget build(BuildContext context) {
@@ -455,6 +506,14 @@ class _Actions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (onOpenReadingDesk != null) ...[
+          AppButton(
+            key: const Key('book_card_read'),
+            label: '책 열람하기',
+            onPressed: onOpenReadingDesk,
+          ),
+          const SizedBox(height: AppSpacing.small),
+        ],
         if (viewModel.canSave)
           AppButton(
             key: const Key('book_card_save'),
@@ -505,3 +564,78 @@ class _Actions extends StatelessWidget {
     );
   }
 }
+
+/// D04: 추천 이유를 크게 보여 주는 시트. 받은 문구만 보이며 새 문구를 만들지 않는다.
+/// 맞춤 이유일 때만 "사서의 한 줄", 아니면 "책 소개 한 줄"로 구분한다.
+Future<void> _showReasonSheet(
+  BuildContext context, {
+  required String reason,
+  required bool personalized,
+  required VoidCallback? onOpenReadingDesk,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: AppColors.cream,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  ),
+  builder: (sheetContext) {
+    final textTheme = Theme.of(sheetContext).textTheme;
+    return ConstrainedBox(
+      key: const Key('book_card_reason_sheet'),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(sheetContext).size.height * 0.7,
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.large),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        personalized ? '사서의 한 줄' : '책 소개 한 줄',
+                        style: textTheme.titleLarge?.copyWith(
+                          color: AppColors.deepWood,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('book_card_reason_close'),
+                    tooltip: '닫기',
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.small),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Text(reason, style: textTheme.bodyLarge),
+                ),
+              ),
+              if (onOpenReadingDesk != null) ...[
+                const SizedBox(height: AppSpacing.medium),
+                AppButton(
+                  key: const Key('book_card_reason_read'),
+                  label: '책 열람하기',
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    onOpenReadingDesk();
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  },
+);

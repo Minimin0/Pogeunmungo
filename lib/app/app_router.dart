@@ -15,5 +15,14 @@ Route<void>? generateAppRoute(RouteSettings settings, AppServices services) {
       builder: (_) => bookCardPage(services, args),
     );
   }
+  if (settings.name == AppRoutes.readingDesk) {
+    // 선택한 책이 있으면 열람 책상(D05), 없으면 검색(E01)으로 간다(B07 책 없음).
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => args is BookCardArgs
+          ? readingDeskPage(services, args)
+          : bookSearchPage(services),
+    );
+  }
   return null;
 }

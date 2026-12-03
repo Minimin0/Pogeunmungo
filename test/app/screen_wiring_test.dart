@@ -153,6 +153,55 @@ void main() {
     expect(find.byKey(const Key('catalog_theme_all')), findsOneWidget);
   });
 
+  testWidgets('책 카드의 열람하기는 열람 책상(D05)을 열고 일어나기는 카드로 돌아간다', (tester) async {
+    await _open(
+      tester,
+      AppRoutes.bookCard,
+      arguments: BookCardArgs(bookId: _first),
+    );
+    await tester.tap(find.byKey(const Key('book_card_read')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reading_desk_save')), findsOneWidget);
+    expect(find.text(_firstTitle), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('reading_desk_back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('book_card_save')), findsOneWidget);
+  });
+
+  testWidgets('열람 책상에서 서점으로 돌아가면 서점 메인으로 간다(D05 → B09)', (tester) async {
+    await _open(
+      tester,
+      AppRoutes.readingDesk,
+      arguments: BookCardArgs(bookId: _first),
+    );
+    await tester.ensureVisible(find.byKey(const Key('reading_desk_return')));
+    await tester.tap(find.byKey(const Key('reading_desk_return')));
+    await tester.pumpAndSettle();
+    expect(find.text('기능 연결 확인'), findsOneWidget);
+  });
+
+  testWidgets('열람 책상의 다른 책은 검색으로, 휴식은 나만의 방으로 간다', (tester) async {
+    await _open(
+      tester,
+      AppRoutes.readingDesk,
+      arguments: BookCardArgs(bookId: _first),
+    );
+    await tester.tap(find.byKey(const Key('reading_desk_rest')));
+    await tester.pumpAndSettle();
+    expect(find.text('준비 중입니다'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('reading_desk_another')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+  });
+
+  testWidgets('선택한 책 없이 열람 공간에 들어가면 검색으로 간다(B07 책 없음 → E01)', (tester) async {
+    await _open(tester, AppRoutes.readingDesk);
+    expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+  });
+
   testWidgets('번들된 초안 카탈로그가 실제로 읽힌다', (tester) async {
     final services = AppServices.local();
     addTearDown(services.dispose);

@@ -43,7 +43,6 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
       AppRoutes.entrance: (_) => const FeaturePlaceholder(title: '서점 입장'),
       AppRoutes.bookSearch: (_) => bookSearchPage(_services),
       AppRoutes.emotionShelf: (_) => bookSearchPage(_services),
-      AppRoutes.readingDesk: (_) => const FeaturePlaceholder(title: '열람 책상'),
     },
     onGenerateRoute: (settings) => generateAppRoute(settings, _services),
     onUnknownRoute: (_) => MaterialPageRoute<void>(
