@@ -26,6 +26,7 @@ class BookCardViewModel extends ChangeNotifier {
     required this._catalog,
     required this._shelf,
     required this.bookId,
+    this.catalogVersion,
     this.reasonText,
     this.reasonIsPersonalized = false,
   }) {
@@ -49,6 +50,7 @@ class BookCardViewModel extends ChangeNotifier {
   final BookshelfRepository _shelf;
 
   final String bookId;
+  final String? catalogVersion;
   final String? reasonText;
   final bool reasonIsPersonalized;
 
@@ -116,6 +118,20 @@ class BookCardViewModel extends ChangeNotifier {
       _status = BookCardStatus.error;
       _notify();
       return;
+    }
+    if (catalogVersion != null) {
+      final version = await _catalog.catalogVersion();
+      if (_isLoadStale(loadGen)) return;
+      if (version.valueOrNull != catalogVersion ||
+          book.catalogVersion != catalogVersion) {
+        _book = null;
+        _failure =
+            version.failureOrNull ??
+            DomainFailure.of(DomainErrorCode.catalogMismatch);
+        _status = BookCardStatus.error;
+        _notify();
+        return;
+      }
     }
     _book = book;
     _failure = null;

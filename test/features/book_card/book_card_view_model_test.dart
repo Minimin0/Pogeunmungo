@@ -226,6 +226,22 @@ void main() {
   });
 
   group('추천 이유', () {
+    test('오래된 추천 카드 버전은 도서를 표시하지 않는다', () async {
+      final h = _Harness();
+      final vm = BookCardViewModel(
+        catalog: h.catalog,
+        shelf: h.shelf,
+        bookId: _active,
+        catalogVersion: 'outdated',
+        reasonText: '오래된 추천 이유',
+      );
+      addTearDown(vm.dispose);
+      await vm.load();
+      expect(vm.status, BookCardStatus.error);
+      expect(vm.failure?.code, DomainErrorCode.catalogMismatch);
+      expect(vm.book, isNull);
+    });
+
     test('이유 문구를 받으면 그대로 보여 주고 맞춤 여부를 전한다', () async {
       final vm = await _Harness().loaded(
         _active,

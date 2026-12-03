@@ -8,6 +8,7 @@ import 'package:pogeunmungo/shared/result/domain_failure.dart';
 import 'package:pogeunmungo/shared/result/result.dart';
 
 const _retiredId = '33333333-3333-4333-8333-333333333333';
+const _draftId = '44444444-4444-4444-8444-444444444444';
 const _firstId = '11111111-1111-4111-8111-111111111111';
 
 String _fixture() =>
@@ -42,13 +43,13 @@ void main() {
       expect(result.valueOrNull, '2026.11.30-synthetic');
     });
 
-    test('lists every book including retired and draft ones', () async {
+    test('lists only reviewed active books', () async {
       final repo = LocalCatalogRepository(loader: _Loader([_fixture()]).call);
 
       final books = (await repo.list()).valueOrNull!;
 
-      expect(books, hasLength(4));
-      expect(books.where((b) => !b.isActive), hasLength(1));
+      expect(books, hasLength(2));
+      expect(books.every((b) => b.isRecommendable), isTrue);
     });
 
     test('exposes an unmodifiable list', () async {
@@ -108,6 +109,13 @@ void main() {
 
       expect(book, isNotNull);
       expect(book!.isActive, isFalse);
+    });
+
+    test('does not expose an unreviewed book by id', () async {
+      final repo = LocalCatalogRepository(loader: _Loader([_fixture()]).call);
+      final failure = _failure(await repo.getById(_draftId));
+      expect(failure.code, DomainErrorCode.invalidInput);
+      expect(failure.messageKey, MessageKeys.bookNotFound);
     });
 
     test(
