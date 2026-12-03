@@ -23,6 +23,7 @@ class SpacePage extends StatelessWidget {
             ('도서 추천', AppRoutes.recommendation),
             ('나만의 책장', AppRoutes.bookshelf),
             ('휴식', AppRoutes.rest),
+            ('설정', AppRoutes.settings),
             ('선택적 로그인', AppRoutes.auth),
           ]) ...[
             AppButton(

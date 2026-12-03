@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../shared/app_status.dart';
 import '../shared/feature_placeholder.dart';
+import '../features/settings/presentation/settings_page.dart';
 import 'app_router.dart';
 import 'app_services.dart';
 import 'screen_hosts.dart';
@@ -33,7 +34,7 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
   Widget build(BuildContext context) => MaterialApp(
     title: '포근문고',
     theme: AppTheme.light,
-    home: const GuestJourneyPage(),
+    home: GuestJourneyPage(audio: _services.audio, history: _services.history),
     routes: {
       AppRoutes.auth: (_) => const FeaturePlaceholder(title: '로그인'),
       AppRoutes.librarian: (_) => const FeaturePlaceholder(title: '사서 대화'),
@@ -43,6 +44,12 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
       AppRoutes.entrance: (_) => const FeaturePlaceholder(title: '서점 입장'),
       AppRoutes.bookSearch: (_) => bookSearchPage(_services),
       AppRoutes.emotionShelf: (_) => bookSearchPage(_services),
+      AppRoutes.settings: (_) => SettingsPage(
+        conversations: _services.conversations,
+        history: _services.history,
+        audio: _services.audio,
+        auth: _services.auth,
+      ),
     },
     onGenerateRoute: (settings) => generateAppRoute(settings, _services),
     onUnknownRoute: (_) => MaterialPageRoute<void>(

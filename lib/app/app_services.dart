@@ -1,5 +1,13 @@
 import 'package:flutter/services.dart';
 
+import 'dart:async';
+
+import '../features/audio/data/silent_audio_port.dart';
+import '../features/audio/domain/audio_controller.dart';
+import '../features/auth/domain/auth_repository.dart';
+import '../features/librarian/data/memory_conversation_records.dart';
+import '../features/recommendation/data/debug_catalog.dart';
+import '../features/recommendation/data/memory_recommendation_history.dart';
 import '../features/bookshelf/data/memory_bookshelf_repository.dart';
 import '../features/bookshelf/domain/bookshelf_repository.dart';
 import '../features/catalog/data/local_catalog_repository.dart';
@@ -10,7 +18,22 @@ import '../features/catalog/domain/catalog_repository.dart';
 /// 카탈로그와 책장은 앱 전체에서 한 인스턴스를 공유해야 카드에서 보관한 책이
 /// 책장에 보인다.
 class AppServices {
-  AppServices({required this.catalog, required this.shelf});
+  AppServices({
+    required this.catalog,
+    required this.shelf,
+    this.auth,
+    CatalogRepository? historyCatalog,
+  }) {
+    audio = AudioController({
+      for (final channel in AudioChannel.values)
+        channel: const SilentAudioPort(),
+    });
+    history = MemoryRecommendationHistory(
+      catalog: historyCatalog ?? catalog,
+      auth: auth,
+    );
+    conversations = MemoryConversationRecords(auth: auth);
+  }
 
   /// 번들된 초안 카탈로그와 세션 메모리 책장(게스트)으로 구성한다.
   ///
@@ -22,6 +45,7 @@ class AppServices {
     );
     return AppServices(
       catalog: catalog,
+      historyCatalog: debugHistoryCatalog(),
       shelf: MemoryBookshelfRepository(
         catalog: catalog,
         userChanges: const Stream<String?>.empty(),
@@ -33,6 +57,15 @@ class AppServices {
 
   final CatalogRepository catalog;
   final BookshelfRepository shelf;
+  final AuthRepository? auth;
+  late final AudioController audio;
+  late final MemoryRecommendationHistory history;
+  late final MemoryConversationRecords conversations;
 
-  void dispose() => shelf.dispose();
+  void dispose() {
+    shelf.dispose();
+    history.dispose();
+    conversations.dispose();
+    unawaited(audio.disposeAudio().catchError((Object _) {}));
+  }
 }
