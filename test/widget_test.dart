@@ -7,7 +7,7 @@ void main() {
   testWidgets('guest reaches every feature and returns to space', (
     tester,
   ) async {
-    for (final label in ['사서 대화', '도서 추천', '나만의 책장', '휴식', '선택적 로그인']) {
+    for (final label in ['사서 대화', '도서 추천', '휴식', '선택적 로그인']) {
       await tester.pumpWidget(const PogeunmungoApp());
       expect(find.text('기능 연결 확인'), findsOneWidget);
       await tester.tap(find.text(label));

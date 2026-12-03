@@ -1,0 +1,162 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pogeunmungo/app/app_services.dart';
+import 'package:pogeunmungo/app/pogeunmungo_app.dart';
+import 'package:pogeunmungo/app/route_args.dart';
+import 'package:pogeunmungo/app/routes.dart';
+import 'package:pogeunmungo/features/bookshelf/data/memory_bookshelf_repository.dart';
+import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
+
+const _first = '11111111-1111-4111-8111-111111111111';
+const _firstTitle = '합성 도서 1 (테스트 전용)';
+
+AppServices _services() {
+  final catalog = LocalCatalogRepository(
+    loader: () async =>
+        File('test/fixtures/catalog_synthetic.json').readAsStringSync(),
+  );
+  return AppServices(
+    catalog: catalog,
+    shelf: MemoryBookshelfRepository(
+      catalog: catalog,
+      userChanges: const Stream<String?>.empty(),
+    ),
+  );
+}
+
+Future<NavigatorState> _open(
+  WidgetTester tester,
+  String route, {
+  Object? arguments,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(PogeunmungoApp(services: _services()));
+  final navigator = Navigator.of(tester.element(find.text('기능 연결 확인')));
+  navigator.pushNamed(route, arguments: arguments);
+  await tester.pumpAndSettle();
+  return navigator;
+}
+
+void main() {
+  testWidgets('도서 검색 경로는 검색 화면을 열고 책을 누르면 책 카드로 간다', (tester) async {
+    await _open(tester, AppRoutes.bookSearch);
+    expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+    expect(find.text(_firstTitle), findsOneWidget);
+
+    await tester.tap(find.text(_firstTitle));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('book_card_save')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('book_card_close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+  });
+
+  testWidgets('검색 화면 닫기는 이전 화면으로 돌아간다', (tester) async {
+    await _open(tester, AppRoutes.bookSearch);
+    await tester.tap(find.byKey(const Key('catalog_close')));
+    await tester.pumpAndSettle();
+    expect(find.text('기능 연결 확인'), findsOneWidget);
+  });
+
+  testWidgets('감정 서가 경로도 테마로 책을 고르는 화면을 연다', (tester) async {
+    await _open(tester, AppRoutes.emotionShelf);
+    expect(find.byKey(const Key('catalog_theme_all')), findsOneWidget);
+    expect(find.text(_firstTitle), findsOneWidget);
+  });
+
+  testWidgets('책 카드 경로는 인자의 책을 보여 준다', (tester) async {
+    await _open(
+      tester,
+      AppRoutes.bookCard,
+      arguments: BookCardArgs(bookId: _first),
+    );
+    expect(find.text(_firstTitle), findsOneWidget);
+    expect(find.byKey(const Key('book_card_save')), findsOneWidget);
+  });
+
+  testWidgets('빈 책장에서 책 찾으러 가기를 누르면 검색 화면으로 간다', (tester) async {
+    await _open(tester, AppRoutes.bookshelf);
+    expect(find.byKey(const Key('bookshelf_empty')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('bookshelf_find')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+  });
+
+  testWidgets('카드에서 보관한 책이 책장에 나타나고 카드에서 빼면 책장이 갱신된다', (tester) async {
+    await _open(tester, AppRoutes.bookSearch);
+    await tester.tap(find.text(_firstTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_card_save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_card_close')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('catalog_close')));
+    await tester.pumpAndSettle();
+
+    final navigator = Navigator.of(tester.element(find.text('기능 연결 확인')));
+    navigator.pushNamed(AppRoutes.bookshelf);
+    await tester.pumpAndSettle();
+    expect(find.text(_firstTitle), findsOneWidget);
+
+    await tester.tap(find.text(_firstTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_card_remove')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_card_close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('bookshelf_empty')), findsOneWidget);
+  });
+
+  testWidgets('책 카드의 다른 책 추천받기는 검색 화면으로 간다(D03 → E01)', (tester) async {
+    await _open(
+      tester,
+      AppRoutes.bookCard,
+      arguments: BookCardArgs(bookId: _first),
+    );
+    await tester.tap(find.byKey(const Key('book_card_another')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+  });
+
+  testWidgets('검색에서 연 카드의 다른 책은 쌓지 않고 그 검색으로 돌아간다', (tester) async {
+    final navigator = await _open(tester, AppRoutes.bookSearch);
+    await tester.tap(find.text(_firstTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_card_another')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+    var depth = 0;
+    navigator.popUntil((route) {
+      depth++;
+      return route.isFirst;
+    });
+    expect(depth, 2, reason: '서점 메인 + 검색 한 장만 쌓여야 한다');
+  });
+
+  testWidgets('서점 메인에서 책 찾기와 감정 서가로 갈 수 있다(B01 → E01, E03)', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(PogeunmungoApp(services: _services()));
+    await tester.tap(find.text('책 찾기'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('catalog_close')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('감정 서가'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_theme_all')), findsOneWidget);
+  });
+
+  testWidgets('번들된 초안 카탈로그가 실제로 읽힌다', (tester) async {
+    final services = AppServices.local();
+    addTearDown(services.dispose);
+    final result = await tester.runAsync(services.catalog.list);
+    expect(result!.valueOrNull, isNotEmpty);
+  });
+}

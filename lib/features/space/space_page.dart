@@ -17,6 +17,8 @@ class SpacePage extends StatelessWidget {
           Text('기능 연결 확인', style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.medium),
           for (final (label, route) in [
+            ('책 찾기', AppRoutes.bookSearch),
+            ('감정 서가', AppRoutes.emotionShelf),
             ('사서 대화', AppRoutes.librarian),
             ('도서 추천', AppRoutes.recommendation),
             ('나만의 책장', AppRoutes.bookshelf),

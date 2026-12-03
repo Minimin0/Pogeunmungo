@@ -22,3 +22,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/poc/audio/
+    - assets/data/
+    - assets/images/books/
+    - assets/images/space/backgrounds/
+    - assets/images/characters/animation/frames/mongle/expression_neutral/
+    - assets/images/characters/animation/frames/mongle/expression_sad/

@@ -7,7 +7,8 @@ import '../domain/catalog_repository.dart';
 import 'catalog_envelope.dart';
 
 /// 카탈로그 JSON 문자열을 돌려주는 함수. 앱에서는 번들 에셋을 읽고, 테스트에서는
-/// 합성 문자열을 돌려준다. 에셋 등록은 실제 검수 도서가 준비된 뒤 한다.
+/// 합성 문자열을 돌려준다. 앱은 초안 카탈로그(`assets/data/books.draft.json`)를 읽으며
+/// 초안 도서는 검수 전이라 `isRecommendable`이 아니어서 탐색 목록에 나오지 않는다.
 typedef CatalogLoader = Future<String> Function();
 
 /// 로컬 JSON이 원본인 [CatalogRepository]. 게스트·오프라인에서도 동작한다.

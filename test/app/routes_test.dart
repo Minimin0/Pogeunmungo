@@ -54,7 +54,13 @@ void main() {
     testWidgets('every interaction route opens a screen and returns', (
       tester,
     ) async {
+      // 책장·감정 서가는 실제 화면이 연결되었다(screen_wiring_test). 나머지는 자리표시.
+      const implemented = {
+        InteractionId.myBookshelf,
+        InteractionId.emotionShelf,
+      };
       for (final interaction in InteractionId.values) {
+        if (implemented.contains(interaction)) continue;
         await openRoute(tester, AppRoutes.routeFor(interaction));
         expect(find.text('준비 중입니다'), findsOneWidget, reason: interaction.id);
         await tester.pageBack();
@@ -66,8 +72,6 @@ void main() {
     testWidgets('the new routes show their titles', (tester) async {
       const titles = {
         AppRoutes.entrance: '서점 입장',
-        AppRoutes.bookSearch: '도서 검색',
-        AppRoutes.emotionShelf: '감정 서가',
         AppRoutes.readingDesk: '열람 책상',
       };
       for (final entry in titles.entries) {
@@ -85,8 +89,9 @@ void main() {
         arguments: BookCardArgs(bookId: '11111111-1111-4111-8111-111111111111'),
       );
 
-      expect(find.text('책 카드'), findsOneWidget);
-      expect(find.text('준비 중입니다'), findsOneWidget);
+      // 번들 카탈로그에 없는 ID라도 오류 화면이 아니라 책 카드 화면이 열린다.
+      expect(find.text('화면을 찾을 수 없습니다'), findsNothing);
+      expect(find.byKey(const Key('book_card_close')), findsOneWidget);
     });
 
     testWidgets('the book card without arguments is a recoverable error', (
