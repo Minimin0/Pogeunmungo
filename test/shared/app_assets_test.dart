@@ -12,10 +12,10 @@ void main() {
 
   test('every declared asset is covered by a pubspec asset directory', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    final registered = RegExp(r'^\s*-\s+(assets/\S+/)\s*$', multiLine: true)
-        .allMatches(pubspec)
-        .map((m) => m.group(1)!)
-        .toList();
+    final registered = RegExp(
+      r'^\s*-\s+(assets/\S+/)\s*$',
+      multiLine: true,
+    ).allMatches(pubspec).map((m) => m.group(1)!).toList();
     for (final path in AppAssets.all) {
       final dir = path.substring(0, path.lastIndexOf('/') + 1);
       expect(registered, contains(dir), reason: '$path 의 폴더가 등록되지 않았다');
