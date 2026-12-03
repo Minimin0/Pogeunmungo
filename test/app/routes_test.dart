@@ -27,6 +27,10 @@ void main() {
       expect(AppRoutes.rest, '/rest');
     });
 
+    test('adds the settings route (K01 entry)', () {
+      expect(AppRoutes.settings, '/settings');
+    });
+
     test('adds the routes of the shared contract', () {
       expect(AppRoutes.entrance, '/entrance');
       expect(AppRoutes.bookSearch, '/book-search');
@@ -73,6 +77,7 @@ void main() {
       const titles = {
         AppRoutes.entrance: '서점 입장',
         AppRoutes.readingDesk: '열람 책상',
+        AppRoutes.settings: '설정',
       };
       for (final entry in titles.entries) {
         await openRoute(tester, entry.key);
