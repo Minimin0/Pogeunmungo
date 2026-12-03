@@ -6,6 +6,7 @@
 
 - 기준: `origin/develop` `c3242ed827800bf7804d207012291abcdb69f7b2`; 독립 worktree `/private/tmp/pogeunmungo-domain-a-04`, 브랜치 `feature/domain-a-backend-security`.
 - SQL·보안 테스트 구현 커밋: `5573aba` (`feat: add consent-guarded Domain A product tables`).
+- 검토용 [Draft PR #27](https://github.com/Minimin0/Pogeunmungo/pull/27)을 `develop` 대상으로 생성했다. 원격 병합은 하지 않았다.
 - 미병합 PR: [#20](https://github.com/Minimin0/Pogeunmungo/pull/20) OPEN, [#21](https://github.com/Minimin0/Pogeunmungo/pull/21) OPEN/CONFLICTING, [#26](https://github.com/Minimin0/Pogeunmungo/pull/26) OPEN/Draft. #26을 **로컬에서만** 병합한 통합 브랜치 위에 작성했다. 팀원 원본 브랜치·기존 미커밋 아트는 보존했다.
 - 기준 문서: `AGENTS.md`, [제품 명세](../PRODUCT_SPEC_V2.md), [도메인](DOMAIN_CONTRACTS.md), [DB](DATABASE_CONTRACT.md), [보안](SECURITY_CONTRACT.md), [팀 협업](TEAM_DEVELOPMENT_GUIDE.md), [Domain A 03](DOMAIN_A_DEVELOPMENT_03_REPORT.md). Team Handoff V2 ZIP 무결성 통과, V3 Registry 84개 중 K01~K13 확인.
 - 설치된 CLI `3.4.0`의 `--help`로 migration/reset/test/lint/advisors 명령을 확인했다. [Supabase 변경 기록](https://supabase.com/changelog.md), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security.md), [Data API 권한](https://supabase.com/docs/guides/api/securing-your-api.md), [세션](https://supabase.com/docs/guides/auth/sessions.md), [로그아웃](https://supabase.com/docs/guides/auth/signout.md) 최신 공식 문서를 확인했다. CLI·SDK 업그레이드는 하지 않았다.
