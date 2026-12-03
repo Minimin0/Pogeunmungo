@@ -9,6 +9,14 @@ class AppAssets {
   static const readingCornerBackground =
       'assets/images/space/backgrounds/reading_corner.png';
 
+  /// 서점 메인(B01) 배경. 가구가 없는 빈 서점이다.
+  static const shopBackground =
+      'assets/images/space/backgrounds/shop_empty.png';
+
+  /// 방문객(내 캐릭터) 대기 자세. 방향별 프레임이 없어 모든 방향에 쓴다.
+  static const visitorIdleUp =
+      'assets/images/characters/animation/frames/visitor/idle_up/00.png';
+
   /// 열람 책상(D05)의 펼친 책 장식. 책 내용을 담지 않은 독립 에셋이다.
   static const readingOpenBook = 'assets/images/space/reading/open_book.png';
 
@@ -42,6 +50,8 @@ class AppAssets {
   static const all = <String>[
     readingCornerBackground,
     readingOpenBook,
+    shopBackground,
+    visitorIdleUp,
     mongleNeutral,
     mongleSad,
     ...substituteCovers,
