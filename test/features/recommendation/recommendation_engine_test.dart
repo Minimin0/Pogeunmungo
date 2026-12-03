@@ -1,0 +1,110 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pogeunmungo/features/recommendation/domain/recommendation_engine.dart';
+import 'package:pogeunmungo/shared/catalog/book.dart';
+import 'package:pogeunmungo/shared/catalog/taxonomy.dart';
+import 'package:pogeunmungo/shared/result/domain_failure.dart';
+
+import '../../support/catalog_json.dart';
+
+void main() {
+  const engine = RecommendationEngine();
+  const version = '2026.11.30-test';
+  const otherId = '22222222-2222-4222-8222-222222222222';
+
+  test('selects one reviewed active matching book with a catalog reason', () {
+    final first = Book.fromJson(validBookJson());
+    final second = Book.fromJson(secondBookJson());
+    final result = engine.recommend(
+      books: [first, second],
+      catalogVersion: version,
+      theme: EmotionTheme.tiredDay,
+      restGoal: RestGoal.comfort,
+    );
+
+    expect(result.isSuccess, isTrue);
+    expect(result.valueOrNull?.book.id, first.id);
+    expect(
+      result.valueOrNull?.reason.text,
+      first.reasonFor(theme: EmotionTheme.tiredDay).text,
+    );
+    expect(result.valueOrNull?.reason.source, ReasonSource.theme);
+    expect(engine.isCurrent(result.valueOrNull!, version), isTrue);
+    expect(engine.isCurrent(result.valueOrNull!, 'new-version'), isFalse);
+  });
+
+  test('fallback reason is not marked personalized', () {
+    final result = engine.recommend(
+      books: [Book.fromJson(secondBookJson())],
+      catalogVersion: version,
+      theme: EmotionTheme.freshStart,
+      restGoal: null,
+    );
+    expect(result.valueOrNull?.reason.source, ReasonSource.fallback);
+  });
+
+  test('excludes unreviewed, inactive, and excluded books', () {
+    final draft = Book.fromJson(validBookJson()..['reviewStatus'] = 'draft');
+    final inactive = Book.fromJson(
+      validBookJson(id: otherId)..['isActive'] = false,
+    );
+    final live = Book.fromJson(
+      validBookJson(id: '33333333-3333-4333-8333-333333333333')
+        ..['isbn'] = null,
+    );
+    final result = engine.recommend(
+      books: [draft, inactive, live],
+      catalogVersion: version,
+      theme: EmotionTheme.tiredDay,
+      restGoal: null,
+    );
+    expect(result.valueOrNull?.book.id, live.id);
+    final exhausted = engine.recommend(
+      books: [draft, inactive, live],
+      catalogVersion: version,
+      theme: EmotionTheme.tiredDay,
+      restGoal: null,
+      excludedBookIds: {live.id},
+    );
+    expect(exhausted.isSuccess, isTrue);
+    expect(exhausted.valueOrNull, isNull);
+  });
+
+  test('does not force a zero-match recommendation', () {
+    final result = engine.recommend(
+      books: [Book.fromJson(secondBookJson())],
+      catalogVersion: version,
+      theme: EmotionTheme.tiredDay,
+      restGoal: RestGoal.comfort,
+    );
+    expect(result.isSuccess, isTrue);
+    expect(result.valueOrNull, isNull);
+  });
+
+  test('rejects stale or invalid inputs', () {
+    final book = Book.fromJson(validBookJson());
+    expect(
+      engine
+          .recommend(
+            books: [book],
+            catalogVersion: 'stale',
+            theme: EmotionTheme.tiredDay,
+            restGoal: null,
+          )
+          .failureOrNull
+          ?.code,
+      DomainErrorCode.catalogMismatch,
+    );
+    expect(
+      engine
+          .recommend(
+            books: [book],
+            catalogVersion: version,
+            theme: null,
+            restGoal: null,
+          )
+          .failureOrNull
+          ?.code,
+      DomainErrorCode.invalidInput,
+    );
+  });
+}
