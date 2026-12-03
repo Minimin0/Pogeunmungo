@@ -11,7 +11,7 @@ void main() {
   testWidgets('legacy space menu routes still open their screens', (
     tester,
   ) async {
-    for (final label in ['사서 대화', '도서 추천', '휴식', '선택적 로그인']) {
+    for (final label in ['사서 대화', '도서 추천', '휴식', '설정', '선택적 로그인']) {
       await tester.pumpWidget(
         MaterialApp(
           home: const SpacePage(),
@@ -20,6 +20,7 @@ void main() {
               AppRoutes.librarian,
               AppRoutes.recommendation,
               AppRoutes.rest,
+              AppRoutes.settings,
               AppRoutes.auth,
             ])
               route: (_) => FeaturePlaceholder(title: route),

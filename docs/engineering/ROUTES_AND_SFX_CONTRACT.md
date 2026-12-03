@@ -25,6 +25,7 @@
 | `readingDesk` | `/reading-desk` | - | 노대영 |
 | `bookCard` | `/book-card` | `BookCardArgs` | 노대영 |
 | `bookshelf` | `/bookshelf` | - | 노대영 |
+| `settings` | `/settings` | - | 최민(진입 연동은 노대영) |
 | `auth` | `/auth` | - | 최민 |
 | `librarian` | `/librarian` | - | 최민 |
 | `recommendation` | `/recommendation` | - | 최민 |
