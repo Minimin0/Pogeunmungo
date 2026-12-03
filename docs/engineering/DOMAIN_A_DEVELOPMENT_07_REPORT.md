@@ -6,6 +6,7 @@
 
 - 기준 `origin/develop`: `0519f6ad6404c38fd2887e0a7126abc9dc83dd76`. [Draft PR #28](https://github.com/Minimin0/Pogeunmungo/pull/28) `f126df12471deb60e91720f47ad5161bfb497666`, [Draft PR #29](https://github.com/Minimin0/Pogeunmungo/pull/29) `bf258aa5aeacbcc8e4350ea3300f257217cf7926`; 둘 다 OPEN이며 #29는 #28 기반이다. 본 브랜치 `feature/domain-a-emotional-experience`는 #29 커밋에서 분기했다. 구현 커밋 `05df0d452dc5854c9c7bb3ce16a57327ee21c5ba`. #28 → #29 → 본 PR 순서로 리뷰·통합해야 한다. 원격 병합 없음.
 - worktree: `/private/tmp/pogeunmungo-domain-a-07`. 기존 Desktop의 미커밋 아트와 타 브랜치는 변경하지 않았다.
+- 검토용 [Draft PR #30](https://github.com/Minimin0/Pogeunmungo/pull/30): OPEN, base `feature/domain-a-product-data-integration`, 병합 없음.
 - 기준: [제품 명세](../PRODUCT_SPEC_V2.md), [도메인](DOMAIN_CONTRACTS.md), [DB](DATABASE_CONTRACT.md), [보안](SECURITY_CONTRACT.md), [팀 가이드](TEAM_DEVELOPMENT_GUIDE.md), [05](DOMAIN_A_DEVELOPMENT_05_REPORT.md), [06](DOMAIN_A_DEVELOPMENT_06_REPORT.md), [에셋 계약](ASSETS.md). `Pogeunmungo_Team_Handoff_V2.zip`, `DESIGN_SYSTEM.md`, `LAYER_LAYOUT.json`, 84개 상태 명세 원본은 Desktop·Downloads 및 저장소에서 찾지 못했다. 해당 원본과의 최신 대조는 **NOT RUN**. 저장소의 기존 몽글 프레임·UI 토큰만 확인했다.
 
 ## 구현과 화면 연결
@@ -38,6 +39,8 @@
 새 마이그레이션 `20261203144230_realtime_preference_consent.sql`은 RLS가 적용된 `user_preferences` **하나만** `supabase_realtime` publication에 넣는다. 대화 본문 테이블은 publication에 넣지 않았다. Flutter Repository는 사용자 ID 필터의 UPDATE를 구독하고 구독 완료 시 서버 값을 재조회한다. 철회 이벤트·연결 오류·인증 변경·재확인 실패 시 로컬 저장 게이트를 닫는다. 대기 중 저장은 epoch 검사로 RPC 전 중단한다. 실제 원문 RPC 직전에는 기존처럼 서버 동의를 다시 조회하며 서버의 `save_conversation` RPC는 동의 행 잠금 및 재검증을 유지한다. 화면의 저장 버튼도 철회 스트림에 따라 숨긴다.
 
 별도 `pogeunmungo-domain-a-07` 로컬 스택(포트 55721/55722)에서 같은 합성 계정의 두 세션을 사용했다. 한 세션의 철회가 다른 세션에 도달하는 것, 철회 후 원문 저장 거부·DB 행 미증가, 동시 저장/철회 결과와 실제 행 수 일치, Realtime 연결 해제 후 저장 차단을 확인했다. 기존 A/B 사용자 격리 회귀도 별도 실행했다. `kong`, `rest`, `auth`, `realtime`, `db` 컨테이너 및 Flutter/API 테스트 로그에서 세 합성 원문 sentinel 문자열 출현 **0건**을 확인했다. 운영 로그 수집기/프록시, 실제 기기 디버그 로그는 **NOT RUN**. 이미 서버로 전송된 RPC 본문은 앱이 완전히 회수할 수 없다. 철회와 RPC 전송 사이의 짧은 네트워크 경합은 출시 위험이며, 서버 행 잠금은 **저장 결과**를 통제한다.
+
+검증 후 해당 격리 스택의 합성 테스트 계정 18개만 삭제하고 스택을 볼륨 백업과 함께 중지했다. 다른 프로젝트의 컨테이너·볼륨은 변경하지 않았다.
 
 ## 검증 결과
 
