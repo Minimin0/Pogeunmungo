@@ -5,6 +5,7 @@ import '../features/book_card/presentation/book_card_view_model.dart';
 import '../features/bookshelf/presentation/bookshelf_screen.dart';
 import '../features/bookshelf/presentation/bookshelf_view_model.dart';
 import '../features/catalog/presentation/book_search_screen.dart';
+import '../features/reading_desk/presentation/reading_desk_screen.dart';
 import '../features/catalog/presentation/catalog_view_model.dart';
 import 'app_services.dart';
 import 'route_args.dart';
@@ -73,6 +74,30 @@ Widget bookCardPage(AppServices services, BookCardArgs args) =>
         viewModel: vm,
         onClose: () => Navigator.of(context).maybePop(),
         onRequestAnother: () => _findAnotherBook(context),
+        onOpenReadingDesk: () =>
+            Navigator.of(context)
+                .pushNamed(AppRoutes.readingDesk, arguments: args),
+      ),
+    );
+
+/// 열람 책상(D05). 일어나기는 호출한 카드로, 서점 복귀는 서점 메인(B09)으로 돌아간다.
+Widget readingDeskPage(AppServices services, BookCardArgs args) =>
+    _Host<BookCardViewModel>(
+      create: () => BookCardViewModel(
+        catalog: services.catalog,
+        shelf: services.shelf,
+        bookId: args.bookId,
+        reasonText: args.reasonText,
+        reasonIsPersonalized: args.reasonIsPersonalized,
+      ),
+      load: (vm) => vm.load(),
+      build: (context, vm) => ReadingDeskScreen(
+        viewModel: vm,
+        onBack: () => Navigator.of(context).maybePop(),
+        onRequestAnother: () => _findAnotherBook(context),
+        onRest: () => Navigator.of(context).pushNamed(AppRoutes.rest),
+        onReturnToShop: () =>
+            Navigator.of(context).popUntil((route) => route.isFirst),
       ),
     );
 

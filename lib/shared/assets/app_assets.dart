@@ -9,6 +9,9 @@ class AppAssets {
   static const readingCornerBackground =
       'assets/images/space/backgrounds/reading_corner.png';
 
+  /// 열람 책상(D05)의 펼친 책 장식. 책 내용을 담지 않은 독립 에셋이다.
+  static const readingOpenBook = 'assets/images/space/reading/open_book.png';
+
   static const mongleNeutral =
       'assets/images/characters/animation/frames/mongle/expression_neutral/00.png';
 
@@ -38,6 +41,7 @@ class AppAssets {
   /// 등록 점검용 전체 목록.
   static const all = <String>[
     readingCornerBackground,
+    readingOpenBook,
     mongleNeutral,
     mongleSad,
     ...substituteCovers,

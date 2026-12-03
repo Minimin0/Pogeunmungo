@@ -30,7 +30,7 @@
 | `recommendation` | `/recommendation` | - | 최민 |
 | `rest` | `/rest` | - | 최민 |
 
-- **2026-12-03 갱신(노대영):** `bookSearch`·`emotionShelf`(검색 화면), `bookCard`(책 카드), `bookshelf`(나만의 책장)는 실제 화면으로 연결되었다(`lib/app/screen_hosts.dart`, 저장소 묶음 `lib/app/app_services.dart`). 나머지는 아직 자리표시다.
+- **2026-12-03 갱신(노대영):** `bookSearch`·`emotionShelf`(검색 화면), `bookCard`(책 카드), `bookshelf`(나만의 책장)는 실제 화면으로 연결되었다(`lib/app/screen_hosts.dart`, 저장소 묶음 `lib/app/app_services.dart`). `readingDesk`(열람 책상 D05)는 `BookCardArgs`를 받으면 D05, 인자가 없으면 검색(E01)을 연다(V3 B07 "책 없음 → E01"). 나머지는 아직 자리표시다.
 - 기존 여섯 경로 이름은 바꾸지 않았다. 새 경로는 모두 `FeaturePlaceholder`(준비 중)로 연결되며 각 담당이 실제 화면으로 교체한다.
 - **`/`는 지금의 임시 `SpacePage`를 유지한다.** 초기 화면을 입장 화면으로 바꾸는 일은 공간 PR에서 하며, 그때 `test/widget_test.dart`의 홈 기준 테스트를 함께 갱신한다.
 - 인자 라우트(`bookCard`)에 인자가 없거나 타입이 다르면 기존 `onUnknownRoute`의 "화면을 찾을 수 없습니다"(뒤로 가기 가능)로 이어진다.
