@@ -16,7 +16,10 @@ void main() {
     expect(model.choose(DialogueEvent(DialogueEventType.begin)), isFalse);
     expect(model.visibleText, model.fullText);
     expect(model.choose(DialogueEvent(DialogueEventType.begin)), isTrue);
-    expect(model.choose(DialogueEvent(DialogueEventType.requestSafetyHelp)), isTrue);
+    expect(
+      model.choose(DialogueEvent(DialogueEventType.requestSafetyHelp)),
+      isTrue,
+    );
     await tester.pump();
     expect(model.state, DialogueState.safetyGuidance);
     expect(stopped, greaterThan(0));
