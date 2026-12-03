@@ -7,6 +7,33 @@ import 'package:pogeunmungo/features/auth/domain/auth_snapshot.dart';
 import '../support/fake_auth_repository.dart';
 
 void main() {
+  testWidgets('storage failure leaves guest journey but blocks unsafe login', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const PogeunmungoApp(authNotice: '기기의 보안 저장소를 사용할 수 없어 로그인을 시작할 수 없어요.'),
+    );
+    await tester.tap(find.text('로그인하기'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('보안 저장소를 사용할 수 없어'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('recoverable auth failure keeps login available', (tester) async {
+    final auth = FakeAuthRepository();
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      PogeunmungoApp(
+        authRepository: auth,
+        authNotice: '이전 세션을 확인하지 못했어요. 다시 로그인해 주세요.',
+      ),
+    );
+    await tester.tap(find.text('로그인하기'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('다시 로그인해 주세요'), findsOneWidget);
+    expect(find.text('로그인', skipOffstage: false), findsWidgets);
+  });
+
   testWidgets('entrance login returns to the guest journey after sign-in', (
     tester,
   ) async {

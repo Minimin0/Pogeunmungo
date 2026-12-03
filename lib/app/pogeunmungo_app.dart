@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../shared/app_status.dart';
 import '../shared/feature_placeholder.dart';
@@ -15,10 +16,18 @@ import 'theme.dart';
 class PogeunmungoApp extends StatefulWidget {
   /// [services]를 주면 그 저장소를 쓰고(테스트), 없으면 앱이 로컬 저장소를
   /// 만들어 소유한다.
-  const PogeunmungoApp({this.services, this.authRepository, super.key});
+  const PogeunmungoApp({
+    this.services,
+    this.authRepository,
+    this.localClient,
+    this.authNotice,
+    super.key,
+  });
 
   final AppServices? services;
   final AuthRepository? authRepository;
+  final SupabaseClient? localClient;
+  final String? authNotice;
 
   @override
   State<PogeunmungoApp> createState() => _PogeunmungoAppState();
@@ -26,7 +35,11 @@ class PogeunmungoApp extends StatefulWidget {
 
 class _PogeunmungoAppState extends State<PogeunmungoApp> {
   late final AppServices _services =
-      widget.services ?? AppServices.local(auth: widget.authRepository);
+      widget.services ??
+      AppServices.local(
+        auth: widget.authRepository,
+        localClient: widget.localClient,
+      );
 
   @override
   void dispose() {
@@ -38,12 +51,22 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
   Widget build(BuildContext context) => MaterialApp(
     title: '포근문고',
     theme: AppTheme.light,
-    home: GuestJourneyPage(audio: _services.audio, history: _services.history),
+    home: GuestJourneyPage(
+      audio: _services.audio,
+      history: _services.history,
+      privateData: _services.privateData,
+    ),
     routes: {
       AppRoutes.auth: (routeContext) => _services.auth == null
-          ? const FeaturePlaceholder(title: '로그인')
+          ? widget.authNotice == null
+                ? const FeaturePlaceholder(title: '로그인')
+                : Scaffold(
+                    appBar: AppBar(title: const Text('로그인')),
+                    body: Center(child: Text(widget.authNotice!)),
+                  )
           : AuthPage(
               repository: _services.auth!,
+              startupNotice: widget.authNotice,
               onAuthenticated: () => Navigator.of(routeContext).pop(),
             ),
       AppRoutes.librarian: (_) => const FeaturePlaceholder(title: '사서 대화'),
@@ -58,6 +81,7 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
         history: _services.history,
         audio: _services.audio,
         auth: _services.auth,
+        privateData: _services.privateData,
       ),
     },
     onGenerateRoute: (settings) => generateAppRoute(settings, _services),

@@ -8,6 +8,7 @@ import '../features/librarian/presentation/librarian_page.dart';
 import '../features/recommendation/data/debug_catalog.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
 import '../features/recommendation/presentation/recommendation_page.dart';
+import '../features/settings/data/supabase_private_data_repository.dart';
 import '../features/rest/domain/rest_timer.dart';
 import '../features/rest/presentation/rest_page.dart';
 import '../features/space/domain/space_layout.dart';
@@ -28,10 +29,16 @@ const _visitor = 'assets/guest_journey/visitor_idle.png';
 const _rest = 'assets/guest_journey/rest_room.png';
 
 class GuestJourneyPage extends StatefulWidget {
-  const GuestJourneyPage({this.audio, this.history, super.key});
+  const GuestJourneyPage({
+    this.audio,
+    this.history,
+    this.privateData,
+    super.key,
+  });
 
   final AudioController? audio;
   final MemoryRecommendationHistory? history;
+  final PrivateDataRepository? privateData;
 
   @override
   State<GuestJourneyPage> createState() => _GuestJourneyPageState();
@@ -105,6 +112,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   void _openLibrarian() {
     if (_openingLibrarian) return;
     _openingLibrarian = true;
+    final requestId = newConversationRequestId();
     Navigator.of(context)
         .push(
           MaterialPageRoute<void>(
@@ -120,6 +128,12 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
               librarianAsset: _mongle,
               playSpeech: () async {},
               stopSpeech: () async {},
+              onSaveConversation: widget.privateData?.consentConfirmed == true
+                  ? (messages) => widget.privateData!.saveConversation(
+                      requestId: requestId,
+                      messages: messages,
+                    )
+                  : null,
               onRecommendationRequested: (feelingId, goalId) =>
                   _openRecommendation(
                     routeContext,

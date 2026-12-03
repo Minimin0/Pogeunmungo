@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,6 +20,7 @@ Future<void> bootstrap() async {
               (uri.host == '127.0.0.1' || uri.host == 'localhost'))) &&
       key.startsWith('sb_publishable_')) {
     final storage = KeychainSessionStorage(url);
+    SupabaseAuthRepository? auth;
     try {
       await Supabase.initialize(
         url: url,
@@ -29,16 +31,60 @@ Future<void> bootstrap() async {
           pkceAsyncStorage: KeychainPkceStorage(url),
         ),
       );
-      final auth = SupabaseAuthRepository(Supabase.instance.client);
+      auth = SupabaseAuthRepository(Supabase.instance.client);
       await auth.restore();
-      runApp(PogeunmungoApp(authRepository: auth));
+      runApp(
+        PogeunmungoApp(
+          authRepository: auth,
+          localClient: uri.host == '127.0.0.1' || uri.host == 'localhost'
+              ? Supabase.instance.client
+              : null,
+        ),
+      );
+      return;
+    } on PlatformException {
+      // Keychain failure: no plaintext fallback, guest flow remains available.
+      if (auth != null) {
+        try {
+          await auth.signOut();
+        } catch (_) {}
+      }
+      try {
+        await storage.removePersistedSession();
+      } catch (_) {}
+      runApp(
+        const PogeunmungoApp(
+          authNotice: '기기의 보안 저장소를 사용할 수 없어 로그인을 시작할 수 없어요.',
+        ),
+      );
       return;
     } catch (_) {
       // A failed restore must not keep a potentially unusable session on disk.
       try {
         await storage.removePersistedSession();
       } catch (_) {}
+      if (auth != null) {
+        try {
+          await auth.signOut();
+        } catch (_) {}
+        runApp(
+          PogeunmungoApp(
+            authRepository: auth,
+            authNotice: '이전 세션을 확인하지 못했어요. 다시 로그인해 주세요.',
+            localClient: uri.host == '127.0.0.1' || uri.host == 'localhost'
+                ? Supabase.instance.client
+                : null,
+          ),
+        );
+        return;
+      }
     }
   }
-  runApp(const PogeunmungoApp());
+  runApp(
+    PogeunmungoApp(
+      authNotice: uri != null && url.isNotEmpty && key.isNotEmpty
+          ? '인증 서비스를 시작하지 못했어요. 앱을 다시 열어 주세요.'
+          : null,
+    ),
+  );
 }
