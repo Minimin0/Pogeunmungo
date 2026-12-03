@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../shared/app_status.dart';
 import '../shared/feature_placeholder.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/auth/domain/auth_repository.dart';
+import '../features/auth/presentation/auth_page.dart';
 import 'app_router.dart';
 import 'app_services.dart';
 import 'screen_hosts.dart';
@@ -13,16 +15,18 @@ import 'theme.dart';
 class PogeunmungoApp extends StatefulWidget {
   /// [services]를 주면 그 저장소를 쓰고(테스트), 없으면 앱이 로컬 저장소를
   /// 만들어 소유한다.
-  const PogeunmungoApp({this.services, super.key});
+  const PogeunmungoApp({this.services, this.authRepository, super.key});
 
   final AppServices? services;
+  final AuthRepository? authRepository;
 
   @override
   State<PogeunmungoApp> createState() => _PogeunmungoAppState();
 }
 
 class _PogeunmungoAppState extends State<PogeunmungoApp> {
-  late final AppServices _services = widget.services ?? AppServices.local();
+  late final AppServices _services =
+      widget.services ?? AppServices.local(auth: widget.authRepository);
 
   @override
   void dispose() {
@@ -36,7 +40,12 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
     theme: AppTheme.light,
     home: GuestJourneyPage(audio: _services.audio, history: _services.history),
     routes: {
-      AppRoutes.auth: (_) => const FeaturePlaceholder(title: '로그인'),
+      AppRoutes.auth: (routeContext) => _services.auth == null
+          ? const FeaturePlaceholder(title: '로그인')
+          : AuthPage(
+              repository: _services.auth!,
+              onAuthenticated: () => Navigator.of(routeContext).pop(),
+            ),
       AppRoutes.librarian: (_) => const FeaturePlaceholder(title: '사서 대화'),
       AppRoutes.recommendation: (_) => const FeaturePlaceholder(title: '도서 추천'),
       AppRoutes.bookshelf: (_) => bookshelfPage(_services),
