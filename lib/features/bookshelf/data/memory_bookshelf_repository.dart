@@ -21,8 +21,8 @@ import '../domain/bookshelf_repository.dart';
 /// - **사용자가 바뀌기 전에 시작한 저장이 늦게 끝나면 버린다**(`forbidden`).
 /// - 새로 보관할 수 있는 도서는 검수되고 활성인 도서뿐이다. 이미 보관한 항목이 나중에
 ///   비활성이 되어도 목록에 남는다(합의 B12).
-/// - 오류: 중복은 `conflict`, 카탈로그에 없는 도서·버전 불일치는 `catalogMismatch`,
-///   형식이 틀린 ID와 보관할 수 없는 도서는 `invalidInput`, 카탈로그 읽기 실패는
+/// - 오류: 중복은 `conflict`, 공개 카탈로그에 없는 도서·버전 불일치는 `catalogMismatch`,
+///   형식이 틀린 ID와 조회 가능한 비활성 도서는 `invalidInput`, 카탈로그 읽기 실패는
 ///   그대로 전달한다.
 class MemoryBookshelfRepository implements BookshelfRepository {
   /// [userChanges]는 인증 상태가 바뀔 때마다 사용자 ID(게스트는 null)를 내보낸다.

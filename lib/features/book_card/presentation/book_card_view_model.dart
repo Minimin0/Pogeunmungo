@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../app/route_args.dart';
 import '../../../shared/catalog/book.dart';
 import '../../../shared/result/domain_failure.dart';
 import '../../../shared/result/result.dart';
@@ -11,46 +12,29 @@ enum BookCardStatus { loading, ready, error }
 
 /// 책 카드(앞면·뒷면) 화면의 상태.
 ///
-/// - 도서 데이터가 아니라 **ID**로 시작한다(`BookCardArgs`와 같은 규칙). 카탈로그에서
+/// - 검증된 [BookCardArgs]로 시작한다. 카탈로그에서
 ///   조회하며 비활성 도서도 열람할 수 있다.
-/// - **추천 이유는 받은 문구만** 보여 준다. 직접 탐색으로 열면 이유가 없다. 기본
-///   이유는 [reasonIsPersonalized]가 false이므로 맞춤처럼 표시하면 안 된다.
+/// - 추천 이유는 인자에서 가져온다. 직접 탐색으로 열면 이유가 없고 기본
+///   이유는 [reasonIsPersonalized]가 false이므로 맞춤처럼 표시하지 않는다.
 /// - 책장 보관은 사용자가 직접 누를 때만 한다. 새로 보관할 수 있는 책은 신규 추천
 ///   대상(검수·활성)뿐이다. 이미 보관한 책은 비활성이어도 빼기만 가능하다.
 /// - 저장 중 중복 요청은 저장소를 한 번만 부른다. 계정이 바뀌면 [refreshSaved]를
 ///   호출하며, 그 전에 시작한 늦은 응답은 버린다.
 class BookCardViewModel extends ChangeNotifier {
-  /// [bookId]나 [reasonText]가 비었거나, 이유 없이 [reasonIsPersonalized]가
-  /// 참이면 [ArgumentError].
   BookCardViewModel({
     required this._catalog,
     required this._shelf,
-    required this.bookId,
-    this.reasonText,
-    this.reasonIsPersonalized = false,
-  }) {
-    if (bookId.trim().isEmpty) {
-      throw ArgumentError.value(bookId, 'bookId', '비어 있을 수 없습니다');
-    }
-    final reason = reasonText;
-    if (reason != null && reason.trim().isEmpty) {
-      throw ArgumentError.value(reason, 'reasonText', '비어 있을 수 없습니다');
-    }
-    if (reasonIsPersonalized && reason == null) {
-      throw ArgumentError.value(
-        reasonIsPersonalized,
-        'reasonIsPersonalized',
-        '이유 문구 없이 맞춤 이유일 수 없습니다',
-      );
-    }
-  }
+    required this.args,
+  });
 
   final CatalogRepository _catalog;
   final BookshelfRepository _shelf;
 
-  final String bookId;
-  final String? reasonText;
-  final bool reasonIsPersonalized;
+  final BookCardArgs args;
+  String get bookId => args.bookId;
+  String? get catalogVersion => args.catalogVersion;
+  String? get reasonText => args.reasonText;
+  bool get reasonIsPersonalized => args.reasonIsPersonalized;
 
   BookCardStatus _status = BookCardStatus.loading;
   DomainFailure? _failure;
@@ -116,6 +100,20 @@ class BookCardViewModel extends ChangeNotifier {
       _status = BookCardStatus.error;
       _notify();
       return;
+    }
+    if (catalogVersion != null) {
+      final version = await _catalog.catalogVersion();
+      if (_isLoadStale(loadGen)) return;
+      if (version.valueOrNull != catalogVersion ||
+          book.catalogVersion != catalogVersion) {
+        _book = null;
+        _failure =
+            version.failureOrNull ??
+            DomainFailure.of(DomainErrorCode.catalogMismatch);
+        _status = BookCardStatus.error;
+        _notify();
+        return;
+      }
     }
     _book = book;
     _failure = null;

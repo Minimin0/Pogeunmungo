@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pogeunmungo/app/route_args.dart';
 import 'package:pogeunmungo/features/book_card/presentation/book_card_view_model.dart';
 import 'package:pogeunmungo/features/bookshelf/data/memory_bookshelf_repository.dart';
 import 'package:pogeunmungo/features/bookshelf/domain/bookshelf_item.dart';
@@ -10,8 +11,11 @@ import 'package:pogeunmungo/features/bookshelf/domain/bookshelf_repository.dart'
 import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
 import 'package:pogeunmungo/features/catalog/domain/catalog_repository.dart';
 import 'package:pogeunmungo/shared/catalog/book.dart';
+import 'package:pogeunmungo/shared/catalog/taxonomy.dart';
 import 'package:pogeunmungo/shared/result/domain_failure.dart';
 import 'package:pogeunmungo/shared/result/result.dart';
+
+import '../../support/synthetic_book_card_args.dart';
 
 const _active = '11111111-1111-4111-8111-111111111111';
 const _active2 = '22222222-2222-4222-8222-222222222222';
@@ -128,9 +132,11 @@ class _Harness {
     final vm = BookCardViewModel(
       catalog: catalog,
       shelf: shelf,
-      bookId: id,
-      reasonText: reason,
-      reasonIsPersonalized: personalized,
+      args: syntheticBookCardArgs(
+        id,
+        reason: reason,
+        personalized: personalized,
+      ),
     );
     addTearDown(vm.dispose);
     return vm;
@@ -211,7 +217,7 @@ void main() {
       final vm = BookCardViewModel(
         catalog: repository,
         shelf: memory,
-        bookId: _active,
+        args: BookCardArgs(bookId: _active),
       );
       addTearDown(vm.dispose);
       await vm.load();
@@ -226,6 +232,24 @@ void main() {
   });
 
   group('추천 이유', () {
+    test('오래된 추천 카드 버전은 도서를 표시하지 않는다', () async {
+      final h = _Harness();
+      final vm = BookCardViewModel(
+        catalog: h.catalog,
+        shelf: h.shelf,
+        args: syntheticBookCardArgs(
+          _active,
+          reason: '오래된 추천 이유',
+          version: 'outdated',
+        ),
+      );
+      addTearDown(vm.dispose);
+      await vm.load();
+      expect(vm.status, BookCardStatus.error);
+      expect(vm.failure?.code, DomainErrorCode.catalogMismatch);
+      expect(vm.book, isNull);
+    });
+
     test('이유 문구를 받으면 그대로 보여 주고 맞춤 여부를 전한다', () async {
       final vm = await _Harness().loaded(
         _active,
@@ -248,15 +272,25 @@ void main() {
       expect(vm.hasReason, isFalse);
     });
 
-    test('이유 없이 맞춤이라고 할 수 없다', () {
-      expect(
-        () => _Harness().card(_active, personalized: true),
-        throwsArgumentError,
-      );
+    test('선택한 감정의 이유가 없으면 기본 이유로 내려간다', () {
+      final raw = jsonDecode(
+        File('test/fixtures/catalog_synthetic.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final book = Book.fromJson((raw['books'] as List).first);
+      final args = BookCardArgs.forRecommendation(
+        book: book,
+        currentCatalogVersion: book.catalogVersion,
+        theme: EmotionTheme.freshStart,
+      ).valueOrNull!;
+      expect(args.reasonIsPersonalized, isFalse);
+      expect(args.reasonText, book.recommendationReasons['default']);
     });
 
-    test('빈 이유 문구는 거부한다', () {
-      expect(() => _Harness().card(_active, reason: '  '), throwsArgumentError);
+    test('빈 이유 문구는 도서 검증에서 거부한다', () {
+      expect(
+        () => syntheticBookCardArgs(_active, reason: '  '),
+        throwsFormatException,
+      );
     });
   });
 
@@ -491,7 +525,7 @@ void main() {
       final vm = BookCardViewModel(
         catalog: flaky,
         shelf: h.shelf,
-        bookId: _active,
+        args: BookCardArgs(bookId: _active),
       );
       addTearDown(vm.dispose);
       await vm.load();
@@ -507,7 +541,7 @@ void main() {
       final vm = BookCardViewModel(
         catalog: flaky,
         shelf: h.shelf,
-        bookId: _active,
+        args: BookCardArgs(bookId: _active),
       );
       addTearDown(vm.dispose);
       final gate = Completer<void>();
@@ -531,7 +565,7 @@ void main() {
       final vm = BookCardViewModel(
         catalog: h.catalog,
         shelf: h.shelf,
-        bookId: _active,
+        args: BookCardArgs(bookId: _active),
       );
       var notified = 0;
       vm.addListener(() => notified++);
@@ -558,7 +592,7 @@ void main() {
             userChanges: const Stream.empty(),
           ),
         ),
-        bookId: _active,
+        args: BookCardArgs(bookId: _active),
       );
       vm.dispose();
       expect(vm.dispose, returnsNormally);

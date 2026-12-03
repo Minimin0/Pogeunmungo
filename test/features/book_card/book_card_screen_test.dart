@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pogeunmungo/app/theme.dart';
+import 'package:pogeunmungo/app/route_args.dart';
 import 'package:pogeunmungo/features/book_card/presentation/book_card_screen.dart';
 import 'package:pogeunmungo/features/book_card/presentation/book_card_view_model.dart';
 import 'package:pogeunmungo/features/bookshelf/data/memory_bookshelf_repository.dart';
@@ -14,6 +15,8 @@ import 'package:pogeunmungo/shared/assets/app_assets.dart';
 import 'package:pogeunmungo/shared/catalog/book.dart';
 import 'package:pogeunmungo/shared/result/domain_failure.dart';
 import 'package:pogeunmungo/shared/result/result.dart';
+
+import '../../support/synthetic_book_card_args.dart';
 
 const _active = '11111111-1111-4111-8111-111111111111';
 const _retired = '33333333-3333-4333-8333-333333333333';
@@ -92,9 +95,13 @@ Future<_Harness> _pump(
   final vm = BookCardViewModel(
     catalog: source,
     shelf: shelf,
-    bookId: bookId,
-    reasonText: reasonText,
-    reasonIsPersonalized: reasonIsPersonalized,
+    args: reasonText == null
+        ? BookCardArgs(bookId: bookId)
+        : syntheticBookCardArgs(
+            bookId,
+            reason: reasonText,
+            personalized: reasonIsPersonalized,
+          ),
   );
   addTearDown(vm.dispose);
   await tester.pumpWidget(

@@ -13,7 +13,8 @@ abstract interface class BookshelfRepository {
   /// [bookId]를 보관한다. 서버 검증을 위해 현재 카탈로그 버전을 함께 보낸다.
   ///
   /// - 이미 보관한 책: `conflict`
-  /// - 버전이 서버와 다름·존재하지 않는 도서: `catalogMismatch`
+  /// - 버전이 서버와 다름·공개 카탈로그에 없는 도서(미검수 포함): `catalogMismatch`
+  /// - 조회 가능한 일반 비활성 도서: 신규 저장 불가(`invalidInput`)
   /// - 오프라인에서 서버 저장: `networkUnavailable`
   Future<Result<BookshelfItem>> save({
     required String bookId,

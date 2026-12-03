@@ -65,9 +65,7 @@ Widget bookCardPage(AppServices services, BookCardArgs args) =>
       create: () => BookCardViewModel(
         catalog: services.catalog,
         shelf: services.shelf,
-        bookId: args.bookId,
-        reasonText: args.reasonText,
-        reasonIsPersonalized: args.reasonIsPersonalized,
+        args: args,
       ),
       load: (vm) => vm.load(),
       build: (context, vm) => BookCardScreen(
@@ -86,9 +84,7 @@ Widget readingDeskPage(AppServices services, BookCardArgs args) =>
       create: () => BookCardViewModel(
         catalog: services.catalog,
         shelf: services.shelf,
-        bookId: args.bookId,
-        reasonText: args.reasonText,
-        reasonIsPersonalized: args.reasonIsPersonalized,
+        args: args,
       ),
       load: (vm) => vm.load(),
       build: (context, vm) => ReadingDeskScreen(
