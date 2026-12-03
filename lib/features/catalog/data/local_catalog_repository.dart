@@ -1,5 +1,6 @@
 import '../../../shared/catalog/book.dart';
 import '../../../shared/catalog/catalog_format_exception.dart';
+import '../../../shared/catalog/taxonomy.dart';
 import '../../../shared/messages/messages_ko.dart';
 import '../../../shared/result/domain_failure.dart';
 import '../../../shared/result/result.dart';
@@ -18,8 +19,8 @@ typedef CatalogLoader = Future<String> Function();
 /// - **실패는 보관하지 않는다.** 다음 호출이 다시 읽기를 시도한다.
 /// - 읽기 오류는 재시도 가능한 `storageFailure`, 카탈로그 데이터 오류는 재시도해도
 ///   같으므로 `unknown`(재시도 불가)이다. 실패에는 경로·원문 같은 상세를 담지 않는다.
-/// - [list]와 [getById]는 비활성·미검수 도서도 돌려준다. 신규 추천·탐색 대상은
-///   호출 측이 [Book.isRecommendable]로 거른다.
+/// - [list]는 공개 대상만 반환한다. [getById]는 기존 책장의 일반 비활성
+///   reviewed 도서도 열람할 수 있지만 미검수 도서는 반환하지 않는다.
 class LocalCatalogRepository implements CatalogRepository {
   LocalCatalogRepository({required this._loader});
 
@@ -35,7 +36,9 @@ class LocalCatalogRepository implements CatalogRepository {
 
   @override
   Future<Result<List<Book>>> list() async => (await _load()).when(
-    success: (catalog) => Success(catalog.books),
+    success: (catalog) => Success(
+      List.unmodifiable(catalog.books.where((book) => book.isRecommendable)),
+    ),
     failure: Failure.new,
   );
 
@@ -43,7 +46,7 @@ class LocalCatalogRepository implements CatalogRepository {
   Future<Result<Book>> getById(String id) async => (await _load()).when(
     success: (catalog) {
       final book = catalog.byId(id);
-      if (book == null) {
+      if (book == null || book.reviewStatus != ReviewStatus.reviewed) {
         return Failure(
           DomainFailure.of(
             DomainErrorCode.invalidInput,

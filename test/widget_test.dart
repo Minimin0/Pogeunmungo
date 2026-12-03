@@ -1,14 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pogeunmungo/app/pogeunmungo_app.dart';
+import 'package:pogeunmungo/app/routes.dart';
+import 'package:pogeunmungo/features/space/space_page.dart';
 import 'package:pogeunmungo/shared/app_status.dart';
+import 'package:pogeunmungo/shared/feature_placeholder.dart';
+import 'package:pogeunmungo/features/space/presentation/space_view.dart';
 
 void main() {
-  testWidgets('guest reaches every feature and returns to space', (
+  testWidgets('legacy space menu routes still open their screens', (
     tester,
   ) async {
     for (final label in ['사서 대화', '도서 추천', '휴식', '선택적 로그인']) {
-      await tester.pumpWidget(const PogeunmungoApp());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const SpacePage(),
+          routes: {
+            for (final route in [
+              AppRoutes.librarian,
+              AppRoutes.recommendation,
+              AppRoutes.rest,
+              AppRoutes.auth,
+            ])
+              route: (_) => FeaturePlaceholder(title: route),
+          },
+        ),
+      );
       expect(find.text('기능 연결 확인'), findsOneWidget);
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
@@ -17,6 +34,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('기능 연결 확인'), findsOneWidget);
     }
+  });
+
+  testWidgets('guest enters shop, visits librarian and rest, then exits', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const PogeunmungoApp());
+    expect(find.text('서점에 들어가기'), findsOneWidget);
+    await tester.tap(find.text('서점에 들어가기'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SpaceView), findsOneWidget);
+
+    await tester.tap(find.text('몽글과 이야기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('몽글 사서'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SpaceView), findsOneWidget);
+
+    await tester.tap(find.text('휴식'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('휴식 공간'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('퇴장'));
+    await tester.pump();
+    expect(find.text('서점에 들어가기'), findsOneWidget);
+    await tester.tap(find.text('서점에 들어가기'));
+    await tester.pump();
+    expect(find.byType(SpaceView), findsOneWidget);
   });
 
   testWidgets('loading, error and empty states render and retry', (
@@ -42,12 +94,12 @@ void main() {
 
   testWidgets('unknown route shows recoverable error', (tester) async {
     await tester.pumpWidget(const PogeunmungoApp());
-    final context = tester.element(find.text('기능 연결 확인'));
+    final context = tester.element(find.text('서점에 들어가기'));
     Navigator.of(context).pushNamed('/missing');
     await tester.pumpAndSettle();
     expect(find.text('화면을 찾을 수 없습니다'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('기능 연결 확인'), findsOneWidget);
+    expect(find.text('서점에 들어가기'), findsOneWidget);
   });
 }

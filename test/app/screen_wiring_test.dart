@@ -8,6 +8,7 @@ import 'package:pogeunmungo/app/route_args.dart';
 import 'package:pogeunmungo/app/routes.dart';
 import 'package:pogeunmungo/features/bookshelf/data/memory_bookshelf_repository.dart';
 import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
+import 'package:pogeunmungo/features/space/presentation/space_view.dart';
 
 const _first = '11111111-1111-4111-8111-111111111111';
 const _firstTitle = '합성 도서 1 (테스트 전용)';
@@ -35,7 +36,9 @@ Future<NavigatorState> _open(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(PogeunmungoApp(services: _services()));
-  final navigator = Navigator.of(tester.element(find.text('기능 연결 확인')));
+  await tester.tap(find.text('서점에 들어가기'));
+  await tester.pump(const Duration(milliseconds: 400));
+  final navigator = Navigator.of(tester.element(find.byType(SpaceView)));
   navigator.pushNamed(route, arguments: arguments);
   await tester.pumpAndSettle();
   return navigator;
@@ -59,8 +62,8 @@ void main() {
   testWidgets('검색 화면 닫기는 이전 화면으로 돌아간다', (tester) async {
     await _open(tester, AppRoutes.bookSearch);
     await tester.tap(find.byKey(const Key('catalog_close')));
-    await tester.pumpAndSettle();
-    expect(find.text('기능 연결 확인'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SpaceView), findsOneWidget);
   });
 
   testWidgets('감정 서가 경로도 테마로 책을 고르는 화면을 연다', (tester) async {
@@ -96,9 +99,9 @@ void main() {
     await tester.tap(find.byKey(const Key('book_card_close')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('catalog_close')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    final navigator = Navigator.of(tester.element(find.text('기능 연결 확인')));
+    final navigator = Navigator.of(tester.element(find.byType(SpaceView)));
     navigator.pushNamed(AppRoutes.bookshelf);
     await tester.pumpAndSettle();
     expect(find.text(_firstTitle), findsOneWidget);
@@ -143,11 +146,13 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(PogeunmungoApp(services: _services()));
+    await tester.tap(find.text('서점에 들어가기'));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('책 찾기'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
     await tester.tap(find.byKey(const Key('catalog_close')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('감정 서가'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog_theme_all')), findsOneWidget);
@@ -177,8 +182,8 @@ void main() {
     );
     await tester.ensureVisible(find.byKey(const Key('reading_desk_return')));
     await tester.tap(find.byKey(const Key('reading_desk_return')));
-    await tester.pumpAndSettle();
-    expect(find.text('기능 연결 확인'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SpaceView), findsOneWidget);
   });
 
   testWidgets('열람 책상의 다른 책은 검색으로, 휴식은 나만의 방으로 간다', (tester) async {
@@ -202,10 +207,12 @@ void main() {
     expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
   });
 
-  testWidgets('번들된 초안 카탈로그가 실제로 읽힌다', (tester) async {
+  testWidgets('번들된 초안 카탈로그를 읽지만 공개 목록에는 내보내지 않는다', (tester) async {
     final services = AppServices.local();
     addTearDown(services.dispose);
     final result = await tester.runAsync(services.catalog.list);
-    expect(result!.valueOrNull, isNotEmpty);
+    expect(result!.valueOrNull, isEmpty);
+    final version = await tester.runAsync(services.catalog.catalogVersion);
+    expect(version!.valueOrNull, isNotEmpty);
   });
 }

@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pogeunmungo/app/pogeunmungo_app.dart';
+import 'package:pogeunmungo/features/recommendation/data/debug_catalog.dart';
+import 'package:pogeunmungo/features/recommendation/presentation/recommendation_page.dart';
+import 'package:pogeunmungo/features/space/presentation/space_view.dart';
+import 'package:pogeunmungo/features/space/domain/world_point.dart';
+import 'package:pogeunmungo/features/space/domain/world_viewport.dart';
+import 'package:pogeunmungo/shared/catalog/book.dart';
+import 'package:pogeunmungo/shared/catalog/taxonomy.dart';
+
+void main() {
+  testWidgets('guest walks from entrance through librarian, book and rest', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const PogeunmungoApp());
+    await tester.tap(find.byKey(const Key('entrance_enter')));
+    await tester.pump();
+    expect(find.byType(SpaceView), findsOneWidget);
+    expect(find.byKey(const Key('space_character')), findsOneWidget);
+
+    final space = tester.widget<SpaceView>(find.byType(SpaceView));
+    final viewport = WorldViewport(
+      worldSize: space.viewModel.movement.layout.worldSize,
+      viewportSize: tester.getSize(find.byType(SpaceView)),
+    );
+    final destination = viewport.worldToScreen(const WorldPoint(195, 515));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(SpaceView)) +
+          Offset(destination.dx, destination.dy),
+    );
+    for (var i = 0; i < 35; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(space.viewModel.nearbyInteractionId, 'librarianCounter');
+    await tester.tap(find.byKey(const Key('space_interact_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('몽글 사서'), findsOneWidget);
+
+    for (final choice in ['이야기 시작하기', '이야기 나누기', '지친 하루 끝에']) {
+      await tester.tap(find.text(choice));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+    }
+    await tester.tap(find.text('공감과 위로'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.byType(RecommendationPage), findsOneWidget);
+    expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
+    expect(find.text('합성 도서: 쉬어가는 페이지'), findsOneWidget);
+    expect(find.text('지친 하루 끝에 천천히 읽기 좋아요.'), findsOneWidget);
+    expect(find.text('합성 도서 4 (초안, 테스트 전용)'), findsNothing);
+
+    await tester.tap(find.text('휴식 공간으로 가기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('휴식 공간'), findsOneWidget);
+    expect(find.text('휴식 타이머가 꺼져 있어요.'), findsOneWidget);
+    await tester.tap(find.text('타이머 시작'));
+    await tester.pump();
+    expect(find.text('타이머 취소'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('서점으로 돌아가기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SpaceView), findsOneWidget);
+  });
+
+  testWidgets(
+    'recommendation hides unreviewed books and handles no candidate',
+    (tester) async {
+      final draft = Book.fromJson({
+        ...debugCatalogBooks().first.toJson(),
+        'reviewStatus': 'draft',
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RecommendationPage(
+            books: [draft],
+            catalogVersion: debugCatalogVersion,
+            theme: EmotionTheme.tiredDay,
+            restGoal: RestGoal.comfort,
+            onRest: () {},
+            onReturnToShop: () {},
+          ),
+        ),
+      );
+      expect(find.textContaining('조건에 맞는 책이 없어요'), findsOneWidget);
+      expect(find.byKey(const Key('recommendation_book_card')), findsNothing);
+    },
+  );
+
+  testWidgets('stale catalog version shows recoverable error', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RecommendationPage(
+          books: debugCatalogBooks(),
+          catalogVersion: 'stale',
+          theme: EmotionTheme.tiredDay,
+          restGoal: RestGoal.comfort,
+          onRest: () {},
+          onReturnToShop: () {},
+        ),
+      ),
+    );
+    expect(find.textContaining('카탈로그가 바뀌어'), findsOneWidget);
+    expect(find.byKey(const Key('recommendation_book_card')), findsNothing);
+  });
+}

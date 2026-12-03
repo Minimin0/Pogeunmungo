@@ -28,6 +28,13 @@ class SpaceArt {
   final String? character;
 }
 
+class SpaceSceneImage {
+  const SpaceSceneImage({required this.asset, required this.worldRect});
+
+  final String asset;
+  final Rect worldRect;
+}
+
 /// 원근 배율 범위. 최종 값은 디자인 확인 후 정하는 **임시 값**이다.
 const _depthScaleAtBack = 0.85;
 const _depthScaleAtFront = 1.15;
@@ -46,6 +53,10 @@ class SpaceView extends StatefulWidget {
     required this.menuItems,
     required this.onInteract,
     this.art,
+    this.backgroundAsset,
+    this.characterAsset,
+    this.obstacleAssets = const {},
+    this.sceneImages = const [],
     super.key,
   });
 
@@ -59,6 +70,10 @@ class SpaceView extends StatefulWidget {
 
   /// 접근 영역 ID를 받는다. 라우트 연결은 호출 측이 한다.
   final ValueChanged<String> onInteract;
+  final String? backgroundAsset;
+  final String? characterAsset;
+  final Map<int, String> obstacleAssets;
+  final List<SpaceSceneImage> sceneImages;
 
   @override
   State<SpaceView> createState() => _SpaceViewState();
@@ -140,8 +155,14 @@ class _SpaceViewState extends State<SpaceView>
             ),
             Positioned.fromRect(
               rect: viewport.worldRectOnScreen,
-              child: IgnorePointer(child: _floor()),
+              child: IgnorePointer(
+                child: widget.backgroundAsset == null
+                    ? _floor()
+                    : Image.asset(widget.backgroundAsset!, fit: BoxFit.cover),
+              ),
             ),
+            for (final image in widget.sceneImages)
+              _sceneImage(image, viewport),
             for (final zone in layout.zones)
               _zoneRing(
                 zone.interactionId,
@@ -175,6 +196,19 @@ class _SpaceViewState extends State<SpaceView>
       key: const Key('space_background_art'),
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => _Floor(),
+    );
+  }
+
+  Widget _sceneImage(SpaceSceneImage image, WorldViewport viewport) {
+    final topLeft = viewport.worldToScreen(
+      WorldPoint(image.worldRect.left, image.worldRect.top),
+    );
+    return Positioned(
+      left: topLeft.dx,
+      top: topLeft.dy,
+      width: viewport.worldToScreenLength(image.worldRect.width),
+      height: viewport.worldToScreenLength(image.worldRect.height),
+      child: IgnorePointer(child: Image.asset(image.asset, fit: BoxFit.fill)),
     );
   }
 
@@ -236,13 +270,15 @@ class _SpaceViewState extends State<SpaceView>
       top: topLeft.dy,
       width: viewport.worldToScreenLength(rect.width),
       height: viewport.worldToScreenLength(rect.height),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.naturalWood,
-          borderRadius: BorderRadius.circular(AppRadii.medium / 2),
-          border: Border.all(color: AppColors.deepWood, width: 2),
-        ),
-      ),
+      child: widget.obstacleAssets[index] == null
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.naturalWood,
+                borderRadius: BorderRadius.circular(AppRadii.medium / 2),
+                border: Border.all(color: AppColors.deepWood, width: 2),
+              ),
+            )
+          : Image.asset(widget.obstacleAssets[index]!, fit: BoxFit.fill),
     );
   }
 
@@ -271,7 +307,7 @@ class _SpaceViewState extends State<SpaceView>
 
   Widget _characterBody(double diameter) {
     final vm = widget.viewModel;
-    final art = widget.art?.character;
+    final art = widget.characterAsset ?? widget.art?.character;
     if (art != null) {
       return ExcludeSemantics(
         child: Image.asset(
@@ -398,6 +434,7 @@ class _Entity {
 
 /// 바닥·벽 플레이스홀더. 최종 배경 에셋으로 교체한다.
 class _Floor extends StatelessWidget {
+  const _Floor();
   @override
   Widget build(BuildContext context) => const DecoratedBox(
     decoration: BoxDecoration(

@@ -198,8 +198,16 @@ void main() {
         final failure = _failure(
           await h.repo.save(bookId: id, catalogVersion: _version),
         );
-        expect(failure.code, DomainErrorCode.invalidInput, reason: id);
-        expect(failure.messageKey, MessageKeys.bookNotFound, reason: id);
+        expect(
+          failure.code,
+          id == _retired
+              ? DomainErrorCode.invalidInput
+              : DomainErrorCode.catalogMismatch,
+          reason: id,
+        );
+        if (id == _retired) {
+          expect(failure.messageKey, MessageKeys.bookNotFound);
+        }
       }
       expect(await _ids(h.repo), isEmpty);
     });

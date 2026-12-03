@@ -1,0 +1,242 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../features/audio/data/silent_audio_port.dart';
+import '../features/audio/domain/audio_controller.dart';
+import '../features/librarian/presentation/librarian_page.dart';
+import '../features/recommendation/data/debug_catalog.dart';
+import '../features/recommendation/presentation/recommendation_page.dart';
+import '../features/rest/domain/rest_timer.dart';
+import '../features/rest/presentation/rest_page.dart';
+import '../features/space/domain/space_layout.dart';
+import '../features/space/domain/space_movement.dart';
+import '../features/space/domain/world_point.dart';
+import '../features/space/presentation/entrance_screen.dart';
+import '../features/space/presentation/entrance_view_model.dart';
+import '../features/space/presentation/space_view.dart';
+import '../features/space/presentation/space_view_model.dart';
+import '../shared/catalog/taxonomy.dart';
+import '../shared/space/interaction_id.dart';
+import 'routes.dart';
+
+const _shop = 'assets/guest_journey/shop_empty.png';
+const _counter = 'assets/guest_journey/counter_labeled.png';
+const _mongle = 'assets/guest_journey/mongle_idle.png';
+const _visitor = 'assets/guest_journey/visitor_idle.png';
+const _rest = 'assets/guest_journey/rest_room.png';
+
+class GuestJourneyPage extends StatefulWidget {
+  const GuestJourneyPage({super.key});
+
+  @override
+  State<GuestJourneyPage> createState() => _GuestJourneyPageState();
+}
+
+class _GuestJourneyPageState extends State<GuestJourneyPage> {
+  late EntranceViewModel _entrance = EntranceViewModel();
+  late SpaceViewModel _space = _newSpace();
+  bool _inside = false;
+  bool _openingLibrarian = false;
+  bool _openingRecommendation = false;
+
+  SpaceViewModel _newSpace() => SpaceViewModel(
+    movement: SpaceMovement(
+      layout: SpaceLayout(
+        worldSize: const Size(390, 737),
+        obstacles: const [Rect.fromLTWH(72.5, 361.31, 245, 91.69)],
+        zones: const [
+          InteractionZone(
+            interactionId: 'librarianCounter',
+            center: WorldPoint(195, 490),
+            interactionRadius: 85,
+          ),
+          InteractionZone(
+            interactionId: 'myRoom',
+            center: WorldPoint(330, 650),
+            interactionRadius: 35,
+          ),
+        ],
+      ),
+      start: const WorldPoint(195, 632),
+      radius: 28,
+      speed: 120,
+    ),
+  );
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    _space.dispose();
+    super.dispose();
+  }
+
+  void _enter(String _) => setState(() => _inside = true);
+
+  void _leave() {
+    _space.dispose();
+    _entrance.dispose();
+    setState(() {
+      _space = _newSpace();
+      _entrance = EntranceViewModel();
+      _inside = false;
+    });
+  }
+
+  void _interact(String id) {
+    switch (InteractionId.fromId(id)) {
+      case InteractionId.librarianCounter:
+        _openLibrarian();
+      case InteractionId.myRoom:
+        _openRest();
+      case InteractionId.exit:
+        _leave();
+      case final other?:
+        Navigator.of(context).pushNamed(AppRoutes.routeFor(other));
+      case null:
+        break;
+    }
+  }
+
+  void _openLibrarian() {
+    if (_openingLibrarian) return;
+    _openingLibrarian = true;
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: AppRoutes.librarian),
+            builder: (routeContext) => LibrarianPage(
+              feelingOptions: {
+                for (final value in EmotionTheme.values)
+                  value.slug: value.label,
+              },
+              restGoalOptions: {
+                for (final value in RestGoal.values) value.slug: value.label,
+              },
+              librarianAsset: _mongle,
+              playSpeech: () async {},
+              stopSpeech: () async {},
+              onRecommendationRequested: (feelingId, goalId) =>
+                  _openRecommendation(
+                    routeContext,
+                    EmotionTheme.fromSlug(feelingId ?? ''),
+                    RestGoal.fromSlug(goalId ?? ''),
+                  ),
+            ),
+          ),
+        )
+        .whenComplete(() => _openingLibrarian = false);
+  }
+
+  void _openRecommendation(
+    BuildContext from,
+    EmotionTheme? theme,
+    RestGoal? restGoal,
+  ) {
+    if (_openingRecommendation) return;
+    _openingRecommendation = true;
+    Navigator.of(from)
+        .push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: AppRoutes.recommendation),
+            builder: (_) => RecommendationPage(
+              books: debugCatalogBooks(),
+              catalogVersion: debugCatalogVersion,
+              theme: theme,
+              restGoal: restGoal,
+              onRest: _openRest,
+              onReturnToShop: _returnToShop,
+            ),
+          ),
+        )
+        .whenComplete(() => _openingRecommendation = false);
+  }
+
+  void _openRest() {
+    final audio = AudioController({
+      for (final channel in AudioChannel.values)
+        channel: const SilentAudioPort(),
+    });
+    final timer = RestTimer(
+      onFinished: () async {
+        await audio.stop(AudioChannel.music);
+        await audio.stop(AudioChannel.nature);
+      },
+    );
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: AppRoutes.rest),
+            builder: (_) => RestPage(
+              audio: audio,
+              timer: timer,
+              timerDuration: const Duration(minutes: 10),
+              backgroundAsset: _rest,
+            ),
+          ),
+        )
+        .whenComplete(() {
+          timer.dispose();
+          unawaited(audio.disposeAudio().catchError((Object _) {}));
+        });
+  }
+
+  void _returnToShop() =>
+      Navigator.of(context).popUntil((route) => route.isFirst);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: _inside
+        ? AppBar(
+            title: Text('포근문고 · ${_entrance.nickname}'),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.bookSearch),
+                child: const Text('책 찾기'),
+              ),
+            ],
+          )
+        : null,
+    body: _inside
+        ? SpaceView(
+            viewModel: _space,
+            menuItems: const [
+              SpaceMenuItem(
+                interactionId: 'librarianCounter',
+                label: '몽글과 이야기',
+              ),
+              SpaceMenuItem(interactionId: 'myRoom', label: '휴식'),
+              SpaceMenuItem(interactionId: 'emotionShelf', label: '감정 서가'),
+              SpaceMenuItem(interactionId: 'myBookshelf', label: '나만의 책장'),
+              SpaceMenuItem(interactionId: 'readingDesk', label: '열람 책상'),
+              SpaceMenuItem(interactionId: 'exit', label: '퇴장'),
+            ],
+            onInteract: _interact,
+            backgroundAsset: _shop,
+            characterAsset: _visitor,
+            obstacleAssets: const {0: _counter},
+            sceneImages: const [
+              SpaceSceneImage(
+                asset: _mongle,
+                worldRect: Rect.fromLTWH(138.7, 280, 112.59, 154),
+              ),
+            ],
+          )
+        : Stack(
+            children: [
+              const Positioned.fill(
+                child: Image(image: AssetImage(_shop), fit: BoxFit.cover),
+              ),
+              Positioned.fill(
+                child: ColoredBox(color: Colors.white.withValues(alpha: 0.82)),
+              ),
+              EntranceScreen(
+                viewModel: _entrance,
+                onEnter: _enter,
+                onLogin: () => Navigator.of(context).pushNamed(AppRoutes.auth),
+              ),
+            ],
+          ),
+  );
+}

@@ -1,0 +1,162 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../shared/app_button.dart';
+import '../domain/dialogue_machine.dart';
+import 'librarian_view_model.dart';
+
+class LibrarianPage extends StatefulWidget {
+  const LibrarianPage({
+    required this.feelingOptions,
+    required this.restGoalOptions,
+    required this.onRecommendationRequested,
+    required this.playSpeech,
+    required this.stopSpeech,
+    this.librarianAsset,
+    this.onClose,
+    super.key,
+  });
+
+  final Map<String, String> feelingOptions;
+  final Map<String, String> restGoalOptions;
+  final void Function(String? feelingId, String? restGoalId)
+  onRecommendationRequested;
+  final Future<void> Function() playSpeech;
+  final Future<void> Function() stopSpeech;
+  final String? librarianAsset;
+  final VoidCallback? onClose;
+
+  @override
+  State<LibrarianPage> createState() => _LibrarianPageState();
+}
+
+class _LibrarianPageState extends State<LibrarianPage> {
+  late final LibrarianViewModel model;
+
+  @override
+  void initState() {
+    super.initState();
+    model = LibrarianViewModel(
+      playSpeech: widget.playSpeech,
+      stopSpeech: widget.stopSpeech,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    model.setReducedMotion(
+      MediaQuery.disableAnimationsOf(context) ||
+          MediaQuery.accessibleNavigationOf(context),
+    );
+  }
+
+  @override
+  void dispose() {
+    model.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('몽글 사서')),
+    body: SafeArea(
+      child: ListenableBuilder(
+        listenable: model,
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            if (widget.librarianAsset != null) ...[
+              SizedBox(
+                height: 180,
+                child: Image.asset(widget.librarianAsset!, fit: BoxFit.contain),
+              ),
+              const SizedBox(height: 16),
+            ],
+            Semantics(
+              label: model.fullText,
+              liveRegion: true,
+              child: ExcludeSemantics(child: Text(model.visibleText)),
+            ),
+            if (model.revealing)
+              TextButton(onPressed: model.skip, child: const Text('문장 바로 보기')),
+            const SizedBox(height: 24),
+            ..._choices(),
+            if (model.state != DialogueState.completed &&
+                model.state != DialogueState.safetyGuidance)
+              TextButton(
+                onPressed: () => _choose(DialogueEventType.requestSafetyHelp),
+                child: const Text('안전 안내 보기'),
+              ),
+            if (model.state != DialogueState.completed)
+              TextButton(
+                onPressed: () => _choose(DialogueEventType.close),
+                child: const Text('대화 끝내기'),
+              ),
+            if (model.audioFailed) const Text('발화음을 재생하지 못했어요. 대화는 계속할 수 있어요.'),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Iterable<Widget> _choices() sync* {
+    switch (model.state) {
+      case DialogueState.greeting:
+        yield _button('이야기 시작하기', DialogueEventType.begin);
+      case DialogueState.purposeSelection:
+        yield _button('이야기 나누기', DialogueEventType.talk);
+        yield _button('책 한 권 만나기', DialogueEventType.quickBook);
+        yield _button('말하지 않고 쉬기', DialogueEventType.declineToTalk);
+      case DialogueState.emotionInput:
+        for (final entry in widget.feelingOptions.entries) {
+          yield _button(
+            entry.value,
+            DialogueEventType.selectFeeling,
+            choiceId: entry.key,
+          );
+        }
+        yield _button('기분은 말하지 않을래요', DialogueEventType.declineToTalk);
+      case DialogueState.clarification:
+        for (final entry in widget.restGoalOptions.entries) {
+          yield _button(
+            entry.value,
+            DialogueEventType.continueToBook,
+            choiceId: entry.key,
+          );
+        }
+      case DialogueState.recommendation || DialogueState.retry:
+        break;
+      case DialogueState.safetyGuidance || DialogueState.completed:
+        yield AppButton(label: '서점으로 돌아가기', onPressed: _close);
+    }
+  }
+
+  Widget _button(String label, DialogueEventType type, {String? choiceId}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: AppButton(
+          label: label,
+          onPressed: () => _choose(type, choiceId: choiceId),
+        ),
+      );
+
+  void _choose(DialogueEventType type, {String? choiceId}) {
+    if (!model.choose(DialogueEvent(type, choiceId: choiceId))) return;
+    if (model.state == DialogueState.recommendation) {
+      widget.onRecommendationRequested(
+        model.machine.feelingId,
+        model.machine.restGoalId,
+      );
+    }
+  }
+
+  void _close() {
+    if (widget.onClose case final close?) {
+      close();
+    } else {
+      unawaited(Navigator.of(context).maybePop());
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pogeunmungo/app/app_router.dart';
+import 'package:pogeunmungo/app/app_services.dart';
 import 'package:pogeunmungo/app/route_args.dart';
 import 'package:pogeunmungo/app/routes.dart';
 import 'package:pogeunmungo/features/catalog/data/catalog_envelope.dart';
@@ -22,8 +23,11 @@ void main() {
       currentCatalogVersion: catalog.catalogVersion,
       theme: EmotionTheme.tiredDay,
     ).valueOrNull!;
+    final services = AppServices.local();
+    addTearDown(services.dispose);
     final route = generateAppRoute(
       RouteSettings(name: AppRoutes.bookCard, arguments: args),
+      services,
     );
 
     expect(route, isNotNull);
