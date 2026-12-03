@@ -6,6 +6,8 @@
 
 작업 브랜치: `feature/domain-a-settings-history` (격리 worktree `/private/tmp/pogeunmungo-domain-a-03`), 기준: `origin/develop` `c3242ed827800bf7804d207012291abcdb69f7b2`. 기능 커밋: `9782ba1` (`feat: add session settings and private history foundation`). 기존 주 작업 트리의 미커밋 아트 파일과 팀원 브랜치는 수정하지 않았다.
 
+검토용 [Draft PR #26](https://github.com/Minimin0/Pogeunmungo/pull/26)을 `develop` 대상으로 생성했다. 승인 없는 병합은 하지 않았다.
+
 ## 기준 자료 및 의존성
 
 - `AGENTS.md`, [제품 명세](../PRODUCT_SPEC_V2.md), [Foundation 합의](FOUNDATION_REVIEW_DECISIONS.md), [도메인](DOMAIN_CONTRACTS.md), [DB](DATABASE_CONTRACT.md), [보안](SECURITY_CONTRACT.md), [팀 가이드](TEAM_DEVELOPMENT_GUIDE.md), [Integration 03](ENGINEERING_INTEGRATION_03_REPORT.md)를 확인했다.
