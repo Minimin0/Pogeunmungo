@@ -20,6 +20,10 @@ class AppRoutes {
   /// 추천받은 책을 확인하는 열람 책상.
   static const readingDesk = '/reading-desk';
 
+  /// 설정(K01) 진입. K02~K13은 기능별 화면 또는 같은 화면의 상태로 구현하며
+  /// 상태마다 전역 route를 추가하지 않는다. 실제 기능은 Domain A가 구현한다.
+  static const settings = '/settings';
+
   /// 책 카드. `BookCardArgs`를 인자로 받는다.
   static const bookCard = '/book-card';
 

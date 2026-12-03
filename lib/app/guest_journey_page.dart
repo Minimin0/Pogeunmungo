@@ -6,6 +6,7 @@ import '../features/audio/data/silent_audio_port.dart';
 import '../features/audio/domain/audio_controller.dart';
 import '../features/librarian/presentation/librarian_page.dart';
 import '../features/recommendation/data/debug_catalog.dart';
+import '../features/recommendation/data/memory_recommendation_history.dart';
 import '../features/recommendation/presentation/recommendation_page.dart';
 import '../features/rest/domain/rest_timer.dart';
 import '../features/rest/presentation/rest_page.dart';
@@ -27,7 +28,10 @@ const _visitor = 'assets/guest_journey/visitor_idle.png';
 const _rest = 'assets/guest_journey/rest_room.png';
 
 class GuestJourneyPage extends StatefulWidget {
-  const GuestJourneyPage({super.key});
+  const GuestJourneyPage({this.audio, this.history, super.key});
+
+  final AudioController? audio;
+  final MemoryRecommendationHistory? history;
 
   @override
   State<GuestJourneyPage> createState() => _GuestJourneyPageState();
@@ -146,6 +150,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
               restGoal: restGoal,
               onRest: _openRest,
               onReturnToShop: _returnToShop,
+              history: widget.history,
             ),
           ),
         )
@@ -153,10 +158,12 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   }
 
   void _openRest() {
-    final audio = AudioController({
-      for (final channel in AudioChannel.values)
-        channel: const SilentAudioPort(),
-    });
+    final audio =
+        widget.audio ??
+        AudioController({
+          for (final channel in AudioChannel.values)
+            channel: const SilentAudioPort(),
+        });
     final timer = RestTimer(
       onFinished: () async {
         await audio.stop(AudioChannel.music);
@@ -177,7 +184,9 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
         )
         .whenComplete(() {
           timer.dispose();
-          unawaited(audio.disposeAudio().catchError((Object _) {}));
+          if (widget.audio == null) {
+            unawaited(audio.disposeAudio().catchError((Object _) {}));
+          }
         });
   }
 
@@ -194,6 +203,12 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
                 onPressed: () =>
                     Navigator.of(context).pushNamed(AppRoutes.bookSearch),
                 child: const Text('책 찾기'),
+              ),
+              IconButton(
+                tooltip: '설정',
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.settings),
+                icon: const Icon(Icons.settings_outlined),
               ),
             ],
           )

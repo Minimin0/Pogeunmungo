@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import '../../catalog/data/local_catalog_repository.dart';
+import '../../catalog/domain/catalog_repository.dart';
 import '../../../shared/catalog/book.dart';
 
 const debugCatalogVersion = '2026.12.01-debug';
@@ -42,3 +46,11 @@ List<Book> debugCatalogBooks() {
   }());
   return books;
 }
+
+/// 합성 추천의 세션 이력 조회 전용. 릴리스에는 도서가 들어가지 않는다.
+CatalogRepository debugHistoryCatalog() => LocalCatalogRepository(
+  loader: () async => jsonEncode({
+    'catalogVersion': debugCatalogVersion,
+    'books': [for (final book in debugCatalogBooks()) book.toJson()],
+  }),
+);

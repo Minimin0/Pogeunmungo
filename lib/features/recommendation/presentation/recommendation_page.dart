@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/route_args.dart';
 import '../../../shared/catalog/book.dart';
 import '../../../shared/catalog/taxonomy.dart';
+import '../../../shared/messages/messages_ko.dart';
 import '../../../shared/result/domain_failure.dart';
 import '../domain/recommendation_engine.dart';
+import '../data/memory_recommendation_history.dart';
 
 class RecommendationPage extends StatefulWidget {
   const RecommendationPage({
@@ -14,6 +18,7 @@ class RecommendationPage extends StatefulWidget {
     required this.restGoal,
     required this.onRest,
     required this.onReturnToShop,
+    this.history,
     super.key,
   });
 
@@ -23,6 +28,7 @@ class RecommendationPage extends StatefulWidget {
   final RestGoal? restGoal;
   final VoidCallback onRest;
   final VoidCallback onReturnToShop;
+  final MemoryRecommendationHistory? history;
 
   @override
   State<RecommendationPage> createState() => _RecommendationPageState();
@@ -33,6 +39,9 @@ class _RecommendationPageState extends State<RecommendationPage> {
   final _excluded = <String>{};
   BookCardArgs? _card;
   DomainErrorCode? _failure;
+  String? _requestId;
+  Future<void>? _offerPending;
+  bool _accepted = false;
 
   @override
   void initState() {
@@ -55,6 +64,7 @@ class _RecommendationPageState extends State<RecommendationPage> {
   void _select() {
     _card = null;
     _failure = null;
+    _accepted = false;
     final result = _engine.recommend(
       books: widget.books,
       catalogVersion: widget.catalogVersion,
@@ -81,15 +91,71 @@ class _RecommendationPageState extends State<RecommendationPage> {
       return;
     }
     _card = args.valueOrNull;
+    if (widget.history case final history?) {
+      final requestId = newRecommendationRequestId();
+      _requestId = requestId;
+      _offerPending = history
+          .recordOffer(
+            book: selected.book,
+            catalogVersion: widget.catalogVersion,
+            requestId: requestId,
+          )
+          .then((result) {
+            if (!mounted || _requestId != requestId) return;
+            if (result.failureOrNull case final failure?) {
+              setState(() {
+                _card = null;
+                _failure = failure.code;
+              });
+            }
+          });
+    }
   }
 
-  void _another() {
+  Future<void> _another() async {
     final card = _card;
     if (card == null) return;
+    await _offerPending;
+    if (!mounted || _card != card) return;
+    if (!_accepted) {
+      if (_requestId case final requestId?) {
+        final result = await widget.history?.respond(
+          requestId,
+          RecommendationResponse.declined,
+        );
+        if (result?.failureOrNull case final failure?) {
+          if (mounted) setState(() => _failure = failure.code);
+          return;
+        }
+      }
+    }
+    if (!mounted) return;
     setState(() {
       _excluded.add(card.bookId);
       _select();
     });
+  }
+
+  Future<void> _accept() async {
+    final card = _card;
+    if (card == null) return;
+    await _offerPending;
+    if (!mounted || _card != card) return;
+    if (_requestId case final requestId?) {
+      final result = await widget.history?.respond(
+        requestId,
+        RecommendationResponse.accepted,
+      );
+      if (result?.failureOrNull case final failure?) {
+        if (mounted) setState(() => _failure = failure.code);
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _accepted = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('추천을 수락했어요. 개인 책장에는 자동 저장되지 않아요.')),
+    );
   }
 
   @override
@@ -109,7 +175,11 @@ class _RecommendationPageState extends State<RecommendationPage> {
           padding: const EdgeInsets.all(24),
           children: [
             if (_failure != null || !current)
-              const Text('카탈로그가 바뀌어 추천을 표시할 수 없어요. 서점에서 다시 시작해 주세요.')
+              Text(
+                _failure == DomainErrorCode.catalogMismatch || !current
+                    ? '카탈로그가 바뀌어 추천을 표시할 수 없어요. 서점에서 다시 시작해 주세요.'
+                    : messageFor('error.${_failure!.name}'),
+              )
             else if (book == null)
               const Text('지금 조건에 맞는 책이 없어요. 다른 기분이나 쉼을 골라 주세요.')
             else ...[
@@ -138,6 +208,11 @@ class _RecommendationPageState extends State<RecommendationPage> {
                 ),
               ),
               TextButton(onPressed: _another, child: const Text('다른 책 보기')),
+              if (widget.history != null)
+                TextButton(
+                  onPressed: _accepted ? null : _accept,
+                  child: Text(_accepted ? '수락됨' : '이 책 수락하기'),
+                ),
             ],
             const SizedBox(height: 24),
             FilledButton(
