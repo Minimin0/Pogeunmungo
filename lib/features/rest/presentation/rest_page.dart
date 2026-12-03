@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import '../../../shared/app_button.dart';
 import '../../audio/domain/audio_controller.dart';
 import '../domain/rest_timer.dart';
+import '../../../shared/audio/sfx_id.dart';
+import '../../../shared/audio/sfx_scope.dart';
 
-class RestPage extends StatelessWidget {
+class RestPage extends StatefulWidget {
   const RestPage({
     required this.audio,
     required this.timer,
@@ -23,6 +25,41 @@ class RestPage extends StatelessWidget {
   final String? backgroundAsset;
   final String? musicSourceId;
   final String? natureSourceId;
+
+  @override
+  State<RestPage> createState() => _RestPageState();
+}
+
+class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
+  AudioController get audio => widget.audio;
+  RestTimer get timer => widget.timer;
+  Duration get timerDuration => widget.timerDuration;
+  String? get backgroundAsset => widget.backgroundAsset;
+  String? get musicSourceId => widget.musicSourceId;
+  String? get natureSourceId => widget.natureSourceId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      _run(audio.pauseForInterruption());
+    } else if (state == AppLifecycleState.resumed) {
+      _run(timer.check());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _run(audio.stopRest());
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -92,13 +129,19 @@ class RestPage extends StatelessWidget {
               : '$label 재생',
           onPressed: sourceId == null
               ? null
-              : () => _run(
-                  state.phase == AudioPhase.playing
-                      ? audio.pause(channel)
-                      : state.phase == AudioPhase.paused
-                      ? audio.resume(channel)
-                      : audio.play(channel, sourceId),
-                ),
+              : () {
+                  if (channel == AudioChannel.music &&
+                      state.phase == AudioPhase.idle) {
+                    SfxScope.of(context).play(SfxId.lpStart);
+                  }
+                  _run(
+                    state.phase == AudioPhase.playing
+                        ? audio.pause(channel)
+                        : state.phase == AudioPhase.paused
+                        ? audio.resume(channel)
+                        : audio.play(channel, sourceId),
+                  );
+                },
         ),
         if (state.phase == AudioPhase.playing ||
             state.phase == AudioPhase.paused)

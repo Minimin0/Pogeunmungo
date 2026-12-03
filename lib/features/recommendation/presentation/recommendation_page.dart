@@ -9,6 +9,8 @@ import '../../../shared/messages/messages_ko.dart';
 import '../../../shared/result/domain_failure.dart';
 import '../domain/recommendation_engine.dart';
 import '../data/memory_recommendation_history.dart';
+import '../../../shared/audio/sfx_id.dart';
+import '../../../shared/audio/sfx_scope.dart';
 
 class RecommendationPage extends StatefulWidget {
   const RecommendationPage({
@@ -91,6 +93,11 @@ class _RecommendationPageState extends State<RecommendationPage> {
       return;
     }
     _card = args.valueOrNull;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _card == args.valueOrNull) {
+        SfxScope.of(context).play(SfxId.cardAppear);
+      }
+    });
     if (widget.history case final history?) {
       final requestId = newRecommendationRequestId();
       _requestId = requestId;
@@ -130,6 +137,7 @@ class _RecommendationPageState extends State<RecommendationPage> {
       }
     }
     if (!mounted) return;
+    SfxScope.of(context).play(SfxId.pageTurn);
     setState(() {
       _excluded.add(card.bookId);
       _select();

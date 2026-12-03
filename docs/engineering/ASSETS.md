@@ -25,7 +25,19 @@
 | `speech.wav` | 짧은 합성 chirp | 사서 발화 효과음 |
 | `page.wav` | 짧은 합성 잡음 | 페이지 넘김 ASMR 동기화 |
 
+## Domain A 07 자체 합성 효과음 후보
+
+`assets/audio/sfx/`의 여섯 WAV는 `tool/generate_product_sfx.py`가 Python 표준 라이브러리로 만든 사인파 기반 원본이다. 외부 게임 음원·녹음·샘플을 사용하지 않았다. 제작자: Domain A 개발(최민). 사용 범위: 내부 개발·시뮬레이터 검증. 원본 코드와 파일을 저장소에 보존한다. 효과음의 실제 청취 품질 및 최종 배포 승인은 **대기** 상태다. 음악·자연음은 이 파일들에 포함되지 않는다.
+
+| 파일 | 연결 이벤트 | 상태 |
+| --- | --- | --- |
+| `mongle_speech.wav` | 사서 텍스트 발화 | 청취 검수 대기 |
+| `door_bell.wav`, `door_close.wav` | 입장·퇴장 | 청취 검수 대기 |
+| `card_appear.wav`, `page_turn.wav` | 추천 카드·재추천 | 청취 검수 대기 |
+| `lp_start.wav` | 승인된 LP 음악이 연결될 때만 재생 | 휴식 음원·LP 에셋 대기 |
+
 ## 팀 통합 에셋 (Team Handoff V2, 2026-12-03)
+
 
 `Pogeunmungo_Team_Handoff_V2`의 `Pogeunmungo_Assets`에서 **화면이 실제로 쓰는 파일만** 복사했다. 파일은 변경·재생성·확대하지 않았고, 복사 후 SHA-256이 `Integration/RUNTIME_ASSET_MAP.csv`와 일치함을 확인했다. 경로는 그 파일이 제안한 `proposed_runtime_path`를 그대로 썼다. 경로 규칙은 팀 합의 전 제안이므로 합의 결과에 따라 이동할 수 있다.
 

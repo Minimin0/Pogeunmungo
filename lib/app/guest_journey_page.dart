@@ -20,6 +20,8 @@ import '../features/space/presentation/space_view.dart';
 import '../features/space/presentation/space_view_model.dart';
 import '../shared/catalog/taxonomy.dart';
 import '../shared/space/interaction_id.dart';
+import '../shared/audio/sfx_id.dart';
+import '../shared/audio/sfx_scope.dart';
 import 'routes.dart';
 
 const _shop = 'assets/guest_journey/shop_empty.png';
@@ -82,9 +84,13 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
     super.dispose();
   }
 
-  void _enter(String _) => setState(() => _inside = true);
+  void _enter(String _) {
+    SfxScope.of(context).play(SfxId.doorBell);
+    setState(() => _inside = true);
+  }
 
   void _leave() {
+    SfxScope.of(context).play(SfxId.doorClose);
     _space.dispose();
     _entrance.dispose();
     setState(() {
@@ -126,9 +132,19 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
                 for (final value in RestGoal.values) value.slug: value.label,
               },
               librarianAsset: _mongle,
-              playSpeech: () async {},
-              stopSpeech: () async {},
-              onSaveConversation: widget.privateData?.consentConfirmed == true
+              consentChanges: widget.privateData?.consentChanges,
+              consentConfirmed: () =>
+                  widget.privateData?.consentConfirmed == true,
+              playSpeech: () =>
+                  widget.audio?.play(
+                    AudioChannel.voice,
+                    'assets/audio/sfx/mongle_speech.wav',
+                  ) ??
+                  Future<void>.value(),
+              stopSpeech: () =>
+                  widget.audio?.stop(AudioChannel.voice) ??
+                  Future<void>.value(),
+              onSaveConversation: widget.privateData != null
                   ? (messages) => widget.privateData!.saveConversation(
                       requestId: requestId,
                       messages: messages,
@@ -153,6 +169,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   ) {
     if (_openingRecommendation) return;
     _openingRecommendation = true;
+    SfxScope.of(context).play(SfxId.bookPlace);
     Navigator.of(from)
         .push(
           MaterialPageRoute<void>(

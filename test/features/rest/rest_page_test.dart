@@ -37,6 +37,14 @@ void main() {
     await tester.tap(find.text('자연음 재생'));
     await tester.pump();
     expect(audio.stateOf(AudioChannel.nature).phase, AudioPhase.playing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(audio.stateOf(AudioChannel.nature).phase, AudioPhase.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(audio.stateOf(AudioChannel.nature).phase, AudioPhase.paused);
+    await tester.tap(find.text('자연음 재생'));
+    await tester.pump();
     await tester.tap(find.text('자연음 정지'));
     await tester.pump();
     expect(audio.stateOf(AudioChannel.nature).phase, AudioPhase.idle);
