@@ -17,6 +17,17 @@ class SpaceMenuItem {
   final String label;
 }
 
+/// 공간에 쓰는 아트 에셋. 모두 선택이며, 없으면 플레이스홀더를 그린다.
+class SpaceArt {
+  const SpaceArt({this.background, this.character});
+
+  /// 월드 영역을 채우는 배경 이미지(cover).
+  final String? background;
+
+  /// 내 캐릭터 이미지. 방향별 프레임이 없으면 모든 방향에 같은 이미지를 쓴다.
+  final String? character;
+}
+
 /// 원근 배율 범위. 최종 값은 디자인 확인 후 정하는 **임시 값**이다.
 const _depthScaleAtBack = 0.85;
 const _depthScaleAtFront = 1.15;
@@ -34,8 +45,12 @@ class SpaceView extends StatefulWidget {
     required this.viewModel,
     required this.menuItems,
     required this.onInteract,
+    this.art,
     super.key,
   });
+
+  /// 배경·캐릭터 아트. null이면 플레이스홀더.
+  final SpaceArt? art;
 
   final SpaceViewModel viewModel;
 
@@ -125,7 +140,7 @@ class _SpaceViewState extends State<SpaceView>
             ),
             Positioned.fromRect(
               rect: viewport.worldRectOnScreen,
-              child: IgnorePointer(child: _Floor()),
+              child: IgnorePointer(child: _floor()),
             ),
             for (final zone in layout.zones)
               _zoneRing(
@@ -149,6 +164,17 @@ class _SpaceViewState extends State<SpaceView>
           ],
         );
       },
+    );
+  }
+
+  Widget _floor() {
+    final background = widget.art?.background;
+    if (background == null) return _Floor();
+    return Image.asset(
+      background,
+      key: const Key('space_background_art'),
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => _Floor(),
     );
   }
 
@@ -239,19 +265,36 @@ class _SpaceViewState extends State<SpaceView>
       top: foot.dy + diameter / 2 - height,
       width: diameter,
       height: height,
-      child: Semantics(
-        label: '내 캐릭터',
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.warmBrown,
-            borderRadius: BorderRadius.circular(diameter / 2),
-            border: Border.all(color: AppColors.deepWood, width: 2),
-          ),
-          child: _facingMark(vm.facing, diameter),
-        ),
-      ),
+      child: Semantics(label: '내 캐릭터', child: _characterBody(diameter)),
     );
   }
+
+  Widget _characterBody(double diameter) {
+    final vm = widget.viewModel;
+    final art = widget.art?.character;
+    if (art != null) {
+      return ExcludeSemantics(
+        child: Image.asset(
+          art,
+          key: const Key('space_character_art'),
+          fit: BoxFit.contain,
+          alignment: Alignment.bottomCenter,
+          errorBuilder: (_, _, _) => _characterPlaceholder(vm, diameter),
+        ),
+      );
+    }
+    return _characterPlaceholder(vm, diameter);
+  }
+
+  Widget _characterPlaceholder(SpaceViewModel vm, double diameter) =>
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.warmBrown,
+          borderRadius: BorderRadius.circular(diameter / 2),
+          border: Border.all(color: AppColors.deepWood, width: 2),
+        ),
+        child: _facingMark(vm.facing, diameter),
+      );
 
   /// 바라보는 방향을 알려 주는 임시 표시. 위쪽(등을 보임)은 표시가 없다.
   Widget _facingMark(Facing facing, double diameter) {

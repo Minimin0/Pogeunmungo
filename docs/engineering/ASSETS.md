@@ -33,6 +33,8 @@
 | --- | --- | --- |
 | `assets/images/space/backgrounds/reading_corner.png` | 책 카드·열람 책상 화면 배경(D01~D05, D09) | DESIGN_APPROVED |
 | `assets/images/space/reading/open_book.png` | 열람 책상(D05) 펼친 책 장식(내용 없음). SHA-256 `56c30e36…74da7` | DESIGN_APPROVED |
+| `assets/images/space/backgrounds/shop_empty.png` | 서점 메인(B01) 배경, `SpaceView.art`로 선택 사용. SHA-256 `35f65854…ff89` | DESIGN_APPROVED |
+| `assets/images/characters/animation/frames/visitor/idle_up/00.png` | 내 캐릭터 대기 자세(방향 프레임 없음, 모든 방향에 사용). SHA-256 `2fe1fed8…57f6b0` | MOTION_CANDIDATE |
 | `assets/images/books/cover_01.png` ~ `cover_07.png` | 표지 이미지가 없는 도서의 대체 표지(D09) | DESIGN_APPROVED |
 | `assets/images/characters/animation/frames/mongle/expression_neutral/00.png` | 몽글 사서 기본 표정 | MOTION_CANDIDATE |
 | `assets/images/characters/animation/frames/mongle/expression_sad/00.png` | 읽기 실패 안내의 몽글 사서 | MOTION_CANDIDATE |
