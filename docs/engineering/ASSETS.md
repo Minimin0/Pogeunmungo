@@ -1,6 +1,6 @@
 # 에셋 관리 계약
 
-실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 현재 등록된 이미지·오디오·도서 JSON은 없다.
+실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 현재 등록된 이미지는 아래 "팀 통합 에셋" 표의 10개이고, 도서 JSON은 `assets/data/books.draft.json`(미등록, 초안)이다.
 
 | 위치 | 용도 |
 |---|---|
@@ -24,3 +24,19 @@
 | `nature.wav` | 결정적 저역 통과 잡음 | 합성 자연음 채널 |
 | `speech.wav` | 짧은 합성 chirp | 사서 발화 효과음 |
 | `page.wav` | 짧은 합성 잡음 | 페이지 넘김 ASMR 동기화 |
+
+## 팀 통합 에셋 (Team Handoff V2, 2026-12-03)
+
+`Pogeunmungo_Team_Handoff_V2`의 `Pogeunmungo_Assets`에서 **화면이 실제로 쓰는 파일만** 복사했다. 파일은 변경·재생성·확대하지 않았고, 복사 후 SHA-256이 `Integration/RUNTIME_ASSET_MAP.csv`와 일치함을 확인했다. 경로는 그 파일이 제안한 `proposed_runtime_path`를 그대로 썼다. 경로 규칙은 팀 합의 전 제안이므로 합의 결과에 따라 이동할 수 있다.
+
+| 앱 경로 | 용도 | 출처 상태 |
+| --- | --- | --- |
+| `assets/images/space/backgrounds/reading_corner.png` | 책 카드 화면 배경(D01~D04, D09) | DESIGN_APPROVED |
+| `assets/images/books/cover_01.png` ~ `cover_07.png` | 표지 이미지가 없는 도서의 대체 표지(D09) | DESIGN_APPROVED |
+| `assets/images/characters/animation/frames/mongle/expression_neutral/00.png` | 몽글 사서 기본 표정 | MOTION_CANDIDATE |
+| `assets/images/characters/animation/frames/mongle/expression_sad/00.png` | 읽기 실패 안내의 몽글 사서 | MOTION_CANDIDATE |
+
+- 제작자·제작 도구: 팀 디자인 패키지의 기록을 따른다. 이 저장소는 확인하지 못했다.
+- 사용 허락 범위·라이선스 증빙: **이 저장소에서 확인하지 못했다.** 팀 패키지는 "디자인 승인"이지 "릴리스 사용권 확인"이 아니라고 적고 있다. 최종 배포 전 최민·노대영이 증빙을 정리한다.
+- 검수 담당: 디자인은 사용자 승인. 실기기 렌더링·메모리는 미검수.
+- 보류 에셋(`Review_Hold`: 큰 창 휴식실·풍경·소품·메뉴)과 권리 미확인 후보는 앱에 넣지 않았다.

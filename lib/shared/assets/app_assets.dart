@@ -1,0 +1,45 @@
+/// 앱이 쓰는 이미지 에셋 경로. 출처와 상태는 `docs/engineering/ASSETS.md`에 있다.
+///
+/// 실제로 화면에서 쓰는 파일만 등록한다. 새 에셋은 `pubspec.yaml`의 폴더 등록과
+/// 이 목록, 문서를 같은 변경에서 함께 고친다(`test/shared/app_assets_test.dart`가
+/// 파일 존재와 폴더 등록을 확인한다).
+class AppAssets {
+  const AppAssets._();
+
+  static const readingCornerBackground =
+      'assets/images/space/backgrounds/reading_corner.png';
+
+  static const mongleNeutral =
+      'assets/images/characters/animation/frames/mongle/expression_neutral/00.png';
+
+  static const mongleSad =
+      'assets/images/characters/animation/frames/mongle/expression_sad/00.png';
+
+  /// 표지 이미지가 없는 도서(D09)에 쓰는 대체 표지 7종. 책 내용과 무관한 장식이다.
+  static const substituteCovers = <String>[
+    'assets/images/books/cover_01.png',
+    'assets/images/books/cover_02.png',
+    'assets/images/books/cover_03.png',
+    'assets/images/books/cover_04.png',
+    'assets/images/books/cover_05.png',
+    'assets/images/books/cover_06.png',
+    'assets/images/books/cover_07.png',
+  ];
+
+  /// 도서 ID로 대체 표지를 고른다. 같은 ID는 언제나 같은 표지를 받는다.
+  static String substituteCoverFor(String bookId) {
+    var sum = 0;
+    for (final unit in bookId.codeUnits) {
+      sum = (sum * 31 + unit) & 0x7fffffff;
+    }
+    return substituteCovers[sum % substituteCovers.length];
+  }
+
+  /// 등록 점검용 전체 목록.
+  static const all = <String>[
+    readingCornerBackground,
+    mongleNeutral,
+    mongleSad,
+    ...substituteCovers,
+  ];
+}
