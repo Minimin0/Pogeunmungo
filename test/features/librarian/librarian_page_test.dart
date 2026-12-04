@@ -66,10 +66,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(MaterialApp(home: page()));
       final idle = tester.widget<Image>(find.byType(Image).first);
-      expect(
-        (idle.image as AssetImage).assetName,
-        contains('expression_neutral'),
-      );
+      expect((idle.image as AssetImage).assetName, contains('idle/00.png'));
     },
   );
   testWidgets('conversation is sent only after explicit save tap', (

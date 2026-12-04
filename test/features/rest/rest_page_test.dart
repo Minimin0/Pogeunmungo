@@ -48,9 +48,15 @@ void main() {
     await tester.tap(find.text('자연음 정지'));
     await tester.pump();
     expect(audio.stateOf(AudioChannel.nature).phase, AudioPhase.idle);
+    await tester.scrollUntilVisible(find.text('타이머 시작'), 200);
+    await tester.ensureVisible(find.text('타이머 시작'));
+    await tester.pump();
     await tester.tap(find.text('타이머 시작'));
     await tester.pump();
     expect(audio.endsAt, timer.endsAt);
+    await tester.scrollUntilVisible(find.text('타이머 취소'), 200);
+    await tester.ensureVisible(find.text('타이머 취소'));
+    await tester.pump();
     await tester.tap(find.text('타이머 취소'));
     await tester.pump();
     expect(timer.endsAt, isNull);

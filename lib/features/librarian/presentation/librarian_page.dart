@@ -9,6 +9,7 @@ import '../data/memory_conversation_records.dart';
 import '../domain/conversation_message.dart';
 import '../domain/dialogue_machine.dart';
 import 'librarian_view_model.dart';
+import 'mongle_animation.dart';
 
 class LibrarianPage extends StatefulWidget {
   const LibrarianPage({
@@ -43,15 +44,12 @@ class LibrarianPage extends StatefulWidget {
 }
 
 class _LibrarianPageState extends State<LibrarianPage> {
-  static const _sadAsset =
-      'assets/images/characters/animation/frames/mongle/expression_sad/00.png';
   late final LibrarianViewModel model;
   final List<ConversationMessage> _transcript = [];
   bool _saveable = true;
   bool _saving = false;
   bool _saved = false;
   bool _consentReady = false;
-  bool _imagesPreloaded = false;
   StreamSubscription<bool>? _consentSubscription;
   String? _saveError;
 
@@ -75,13 +73,6 @@ class _LibrarianPageState extends State<LibrarianPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_imagesPreloaded) {
-      _imagesPreloaded = true;
-      if (widget.librarianAsset case final asset?) {
-        precacheImage(AssetImage(asset), context);
-        precacheImage(const AssetImage(_sadAsset), context);
-      }
-    }
     model.setReducedMotion(
       MediaQuery.disableAnimationsOf(context) ||
           MediaQuery.accessibleNavigationOf(context),
@@ -107,17 +98,11 @@ class _LibrarianPageState extends State<LibrarianPage> {
             if (widget.librarianAsset != null) ...[
               SizedBox(
                 height: 180,
-                child: AnimatedSwitcher(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
-                  child: Image.asset(
-                    model.state == DialogueState.safetyGuidance
-                        ? _sadAsset
-                        : widget.librarianAsset!,
-                    key: ValueKey(model.state == DialogueState.safetyGuidance),
-                    fit: BoxFit.contain,
-                  ),
+                child: MongleAnimation(
+                  state: model.state,
+                  revealing: model.revealing,
+                  reducedMotion: model.reducedMotion,
+                  fallbackAsset: widget.librarianAsset!,
                 ),
               ),
               const SizedBox(height: 16),

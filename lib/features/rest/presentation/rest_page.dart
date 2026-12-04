@@ -31,6 +31,8 @@ class RestPage extends StatefulWidget {
 }
 
 class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
+  static const _lpDisc = 'assets/images/ui/lp_player/lp_disc_base_3x.png';
+  static const _lpLabel = 'assets/images/ui/lp_player/lp_label_01_3x.png';
   AudioController get audio => widget.audio;
   RestTimer get timer => widget.timer;
   Duration get timerDuration => widget.timerDuration;
@@ -123,6 +125,18 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label),
+        if (channel == AudioChannel.music)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: _LpDisc(
+              discAsset: _lpDisc,
+              labelAsset: _lpLabel,
+              playing: sourceId != null && state.phase == AudioPhase.playing,
+              reducedMotion:
+                  MediaQuery.disableAnimationsOf(context) ||
+                  MediaQuery.accessibleNavigationOf(context),
+            ),
+          ),
         AppButton(
           label: state.phase == AudioPhase.playing
               ? '$label 일시정지'
@@ -166,4 +180,84 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
     // AudioController exposes failures in AudioState for the visible retry UI.
     unawaited(action.catchError((Object _) {}));
   }
+}
+
+class _LpDisc extends StatefulWidget {
+  const _LpDisc({
+    required this.discAsset,
+    required this.labelAsset,
+    required this.playing,
+    required this.reducedMotion,
+  });
+
+  final String discAsset;
+  final String labelAsset;
+  final bool playing;
+  final bool reducedMotion;
+
+  @override
+  State<_LpDisc> createState() => _LpDiscState();
+}
+
+class _LpDiscState extends State<_LpDisc> with SingleTickerProviderStateMixin {
+  late final AnimationController _rotation = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_LpDisc oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.playing && !widget.reducedMotion) {
+      if (!_rotation.isAnimating) _rotation.repeat();
+    } else {
+      _rotation.stop();
+      if (!widget.playing) _rotation.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _rotation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: widget.playing ? 'LP 재생 중' : 'LP 재생 대기',
+    child: RotationTransition(
+      key: const Key('lp_rotation'),
+      turns: _rotation,
+      child: SizedBox.square(
+        dimension: 96,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Image.asset(
+              widget.discAsset,
+              key: const Key('lp_disc'),
+              width: 96,
+              height: 96,
+            ),
+            Image.asset(
+              widget.labelAsset,
+              key: const Key('lp_label'),
+              width: 32,
+              height: 32,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

@@ -1,6 +1,6 @@
 # 에셋 관리 계약
 
-실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 현재 등록된 이미지는 아래 "팀 통합 에셋" 표의 10개이고, 도서 JSON은 `assets/data/books.draft.json`(미등록, 초안)이다.
+실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 도서 JSON은 `assets/data/books.draft.json`(미등록, 초안)이다.
 
 | 위치 | 용도 |
 |---|---|
@@ -55,3 +55,11 @@
 - 사용 허락 범위·라이선스 증빙: **이 저장소에서 확인하지 못했다.** 팀 패키지는 "디자인 승인"이지 "릴리스 사용권 확인"이 아니라고 적고 있다. 최종 배포 전 최민·노대영이 증빙을 정리한다.
 - 검수 담당: 디자인은 사용자 승인. 실기기 렌더링·메모리는 미검수.
 - 보류 에셋(`Review_Hold`: 큰 창 휴식실·풍경·소품·메뉴)과 권리 미확인 후보는 앱에 넣지 않았다.
+
+## Domain A 07 최종화: 몽글 프레임과 LP 레이어
+
+2026-12-04 Downloads의 `Pogeunmungo_Team_Handoff_V2.zip`(568개 항목)을 압축 검사하고 패키지의 `SHA256SUMS.txt`로 원본 567개 파일을 검증했다. 몽글 원본 24프레임은 `Pogeunmungo_Assets/characters/animation/FRAME_MANIFEST.csv`의 각 SHA-256, 768×1024 크기, 발 피벗 `(384,972)`와 대조했다. 그중 현재 대화·공간에서 쓰는 22프레임만 동일 바이트로 등록했다. `expression_blink`와 `expression_surprise`는 현재 상태 연결이 없어 제품 번들에 넣지 않았다. `idle` 4장/360ms, `greet` 4장/220ms, `nod` 4장/220ms, `talk` 6장/150ms를 원본 매니페스트 간격으로 재생한다. 대표 프레임의 크기·피벗·외곽을 비교했으며 실제 iPhone 재생 품질과 메모리는 미검증이다.
+
+LP 원본 7개는 `Pogeunmungo_Assets/ASSET_MANIFEST.csv`의 SHA-256과 대조했다. 현재 단일 LP 슬롯에 필요한 디스크 `lp_disc_base_3x.png`(360×360, SHA-256 `b82dafa09e0acbf3bd6fda45288bf8c376b020cfa936edab23adcb4bb11304b8`)와 라벨 `lp_label_01_3x.png`(120×120, SHA-256 `e7e9a29eed5a0f36f3d54b28b21acd859d923e3e171075c1dd079b756bd799e5`)만 `assets/images/ui/lp_player/`에 복사했다. 두 이미지는 독립 Flutter 레이어이며 실제 음악이 재생될 때만 회전한다. 라벨 02~06은 연결할 검증된 음악이 없어서 미등록이다.
+
+이 패키지의 통합 선택 상태는 배포 사용권 증빙을 대신하지 않는다. 아트의 최종 출시 권리, LP 음악 및 효과음의 실제 청취 승인은 계속 대기한다. 원본 ZIP과 `Review_Hold`는 변경하거나 런타임에 포함하지 않았다.
