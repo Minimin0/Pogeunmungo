@@ -21,6 +21,7 @@ import '../features/space/presentation/entrance_screen.dart';
 import '../features/space/presentation/entrance_view_model.dart';
 import '../features/space/presentation/space_view.dart';
 import '../features/space/presentation/space_view_model.dart';
+import '../shared/assets/app_assets.dart';
 import '../shared/catalog/taxonomy.dart';
 import '../shared/space/interaction_id.dart';
 import '../shared/audio/sfx_id.dart';
@@ -30,7 +31,6 @@ import 'routes.dart';
 const _shop = 'assets/guest_journey/shop_empty.png';
 const _counter = 'assets/guest_journey/counter_labeled.png';
 const _mongle = 'assets/guest_journey/mongle_idle.png';
-const _visitor = 'assets/guest_journey/visitor_idle.png';
 const _rest = 'assets/guest_journey/rest_room.png';
 
 class GuestJourneyPage extends StatefulWidget {
@@ -396,7 +396,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
             ],
             onInteract: _interact,
             backgroundAsset: _shop,
-            characterAsset: _visitor,
+            characterSprites: AppAssets.visitorSprites,
             obstacleAssets: const {0: _counter},
             sceneImages: [
               SpaceSceneImage(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'heading.dart';
 import 'space_layout.dart';
 import 'world_point.dart';
 
@@ -62,10 +63,14 @@ class SpaceMovement {
 
   WorldPoint _position;
   Facing _facing = Facing.down;
+  Heading _heading = Heading.down;
   WorldPoint? _target;
 
   WorldPoint get position => _position;
   Facing get facing => _facing;
+
+  /// 마지막으로 향한 8방향. 대각선 이동도 구분하며 멈춰도 유지된다.
+  Heading get heading => _heading;
 
   /// 바닥 터치로 걸어가는 중인 목표. 없으면 null.
   WorldPoint? get target => _target;
@@ -121,6 +126,7 @@ class SpaceMovement {
       final magnitude = input.distance;
       final direction = input / magnitude;
       _facing = _facingOf(direction);
+      _heading = Heading.fromDirection(direction);
       _move(direction * (speed * math.min(1, magnitude) * dt));
     } else if (_target != null) {
       _walkTowardTarget(dt);
@@ -136,6 +142,7 @@ class SpaceMovement {
       return;
     }
     _facing = _facingOf(to / distance);
+    _heading = Heading.fromDirection(to);
     final stepLength = speed * dt;
     final before = _position;
     _move(distance <= stepLength ? to : to / distance * stepLength);
