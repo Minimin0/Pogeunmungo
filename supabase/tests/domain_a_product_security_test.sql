@@ -26,8 +26,9 @@ select ok(has_function_privilege('authenticated', 'public.save_conversation(uuid
 select is((select column_default from information_schema.columns
   where table_schema = 'public' and table_name = 'user_preferences'
     and column_name = 'save_conversations'), 'false', 'consent defaults false');
-select ok(to_regclass('public.recommendation_history') is null,
-  'recommendation table waits for Domain B books');
+select ok(to_regclass('public.recommendation_history') is not null
+  and (select relrowsecurity from pg_class where oid = 'public.recommendation_history'::regclass),
+  'recommendation history exists with RLS (Domain B migration)');
 select ok((select count(*) from pg_constraint where conrelid = 'public.conversation_messages'::regclass
   and contype = 'f' and confdeltype = 'c') = 1, 'message parent deletes cascade');
 
