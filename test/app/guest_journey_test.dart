@@ -100,6 +100,62 @@ void main() {
     expect(find.byType(SpaceView), findsOneWidget);
   });
 
+  testWidgets('책 카드에서 다른 책을 요청하면 추천 화면이 다른 책을 보여준다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final services = AppServices.local();
+    addTearDown(services.dispose);
+    await tester.runAsync(services.catalog.list);
+    await _walkToRecommendation(tester, services);
+    await tester.pump(const Duration(milliseconds: 400));
+    String shown() => tester
+        .widget<Text>(
+          find
+              .descendant(
+                of: find.byKey(const Key('recommendation_book_card')),
+                matching: find.byType(Text),
+              )
+              .first,
+        )
+        .data!;
+    final first = shown();
+
+    await tester.tap(find.byKey(const Key('recommendation_open_card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_card_another')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
+    expect(shown(), isNot(first));
+  });
+
+  testWidgets('책 카드에서 뒤로 가면 추천받은 책이 그대로 남는다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final services = AppServices.local();
+    addTearDown(services.dispose);
+    await tester.runAsync(services.catalog.list);
+    await _walkToRecommendation(tester, services);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
+    final before = find
+        .descendant(
+          of: find.byKey(const Key('recommendation_book_card')),
+          matching: find.byType(Text),
+        )
+        .first;
+    final first = tester.widget<Text>(before).data;
+
+    await tester.tap(find.byKey(const Key('recommendation_open_card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_card_close')));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Text>(before).data, first);
+  });
+
   testWidgets('공개 도서가 없으면 합성 도서 대신 빈 상태를 안내한다', (tester) async {
     final services = _services(
       json: '{"catalogVersion":"2026.12.05-empty","books":[]}',

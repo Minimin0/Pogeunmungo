@@ -9,6 +9,7 @@ import '../../../shared/messages/messages_ko.dart';
 import '../../../shared/result/domain_failure.dart';
 import '../domain/recommendation_engine.dart';
 import '../data/memory_recommendation_history.dart';
+import 'another_book_request.dart';
 
 class RecommendationPage extends StatefulWidget {
   const RecommendationPage({
@@ -20,6 +21,7 @@ class RecommendationPage extends StatefulWidget {
     required this.onReturnToShop,
     this.history,
     this.onOpenBookCard,
+    this.anotherBook,
     super.key,
   });
 
@@ -33,6 +35,9 @@ class RecommendationPage extends StatefulWidget {
 
   /// 추천한 책의 책 카드(D01)를 연다. 없으면 버튼을 보이지 않는다.
   final ValueChanged<BookCardArgs>? onOpenBookCard;
+
+  /// 책 카드에서 다른 책을 요청받는 신호. 오면 ["다른 책 보기"]와 같게 동작한다.
+  final AnotherBookRequest? anotherBook;
 
   @override
   State<RecommendationPage> createState() => _RecommendationPageState();
@@ -50,12 +55,23 @@ class _RecommendationPageState extends State<RecommendationPage> {
   @override
   void initState() {
     super.initState();
+    widget.anotherBook?.addListener(_another);
     _select();
+  }
+
+  @override
+  void dispose() {
+    widget.anotherBook?.removeListener(_another);
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(RecommendationPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.anotherBook != widget.anotherBook) {
+      oldWidget.anotherBook?.removeListener(_another);
+      widget.anotherBook?.addListener(_another);
+    }
     if (oldWidget.catalogVersion != widget.catalogVersion ||
         oldWidget.books != widget.books ||
         oldWidget.theme != widget.theme ||

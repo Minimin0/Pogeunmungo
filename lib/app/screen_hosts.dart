@@ -7,6 +7,7 @@ import '../features/bookshelf/presentation/bookshelf_view_model.dart';
 import '../features/catalog/presentation/book_search_screen.dart';
 import '../features/reading_desk/presentation/reading_desk_screen.dart';
 import '../features/catalog/presentation/catalog_view_model.dart';
+import '../features/recommendation/presentation/another_book_request.dart';
 import 'app_services.dart';
 import 'route_args.dart';
 import 'routes.dart';
@@ -102,17 +103,24 @@ Widget readingDeskPage(AppServices services, BookCardArgs args) =>
 void _findAnotherBook(BuildContext context) {
   final navigator = Navigator.of(context);
   var found = false;
+  AnotherBookRequest? recommendation;
   navigator.popUntil((route) {
     final name = route.settings.name;
     // 추천에서 열었다면 추천 화면으로 돌아가 다른 책을 받는다.
-    if (name == AppRoutes.recommendation ||
-        name == AppRoutes.bookSearch ||
-        name == AppRoutes.emotionShelf) {
+    if (name == AppRoutes.recommendation) {
+      found = true;
+      if (route.settings.arguments case final AnotherBookRequest request) {
+        recommendation = request;
+      }
+      return true;
+    }
+    if (name == AppRoutes.bookSearch || name == AppRoutes.emotionShelf) {
       found = true;
       return true;
     }
     return route.isFirst;
   });
+  recommendation?.request();
   if (!found) navigator.pushNamed(AppRoutes.bookSearch);
 }
 

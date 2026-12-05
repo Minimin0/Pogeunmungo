@@ -7,6 +7,7 @@ import '../features/audio/domain/audio_controller.dart';
 import '../features/librarian/presentation/librarian_page.dart';
 import '../features/catalog/domain/catalog_repository.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
+import '../features/recommendation/presentation/another_book_request.dart';
 import '../features/recommendation/presentation/recommendation_catalog_gate.dart';
 import '../features/recommendation/presentation/recommendation_page.dart';
 import '../features/rest/domain/rest_timer.dart';
@@ -147,10 +148,14 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   ) {
     if (_openingRecommendation) return;
     _openingRecommendation = true;
+    final anotherBook = AnotherBookRequest();
     Navigator.of(from)
         .push(
           MaterialPageRoute<void>(
-            settings: const RouteSettings(name: AppRoutes.recommendation),
+            settings: RouteSettings(
+              name: AppRoutes.recommendation,
+              arguments: anotherBook,
+            ),
             builder: (routeContext) => RecommendationCatalogGate(
               catalog: widget.catalog,
               onReturnToShop: _returnToShop,
@@ -162,6 +167,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
                 onRest: _openRest,
                 onReturnToShop: _returnToShop,
                 history: widget.history,
+                anotherBook: anotherBook,
                 onOpenBookCard: (args) =>
                     Navigator.of(routeContext)
                         .pushNamed(AppRoutes.bookCard, arguments: args),
@@ -169,7 +175,10 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
             ),
           ),
         )
-        .whenComplete(() => _openingRecommendation = false);
+        .whenComplete(() {
+          _openingRecommendation = false;
+          anotherBook.dispose();
+        });
   }
 
   void _openRest() {
