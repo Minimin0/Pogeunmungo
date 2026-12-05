@@ -79,7 +79,7 @@ erDiagram
 - 위 계약 표의 컬럼·제약을 그대로 구현했다. `id`는 서버가 만들고 클라이언트는 `(user_id, book_id, catalog_version, request_id)`만 INSERT할 수 있다.
 - INSERT 트리거 `private.validate_recommendation_offer`: 도서가 reviewed·active·미철회이고 `catalog_version`이 일치해야 하며(아니면 23514, 도서 행 `FOR SHARE` 잠금), 응답이 비어 있어야 하고, `recommended_at`은 서버 시각으로 정한다.
 - UPDATE는 컬럼 GRANT로 `response`만 허용하고, 트리거 `private.guard_recommendation_response`가 null→`accepted|declined` 단회 전이와 다른 컬럼 불변을 강제한다.
-- 같은 `request_id`로 다시 저장하면 `(user_id, request_id)` UNIQUE가 23505로 막는다. 클라이언트는 중복을 무시(upsert ignoreDuplicates)로 처리하면 멱등이다.
+- 같은 `request_id`로 다시 저장하면 `(user_id, request_id)` UNIQUE가 23505로 막는다. 이 값은 **사용자별**로만 유일하다(다른 사용자는 같은 값을 쓸 수 있음). 클라이언트는 23505를 곧바로 무시하지 않는다: 기존 행을 `(user_id, request_id)`로 읽어 `book_id`·`catalog_version`이 같으면 재시도로 보아 성공 처리하고, 다르면 같은 ID를 다른 데이터로 재사용한 것이므로 충돌 오류로 처리한다(Dart 저장소는 #29 병합 뒤 구현). DB 테스트는 재시도, 다른 책으로 재사용(기존 행 불변), 다른 사용자의 같은 값 허용을 확인한다.
 - RLS: 읽기·쓰기·삭제 모두 본인 + `private.active_session()`. 삭제는 본인 기록 삭제 UX 확정 전이라도 개인정보 삭제 요구를 위해 허용했다. 변경하려면 팀과 합의한다.
 - Domain A `domain_a_product_security_test.sql`의 "추천 이력 테이블 없음" 단언 1줄을 "RLS가 켜진 상태로 존재"로 바꿨다(이 테이블을 추가하면서 의도적으로 바뀜).
 - 검증(Docker `supabase/postgres:17.6.1.003`, GoTrue 스텁): 이력 24/24, 책장 25/25, Domain A 15/15, POC 18/18 통과.

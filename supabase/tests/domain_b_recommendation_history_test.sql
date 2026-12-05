@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'h-a@example.invalid'),
@@ -36,6 +36,14 @@ select lives_ok($$insert into public.recommendation_history (user_id, book_id, c
 select throws_ok($$insert into public.recommendation_history (user_id, book_id, catalog_version, request_id) values
   ('11111111-1111-4111-8111-111111111111', 'b0000000-0000-4000-8000-000000000001', 'v1', 'c0000000-0000-4000-8000-000000000001')$$,
   '23505', null, 'a retried request id does not create a second row');
+select throws_ok($$insert into public.recommendation_history (user_id, book_id, catalog_version, request_id) values
+  ('11111111-1111-4111-8111-111111111111', 'b0000000-0000-4000-8000-000000000005', 'v1', 'c0000000-0000-4000-8000-000000000001')$$,
+  '23505', null, 'reusing a request id for a different book is rejected');
+select is((select book_id::text from public.recommendation_history
+  where request_id = 'c0000000-0000-4000-8000-000000000001'), 'b0000000-0000-4000-8000-000000000001',
+  'the original offer is unchanged by a conflicting reuse');
+select is((select count(*)::int from public.recommendation_history
+  where request_id = 'c0000000-0000-4000-8000-000000000001'), 1, 'a retry leaves exactly one row');
 select throws_ok($$insert into public.recommendation_history (user_id, book_id, catalog_version, request_id) values
   ('11111111-1111-4111-8111-111111111111', 'b0000000-0000-4000-8000-000000000002', 'v1', 'c0000000-0000-4000-8000-000000000002')$$,
   '23514', null, 'draft book rejected');
@@ -100,6 +108,13 @@ insert into public.recommendation_history (user_id, book_id, catalog_version, re
   ('22222222-2222-4222-8222-222222222222', 'b0000000-0000-4000-8000-000000000005', 'v1', 'c0000000-0000-4000-8000-00000000000b');
 select throws_ok($$delete from public.books where id = 'b0000000-0000-4000-8000-000000000005'$$,
   '23503', null, 'offered book cannot be hard deleted');
+
+-- The same request id is only unique per user, so another user may reuse the value.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222222222","session_id":"bbbbbbbb-0000-4000-8000-000000000002"}';
+select lives_ok($$insert into public.recommendation_history (user_id, book_id, catalog_version, request_id) values
+  ('22222222-2222-4222-8222-222222222222', 'b0000000-0000-4000-8000-000000000001', 'v1', 'c0000000-0000-4000-8000-000000000001')$$,
+  'request id uniqueness is scoped to the user');
 
 select * from finish();
 rollback;
