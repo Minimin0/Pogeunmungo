@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../app/theme.dart';
+import '../../../shared/audio/sfx_id.dart';
+import '../../../shared/audio/sfx_scope.dart';
 import '../domain/depth.dart';
 import '../domain/world_point.dart';
 import '../domain/world_viewport.dart';
+import '../domain/space_layout.dart';
 import '../domain/space_movement.dart';
 import 'character_sprites.dart';
 import 'space_view_model.dart';
@@ -37,8 +40,11 @@ class SpaceSceneImage {
 }
 
 /// 원근 배율 범위. 최종 값은 디자인 확인 후 정하는 **임시 값**이다.
-const _depthScaleAtBack = 0.85;
-const _depthScaleAtFront = 1.15;
+const _depthScaleAtBack = 0.8;
+const _depthScaleAtFront = 1.25;
+
+/// 발걸음 소리 간격(초). 걷기 프레임 한 걸음에 맞춘 **임시 값**이다.
+const _stepSeconds = 0.4;
 
 /// 캐릭터 그림의 너비를 충돌 지름의 몇 배로 그릴지. 충돌 크기는 그대로 두고
 /// 배경 비율에 맞게 그림만 키운다(프레임 비율 2:3). 최종 값은 디자인 확인 후
@@ -64,8 +70,13 @@ class SpaceView extends StatefulWidget {
     this.characterSprites,
     this.obstacleAssets = const {},
     this.sceneImages = const [],
+    this.cameraZoom = 1.0,
     super.key,
-  });
+  }) : assert(cameraZoom > 0);
+
+  /// 카메라 확대 배율. 1이면 월드 전체를 한 화면에 맞추고, 1보다 크면 캐릭터를
+  /// 따라가며 월드를 확대해 보여 준다.
+  final double cameraZoom;
 
   /// 배경·캐릭터 아트. null이면 플레이스홀더.
   final SpaceArt? art;
@@ -94,13 +105,16 @@ class _SpaceViewState extends State<SpaceView>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final Ticker _ticker;
   bool? _tickerEnabled;
+  int _lastStep = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _ticker = createTicker((elapsed) => widget.viewModel.tick(elapsed))
-      ..start();
+    _ticker = createTicker((elapsed) {
+      widget.viewModel.tick(elapsed);
+      _footstep();
+    })..start();
   }
 
   @override
@@ -132,6 +146,20 @@ class _SpaceViewState extends State<SpaceView>
     super.dispose();
   }
 
+  /// 걷는 동안 [_stepSeconds]마다 발걸음 소리를 요청한다. 서면 처음부터 다시 센다.
+  void _footstep() {
+    final vm = widget.viewModel;
+    if (!vm.isMoving) {
+      _lastStep = 0;
+      return;
+    }
+    final step = (vm.walkSeconds / _stepSeconds).floor();
+    if (step > _lastStep) {
+      SfxScope.of(context).play(SfxId.footstep);
+    }
+    _lastStep = step;
+  }
+
   void _onTap(Offset local, WorldViewport viewport) {
     final world = viewport.screenToWorld(ScreenPoint(local.dx, local.dy));
     if (!viewport.containsWorld(world)) return; // letterbox 여백
@@ -151,51 +179,60 @@ class _SpaceViewState extends State<SpaceView>
             size.height <= 0) {
           return const SizedBox.shrink();
         }
-        final viewport = WorldViewport(
-          worldSize: layout.worldSize,
-          viewportSize: size,
-        );
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (details) => _onTap(details.localPosition, viewport),
-                child: const ColoredBox(color: AppColors.deepWood),
-              ),
-            ),
-            Positioned.fromRect(
-              rect: viewport.worldRectOnScreen,
-              child: IgnorePointer(
-                child: widget.backgroundAsset == null
-                    ? _floor()
-                    : Image.asset(widget.backgroundAsset!, fit: BoxFit.cover),
-              ),
-            ),
-            for (final image in widget.sceneImages)
-              _sceneImage(image, viewport),
-            for (final zone in layout.zones)
-              _zoneRing(
-                zone.interactionId,
-                zone.center,
-                zone.interactionRadius,
-                viewport,
-              ),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ListenableBuilder(
-                  listenable: vm,
-                  builder: (context, _) => Stack(
-                    key: const Key('space_entities'),
-                    children: _entities(viewport),
-                  ),
-                ),
-              ),
-            ),
-            _overlay(),
-          ],
+        return ListenableBuilder(
+          listenable: vm,
+          builder: (context, _) => _scene(vm, layout, size),
         );
       },
+    );
+  }
+
+  Widget _scene(SpaceViewModel vm, SpaceLayout layout, Size size) {
+    final viewport = widget.cameraZoom == 1
+        ? WorldViewport(worldSize: layout.worldSize, viewportSize: size)
+        : WorldViewport.following(
+            worldSize: layout.worldSize,
+            viewportSize: size,
+            focus: vm.position,
+            zoom: widget.cameraZoom,
+          );
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (details) => _onTap(details.localPosition, viewport),
+              child: const ColoredBox(color: AppColors.deepWood),
+            ),
+          ),
+          Positioned.fromRect(
+            rect: viewport.worldRectOnScreen,
+            child: IgnorePointer(
+              child: widget.backgroundAsset == null
+                  ? _floor()
+                  : Image.asset(widget.backgroundAsset!, fit: BoxFit.cover),
+            ),
+          ),
+          for (final image in widget.sceneImages) _sceneImage(image, viewport),
+          for (final zone in layout.zones)
+            _zoneRing(
+              zone.interactionId,
+              zone.center,
+              zone.interactionRadius,
+              viewport,
+            ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Stack(
+                key: const Key('space_entities'),
+                children: _entities(viewport),
+              ),
+            ),
+          ),
+          _overlay(),
+        ],
+      ),
     );
   }
 

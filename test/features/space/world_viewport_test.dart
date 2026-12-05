@@ -6,6 +6,7 @@ import 'package:pogeunmungo/features/space/domain/world_point.dart';
 import 'package:pogeunmungo/features/space/domain/world_viewport.dart';
 
 void main() {
+  followCameraTests();
   group('WorldPoint and ScreenPoint', () {
     test('are value objects', () {
       expect(const WorldPoint(1, 2), const WorldPoint(1, 2));
@@ -206,6 +207,83 @@ void main() {
           reason: 'viewport $size',
         );
       }
+    });
+  });
+}
+
+void followCameraTests() {
+  group('following camera', () {
+    const world = Size(400, 600);
+    const view = Size(400, 800);
+
+    test('zoom 1 matches the letterbox viewport', () {
+      final base = WorldViewport(worldSize: world, viewportSize: view);
+      final follow = WorldViewport.following(
+        worldSize: world,
+        viewportSize: view,
+        focus: const WorldPoint(200, 300),
+        zoom: 1,
+      );
+      expect(follow.scale, base.scale);
+      expect(follow.offset, base.offset);
+    });
+
+    test('focus lands on the anchor when not clamped', () {
+      final v = WorldViewport.following(
+        worldSize: world,
+        viewportSize: view,
+        focus: const WorldPoint(200, 300),
+        zoom: 2,
+        anchor: const Offset(0.5, 0.6),
+      );
+      final p = v.worldToScreen(const WorldPoint(200, 300));
+      expect(p.dx, closeTo(200, 0.001));
+      expect(p.dy, closeTo(480, 0.001));
+    });
+
+    test('camera never shows outside the world', () {
+      final v = WorldViewport.following(
+        worldSize: world,
+        viewportSize: view,
+        focus: const WorldPoint(0, 0),
+        zoom: 2,
+      );
+      final r = v.worldRectOnScreen;
+      expect(r.left, lessThanOrEqualTo(0));
+      expect(r.top, lessThanOrEqualTo(0));
+      expect(r.right, greaterThanOrEqualTo(view.width));
+      final far = WorldViewport.following(
+        worldSize: world,
+        viewportSize: view,
+        focus: const WorldPoint(400, 600),
+        zoom: 2,
+      );
+      expect(far.worldRectOnScreen.right, greaterThanOrEqualTo(view.width));
+    });
+
+    test('screen and world conversions stay inverse under zoom', () {
+      final v = WorldViewport.following(
+        worldSize: world,
+        viewportSize: view,
+        focus: const WorldPoint(120, 200),
+        zoom: 1.7,
+      );
+      const point = WorldPoint(150, 250);
+      final back = v.screenToWorld(v.worldToScreen(point));
+      expect(back.x, closeTo(point.x, 1e-9));
+      expect(back.y, closeTo(point.y, 1e-9));
+    });
+
+    test('invalid zoom is rejected', () {
+      expect(
+        () => WorldViewport.following(
+          worldSize: world,
+          viewportSize: view,
+          focus: const WorldPoint(0, 0),
+          zoom: 0,
+        ),
+        throwsArgumentError,
+      );
     });
   });
 }

@@ -33,6 +33,10 @@ const _counter = 'assets/guest_journey/counter_labeled.png';
 const _mongle = 'assets/guest_journey/mongle_idle.png';
 const _rest = 'assets/guest_journey/rest_room.png';
 
+/// 서점 공간 카메라 확대 배율. 캐릭터를 따라가며 월드를 이만큼 확대해 보여 준다.
+/// 시뮬레이터에서 보고 정한 **임시 값**이다.
+const _cameraZoom = 1.5;
+
 class GuestJourneyPage extends StatefulWidget {
   const GuestJourneyPage({
     required this.catalog,
@@ -383,6 +387,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
     body: _inside
         ? SpaceView(
             viewModel: _space,
+            cameraZoom: _cameraZoom,
             menuItems: const [
               SpaceMenuItem(
                 interactionId: 'librarianCounter',

@@ -28,6 +28,44 @@ class WorldViewport {
     return WorldViewport._(worldSize, viewportSize, scale, offset);
   }
 
+  /// 캐릭터를 따라가는 카메라. 기본 맞춤 배율에 [zoom]을 곱하고, [focus]가
+  /// 화면의 [anchor] 비율 위치(0~1)에 오도록 옮긴다. 월드 밖이 보이지 않게
+  /// 옮김을 자르며, 확대한 월드가 화면보다 작은 축은 가운데에 둔다.
+  /// [zoom]이 1이면 letterbox 기본 변환과 같다.
+  factory WorldViewport.following({
+    required Size worldSize,
+    required Size viewportSize,
+    required WorldPoint focus,
+    required double zoom,
+    Offset anchor = const Offset(0.5, 0.6),
+  }) {
+    _checkSize(worldSize, 'worldSize');
+    _checkSize(viewportSize, 'viewportSize');
+    if (!zoom.isFinite || zoom <= 0) {
+      throw ArgumentError.value(zoom, 'zoom', '유한한 양수여야 합니다');
+    }
+    if (!focus.isFinite) {
+      throw ArgumentError.value(focus, 'focus', '유한한 값이어야 합니다');
+    }
+    final scale =
+        math.min(
+          viewportSize.width / worldSize.width,
+          viewportSize.height / worldSize.height,
+        ) *
+        zoom;
+    double axis(double world, double view, double focus, double anchor) {
+      final scaled = world * scale;
+      if (scaled <= view) return (view - scaled) / 2;
+      return (view * anchor - focus * scale).clamp(view - scaled, 0.0);
+    }
+
+    final offset = Offset(
+      axis(worldSize.width, viewportSize.width, focus.x, anchor.dx),
+      axis(worldSize.height, viewportSize.height, focus.y, anchor.dy),
+    );
+    return WorldViewport._(worldSize, viewportSize, scale, offset);
+  }
+
   const WorldViewport._(
     this.worldSize,
     this.viewportSize,
