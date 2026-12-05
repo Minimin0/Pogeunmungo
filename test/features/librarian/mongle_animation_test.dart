@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pogeunmungo/features/librarian/domain/dialogue_machine.dart';
 import 'package:pogeunmungo/features/librarian/presentation/mongle_animation.dart';
 import 'package:pogeunmungo/app/guest_journey_page.dart';
+import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
 import 'package:pogeunmungo/features/space/presentation/space_view.dart';
 
 const fallback =
@@ -12,7 +13,10 @@ void main() {
   testWidgets('shop idle frame advances and pauses under Reduce Motion', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: GuestJourneyPage()));
+    final catalog = LocalCatalogRepository(
+      loader: () async => '{"catalogVersion":"test-empty","books":[]}',
+    );
+    await tester.pumpWidget(MaterialApp(home: GuestJourneyPage(catalog: catalog)));
     await tester.tap(find.text('서점에 들어가기'));
     await tester.pump(const Duration(milliseconds: 400));
     String frame() => tester
@@ -26,10 +30,10 @@ void main() {
     await tester.pumpWidget(const SizedBox());
 
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: MediaQuery(
-          data: MediaQueryData(disableAnimations: true),
-          child: GuestJourneyPage(),
+          data: const MediaQueryData(disableAnimations: true),
+          child: GuestJourneyPage(catalog: catalog),
         ),
       ),
     );

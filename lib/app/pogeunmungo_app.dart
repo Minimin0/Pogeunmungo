@@ -55,6 +55,7 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
       title: '포근문고',
       theme: AppTheme.light,
       home: GuestJourneyPage(
+        catalog: _services.catalog,
         audio: _services.audio,
         history: _services.history,
         privateData: _services.privateData,

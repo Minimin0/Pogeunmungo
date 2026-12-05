@@ -10,7 +10,6 @@ import '../features/audio/data/audio_sfx_player.dart';
 import '../features/audio/domain/audio_controller.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/librarian/data/memory_conversation_records.dart';
-import '../features/recommendation/data/debug_catalog.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
 import '../features/bookshelf/data/memory_bookshelf_repository.dart';
 import '../features/bookshelf/domain/bookshelf_repository.dart';
@@ -29,7 +28,6 @@ class AppServices {
     required this.shelf,
     this.auth,
     this.privateData,
-    CatalogRepository? historyCatalog,
   }) {
     audio = AudioController({
       for (final channel in AudioChannel.values)
@@ -39,17 +37,14 @@ class AppServices {
             : const SilentAudioPort(),
     });
     sfx = AudioSfxPlayer(audio);
-    history = MemoryRecommendationHistory(
-      catalog: historyCatalog ?? catalog,
-      auth: auth,
-    );
+    history = MemoryRecommendationHistory(catalog: catalog, auth: auth);
     conversations = MemoryConversationRecords(auth: auth);
   }
 
-  /// 번들된 초안 카탈로그와 세션 메모리 책장(게스트)으로 구성한다.
+  /// 번들 카탈로그와 세션 메모리 책장으로 구성한다.
   ///
-  /// 초안 도서는 검수 전이라 추천·탐색 목록에 나오지 않는다. 서버(Supabase)와
-  /// 연동한 로그인 책장은 제품 DB 계약이 승인된 뒤 별도 구현으로 바꾼다.
+  /// 추천·검색·책 카드·책장·추천 이력은 동일한 카탈로그를 사용한다.
+  /// 서버 책장은 실제 Auth/RLS 검증 뒤 별도 구현으로 연결한다.
   factory AppServices.local({
     AuthRepository? auth,
     SupabaseClient? localClient,
@@ -63,7 +58,6 @@ class AppServices {
       privateData: auth != null && localClient != null
           ? SupabasePrivateDataRepository(localClient, auth)
           : null,
-      historyCatalog: debugHistoryCatalog(),
       shelf: MemoryBookshelfRepository(
         catalog: catalog,
         userChanges:
@@ -74,7 +68,7 @@ class AppServices {
     );
   }
 
-  static const catalogAsset = 'assets/data/books.draft.json';
+  static const catalogAsset = 'assets/data/books.reviewed.json';
 
   final CatalogRepository catalog;
   final BookshelfRepository shelf;

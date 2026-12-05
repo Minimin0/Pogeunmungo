@@ -57,3 +57,27 @@ erDiagram
 ## 합의된 작업 순서 (A10 조건부)
 
 공통 모델·오류·인증 계약 및 보안 선행 의존성 → books/버전 검증 → bookshelf_items/RLS → 추천 이력 및 대화 기록 → 통합 보안 검증. DB PR은 한 담당자씩 작성하고 상대 리뷰한다. 실제 스키마와 모든 보안 정책의 구현 및 검증은 별도 승인/게이트 대상이다.
+
+## Domain B 제품 스키마 구현 (books·bookshelf_items)
+
+마이그레이션 `supabase/migrations/20261205090000_domain_b_books_bookshelf.sql`, 테스트 `supabase/tests/domain_b_books_bookshelf_test.sql`. 위 표의 권장안을 따랐고, 세부 정책은 아래와 같이 **구현 제안**이다(팀 승인 대기).
+
+- `books.id`는 앱 JSON의 UUID와 같다. 쓰기는 어떤 API 역할에도 부여하지 않는다(검수 파이프라인의 관리자 경로만). `review_status`는 `draft|reviewed|rejected`, `reading_burden`은 `light|medium|heavy`.
+- **비활성(`is_active=false`)**: 새로 추천·저장하지 않지만, 이미 책장에 둔 사용자는 계속 본다.
+- **권리·안전 철회(`withdrawn_at`+`withdrawn_reason in rights|safety`)**: 모든 사용자에게 숨긴다(책장 보유자 포함). 책장 행은 남고 앱은 "책 정보를 찾을 수 없어요"로 표시해 빼기만 허용한다. 물리 삭제는 `bookshelf_items`의 `ON DELETE RESTRICT`가 막는다.
+- **공개 범위**: `anon`·`authenticated`는 `reviewed`+활성+미철회만 읽는다. `draft`·`rejected`는 누구에게도 보이지 않는다.
+- **`bookshelf_items`**: 본인 SELECT/INSERT/DELETE만(UPDATE 없음). INSERT는 컬럼 GRANT `(user_id, book_id, catalog_version)`로 제한하고 `saved_at`은 서버 시각으로 덮어쓴다. BEFORE INSERT 트리거가 도서 행을 `FOR SHARE`로 잠근 채 검수·활성·미철회와 `catalog_version` 일치를 검사한다(직접 Data API 우회 차단).
+- 모든 개인 정책에 `private.active_session()`을 적용해 로그아웃된 JWT의 읽기·쓰기를 거부한다.
+- `recommendation_history`는 이 마이그레이션에 넣지 않았다. 같은 검증 트리거 패턴을 재사용해 Domain A가 추가한다.
+- 앱 번들 15권은 2026-12-05에 `reviewed`로 바뀌었다. 서버 `books` 시드는 최민의 교차 검토 승인 뒤에 적용한다(적용 전 DB에는 도서 행이 없다).
+
+**검증(2026-12-05)**: Supabase CLI가 없어 `supabase/postgres:17.6.1.003` 컨테이너에 모든 마이그레이션을 순서대로 적용하고 pgTAP을 실행했다. Domain A 15/15, Domain B 25/25 통과. 이 컨테이너에는 GoTrue가 없어 `auth.sessions`·`auth.jwt()`·`auth.uid()`를 최소 스텁으로 만들었다. 따라서 **NOT RUN**: 실제 Supabase 스택(`supabase test db`, lint, advisors), 실제 Auth 세션을 쓴 Data API 보안 테스트, 동시 저장·철회 경합.
+
+## books 시드 (Domain B, 2026-12-05)
+
+- 파일: `supabase/seeds/books_reviewed.sql`. `tool/generate_books_seed.py`가 `assets/data/books.reviewed.json`의 reviewed 도서로 생성한다. JSON을 고치면 다시 생성한다(`test/data/books_seed_test.dart`가 어긋남을 잡는다).
+- 마이그레이션이 아니라 의도적으로 적용하는 데이터 적재 스크립트이다. `supabase/seed.sql`에 넣지 않은 이유는 pgTAP 테스트가 공개 도서 수를 고정 가정하기 때문이다.
+- 다시 실행해도 안전하다(upsert). 기존 행은 내용 열만 갱신하고 `review_status`·`is_active`·`withdrawn_at`/`withdrawn_reason`은 바꾸지 않아, 일반 비활성화·검수 상태 변경·철회가 시드로 되살아나지 않는다. Docker Postgres에서 비활성(`is_active=false`)·`draft` 강등·철회 상태로 바꾼 뒤 시드를 다시 적용해 세 상태가 유지되고 변조한 제목만 복원됨을 확인했다.
+- 도서 ID·ISBN·`catalog_version`은 번들 JSON과 같다. 파일명은 `books.reviewed.json`, 버전은 승인일 기준 v1(`2026.12.05-v1`)로 통일했다(승인일이 바뀌면 JSON·Flutter·시드·테스트를 함께 갱신, UUID 유지).
+- 검증(Docker `supabase/postgres:17.6.1.003`, GoTrue 스텁): 마이그레이션 3개 → 시드 2회 적용 후 15권, 게스트(anon)가 15권 조회, 로그인 사용자가 시드 도서를 책장에 보관, 미등록 ID·오래된 버전은 23514로 거절, 철회 후 재시드해도 철회 유지.
+- NOT RUN: 실제 `supabase test db`/lint/advisors, 실제 Auth API 세션 테스트, 운영 프로젝트 적용.
