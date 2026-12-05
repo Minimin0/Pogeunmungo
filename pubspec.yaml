@@ -26,6 +26,7 @@ flutter:
     - assets/images/books/
     - assets/images/space/backgrounds/
     - assets/images/space/reading/
+    - assets/images/space/shop/
     - assets/images/characters/animation/frames/mongle/expression_neutral/
     - assets/images/characters/animation/frames/mongle/expression_sad/
     - assets/images/characters/animation/frames/visitor/idle_up/

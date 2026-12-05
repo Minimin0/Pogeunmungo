@@ -17,6 +17,12 @@ class AppAssets {
   static const visitorIdleUp =
       'assets/images/characters/animation/frames/visitor/idle_up/00.png';
 
+  /// 서점 카운터 위 소품(B01). 위치는 디자인 `LAYER_LAYOUT_V2.json`의 B01 레이어를 따른다.
+  static const shopLamp = 'assets/images/space/shop/banker_lamp.png';
+  static const shopBell = 'assets/images/space/shop/bell.png';
+  static const shopPlant = 'assets/images/space/shop/plant_small.png';
+  static const shopBookStack = 'assets/images/space/shop/book_stack_2.png';
+
   /// 열람 책상(D05)의 펼친 책 장식. 책 내용을 담지 않은 독립 에셋이다.
   static const readingOpenBook = 'assets/images/space/reading/open_book.png';
 
@@ -52,6 +58,10 @@ class AppAssets {
     readingOpenBook,
     shopBackground,
     visitorIdleUp,
+    shopLamp,
+    shopBell,
+    shopPlant,
+    shopBookStack,
     mongleNeutral,
     mongleSad,
     ...substituteCovers,

@@ -57,6 +57,7 @@ class SpaceView extends StatefulWidget {
     this.characterAsset,
     this.obstacleAssets = const {},
     this.sceneImages = const [],
+    this.propImages = const [],
     super.key,
   });
 
@@ -74,6 +75,9 @@ class SpaceView extends StatefulWidget {
   final String? characterAsset;
   final Map<int, String> obstacleAssets;
   final List<SpaceSceneImage> sceneImages;
+
+  /// 가구 위에 놓이는 소품. 가구·캐릭터보다 위에 그리고 입력을 받지 않는다.
+  final List<SpaceSceneImage> propImages;
 
   @override
   State<SpaceView> createState() => _SpaceViewState();
@@ -181,6 +185,12 @@ class _SpaceViewState extends State<SpaceView>
                 ),
               ),
             ),
+            for (var i = 0; i < widget.propImages.length; i++)
+              _sceneImage(
+                widget.propImages[i],
+                viewport,
+                key: Key('space_prop_$i'),
+              ),
             _overlay(),
           ],
         );
@@ -199,11 +209,16 @@ class _SpaceViewState extends State<SpaceView>
     );
   }
 
-  Widget _sceneImage(SpaceSceneImage image, WorldViewport viewport) {
+  Widget _sceneImage(
+    SpaceSceneImage image,
+    WorldViewport viewport, {
+    Key? key,
+  }) {
     final topLeft = viewport.worldToScreen(
       WorldPoint(image.worldRect.left, image.worldRect.top),
     );
     return Positioned(
+      key: key,
       left: topLeft.dx,
       top: topLeft.dy,
       width: viewport.worldToScreenLength(image.worldRect.width),

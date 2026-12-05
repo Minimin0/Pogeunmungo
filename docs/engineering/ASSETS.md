@@ -1,6 +1,6 @@
 # 에셋 관리 계약
 
-실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 현재 등록된 이미지는 아래 "팀 통합 에셋" 표의 10개이고, 도서 JSON은 `assets/data/books.draft.json`(미등록, 초안)이다.
+실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 현재 등록된 이미지는 아래 "팀 통합 에셋" 표의 14개이고, 도서 JSON은 `assets/data/books.draft.json`(미등록, 초안)이다.
 
 | 위치 | 용도 |
 |---|---|
@@ -32,6 +32,7 @@
 | 앱 경로 | 용도 | 출처 상태 |
 | --- | --- | --- |
 | `assets/images/space/backgrounds/reading_corner.png` | 책 카드·열람 책상 화면 배경(D01~D05, D09) | DESIGN_APPROVED |
+| `assets/images/space/shop/banker_lamp.png`, `bell.png`, `plant_small.png`, `book_stack_2.png` | 서점 메인(B01) 카운터 위 소품. `SpaceView.propImages`로 `LAYER_LAYOUT_V2.json`의 B01 좌표에 배치. SHA-256은 `RUNTIME_ASSET_MAP.csv`와 일치 확인 | DESIGN_APPROVED |
 | `assets/images/space/reading/open_book.png` | 열람 책상(D05) 펼친 책 장식(내용 없음). SHA-256 `56c30e36…74da7` | DESIGN_APPROVED |
 | `assets/images/space/backgrounds/shop_empty.png` | 서점 메인(B01) 배경, `SpaceView.art`로 선택 사용. SHA-256 `35f65854…ff89` | DESIGN_APPROVED |
 | `assets/images/characters/animation/frames/visitor/idle_up/00.png` | 내 캐릭터 대기 자세(방향 프레임 없음, 모든 방향에 사용). SHA-256 `2fe1fed8…57f6b0` | MOTION_CANDIDATE |

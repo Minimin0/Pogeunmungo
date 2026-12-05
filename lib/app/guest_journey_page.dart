@@ -17,6 +17,7 @@ import '../features/space/presentation/entrance_screen.dart';
 import '../features/space/presentation/entrance_view_model.dart';
 import '../features/space/presentation/space_view.dart';
 import '../features/space/presentation/space_view_model.dart';
+import '../shared/assets/app_assets.dart';
 import '../shared/catalog/taxonomy.dart';
 import '../shared/space/interaction_id.dart';
 import 'routes.dart';
@@ -231,6 +232,24 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
             backgroundAsset: _shop,
             characterAsset: _visitor,
             obstacleAssets: const {0: _counter},
+            propImages: const [
+              SpaceSceneImage(
+                asset: AppAssets.shopLamp,
+                worldRect: Rect.fromLTWH(87.76, 319, 40.47, 45),
+              ),
+              SpaceSceneImage(
+                asset: AppAssets.shopBell,
+                worldRect: Rect.fromLTWH(136.89, 351, 16.22, 14),
+              ),
+              SpaceSceneImage(
+                asset: AppAssets.shopPlant,
+                worldRect: Rect.fromLTWH(253.25, 328, 29.49, 37),
+              ),
+              SpaceSceneImage(
+                asset: AppAssets.shopBookStack,
+                worldRect: Rect.fromLTWH(280.98, 344, 34.04, 21),
+              ),
+            ],
             sceneImages: const [
               SpaceSceneImage(
                 asset: _mongle,

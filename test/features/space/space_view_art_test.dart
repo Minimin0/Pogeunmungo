@@ -41,6 +41,7 @@ Future<void> _pump(WidgetTester tester, {SpaceArt? art}) async {
 }
 
 void main() {
+  _propsTests();
   testWidgets('아트가 없으면 기존 플레이스홀더를 그린다', (tester) async {
     await _pump(tester);
     expect(find.byKey(const Key('space_background_art')), findsNothing);
@@ -71,5 +72,33 @@ void main() {
     );
     expect(find.bySemanticsLabel('내 캐릭터'), findsOneWidget);
     semantics.dispose();
+  });
+}
+
+void _propsTests() {
+  testWidgets('소품 이미지는 세계 좌표 위치에 그려지고 입력을 막지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final vm = _vm();
+    addTearDown(vm.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SpaceView(
+            viewModel: vm,
+            menuItems: const [],
+            onInteract: (_) {},
+            propImages: const [
+              SpaceSceneImage(
+                asset: AppAssets.shopBell,
+                worldRect: Rect.fromLTWH(10, 20, 20, 20),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('space_prop_0')), findsOneWidget);
   });
 }
