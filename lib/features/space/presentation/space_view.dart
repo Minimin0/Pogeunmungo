@@ -103,6 +103,8 @@ class SpaceView extends StatefulWidget {
 
 class _SpaceViewState extends State<SpaceView>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  bool _menuOpen = false;
+
   late final Ticker _ticker;
   bool? _tickerEnabled;
   int _lastStep = 0;
@@ -433,22 +435,35 @@ class _SpaceViewState extends State<SpaceView>
                     listenable: widget.viewModel,
                     builder: (context, _) => _interactButton(),
                   ),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: AppSpacing.small,
-                    runSpacing: AppSpacing.small,
-                    children: [
-                      for (final item in widget.menuItems)
-                        FilledButton.tonal(
-                          key: Key('space_menu_${item.interactionId}'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
+                  if (_menuOpen)
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: AppSpacing.small,
+                      runSpacing: AppSpacing.small,
+                      children: [
+                        for (final item in widget.menuItems)
+                          FilledButton.tonal(
+                            key: Key('space_menu_${item.interactionId}'),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            onPressed: () {
+                              setState(() => _menuOpen = false);
+                              widget.onInteract(item.interactionId);
+                            },
+                            child: Text(item.label),
                           ),
-                          onPressed: () =>
-                              widget.onInteract(item.interactionId),
-                          child: Text(item.label),
-                        ),
-                    ],
+                      ],
+                    ),
+                  if (_menuOpen) const SizedBox(height: AppSpacing.small),
+                  FilledButton.tonalIcon(
+                    key: const Key('space_menu_toggle'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: () => setState(() => _menuOpen = !_menuOpen),
+                    icon: Icon(_menuOpen ? Icons.close : Icons.menu),
+                    label: Text(_menuOpen ? '닫기' : '메뉴'),
                   ),
                 ],
               ),

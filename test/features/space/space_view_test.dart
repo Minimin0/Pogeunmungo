@@ -106,6 +106,11 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byKey(_characterKey), findsOneWidget);
         expect(find.byKey(_joystickKey), findsOneWidget);
+        // 메뉴를 펼친 상태가 가장 넓다. 접힌 상태와 펼친 상태 모두 넘치지 않아야 한다.
+        expect(find.byKey(const Key('space_menu_toggle')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('space_menu_toggle')));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
         expect(find.text('사서'), findsOneWidget);
         expect(find.text('책장'), findsOneWidget);
       });
@@ -256,10 +261,42 @@ void main() {
       final taps = <String>[];
       await _pump(tester, _viewModel(), onInteract: taps.add);
 
+      await tester.tap(find.byKey(const Key('space_menu_toggle')));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('space_menu_myBookshelf')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('space_menu_toggle')));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('space_menu_librarianCounter')));
 
       expect(taps, ['myBookshelf', 'librarianCounter']);
+    });
+
+    testWidgets('menu starts collapsed so it does not cover the floor', (
+      tester,
+    ) async {
+      await _pump(tester, _viewModel());
+
+      expect(find.byKey(const Key('space_menu_toggle')), findsOneWidget);
+      expect(find.byKey(const Key('space_menu_myBookshelf')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('space_menu_toggle')));
+      await tester.pump();
+      expect(find.byKey(const Key('space_menu_myBookshelf')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('space_menu_toggle')));
+      await tester.pump();
+      expect(find.byKey(const Key('space_menu_myBookshelf')), findsNothing);
+    });
+
+    testWidgets('choosing a menu item closes the menu', (tester) async {
+      await _pump(tester, _viewModel());
+      await tester.tap(find.byKey(const Key('space_menu_toggle')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('space_menu_myBookshelf')));
+      await tester.pump();
+
+      expect(find.byKey(const Key('space_menu_myBookshelf')), findsNothing);
     });
   });
 
