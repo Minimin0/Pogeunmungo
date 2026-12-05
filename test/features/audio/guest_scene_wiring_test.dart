@@ -49,14 +49,18 @@ void main() {
     await settle();
     expect(music(), track(AudioScene.shop));
 
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('space_menu_librarianCounter')));
     await settle();
     expect(music(), track(AudioScene.librarian));
 
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('대화 닫기'));
     await settle();
     expect(music(), track(AudioScene.shop), reason: '사서에서 돌아오면 서점 음악');
 
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('space_menu_myRoom')));
     await settle();
     expect(find.text('휴식 공간'), findsOneWidget);
@@ -71,6 +75,8 @@ void main() {
     await settle();
     expect(music(), track(AudioScene.shop), reason: '휴식에서 돌아오면 서점 음악');
 
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('space_menu_exit')));
     await settle();
     expect(audio.stateOf(AudioChannel.music).phase, AudioPhase.idle);

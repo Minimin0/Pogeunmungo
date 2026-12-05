@@ -196,6 +196,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(SpaceView), findsOneWidget);
 
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('space_menu_myBookshelf')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
