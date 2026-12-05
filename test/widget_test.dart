@@ -50,7 +50,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('몽글 사서'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('대화 닫기'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));

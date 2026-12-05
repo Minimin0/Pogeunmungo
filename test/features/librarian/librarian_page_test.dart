@@ -11,6 +11,50 @@ void _noRecommendation(String? feeling, String? restGoal) {}
 Future<void> _noSpeech() async {}
 
 void main() {
+  testWidgets(
+    'C01 keeps the approved scene and a scrollable dialogue sheet on a small iPhone',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 667);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: true),
+            child: LibrarianPage(
+              feelingOptions: {
+                'tired_day': '지친 하루 끝에',
+                'anxious_night': '불안한 밤에',
+                'hard_relationships': '관계가 힘들 때',
+                'self_doubt': '나를 미워하게 될 때',
+                'fresh_start': '다시 시작하고 싶을 때',
+              },
+              restGoalOptions: {},
+              onRecommendationRequested: _noRecommendation,
+              playSpeech: _noSpeech,
+              stopSpeech: _noSpeech,
+              librarianAsset: 'assets/images/characters/animation/frames/mongle/expression_neutral/00.png',
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.image(const AssetImage('assets/guest_journey/shop_empty.png')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('대화 닫기'), findsOneWidget);
+      expect(find.byKey(const ValueKey('mongle_idle_0')), findsOneWidget);
+      await tester.tap(find.text('이야기 시작하기'));
+      await tester.pump();
+      await tester.tap(find.text('이야기 나누기'));
+      await tester.pump();
+      await tester.scrollUntilVisible(find.text('다시 시작하고 싶을 때'), 160);
+      expect(find.text('다시 시작하고 싶을 때'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('remote consent revoke hides the save action', (tester) async {
     final changes = StreamController<bool>.broadcast();
     addTearDown(changes.close);
@@ -61,11 +105,15 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: page()));
       await tester.tap(find.text('안전 안내 보기'));
       await tester.pumpAndSettle();
-      final image = tester.widget<Image>(find.byType(Image).first);
+      final image = tester.widget<Image>(
+        find.byKey(const ValueKey('mongle_sad_0')),
+      );
       expect((image.image as AssetImage).assetName, contains('expression_sad'));
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(MaterialApp(home: page()));
-      final idle = tester.widget<Image>(find.byType(Image).first);
+      final idle = tester.widget<Image>(
+        find.byKey(const ValueKey('mongle_idle_0')),
+      );
       expect((idle.image as AssetImage).assetName, contains('idle/00.png'));
     },
   );

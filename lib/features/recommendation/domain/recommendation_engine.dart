@@ -30,19 +30,22 @@ class RecommendationEngine {
     if (books.any((book) => book.catalogVersion != catalogVersion)) {
       return Failure(DomainFailure.of(DomainErrorCode.catalogMismatch));
     }
+    RecommendationSelection? best;
+    var bestMatches = 0;
     for (final book in books) {
       if (!book.isRecommendable || excludedBookIds.contains(book.id)) continue;
-      if (theme != null && book.themes.contains(theme) ||
-          restGoal != null && book.restGoals.contains(restGoal)) {
-        return Success(
-          RecommendationSelection(
-            book,
-            book.reasonFor(theme: theme, restGoal: restGoal),
-          ),
-        );
-      }
+      final matches =
+          (theme != null && book.themes.contains(theme) ? 1 : 0) +
+          (restGoal != null && book.restGoals.contains(restGoal) ? 1 : 0);
+      if (matches <= bestMatches) continue;
+      bestMatches = matches;
+      best = RecommendationSelection(
+        book,
+        book.reasonFor(theme: theme, restGoal: restGoal),
+      );
+      if (matches == 2) break;
     }
-    return const Success(null);
+    return Success(best);
   }
 
   bool isCurrent(RecommendationSelection selection, String catalogVersion) =>
