@@ -19,6 +19,7 @@ class RecommendationPage extends StatefulWidget {
     required this.onRest,
     required this.onReturnToShop,
     this.history,
+    this.onOpenBookCard,
     super.key,
   });
 
@@ -29,6 +30,9 @@ class RecommendationPage extends StatefulWidget {
   final VoidCallback onRest;
   final VoidCallback onReturnToShop;
   final MemoryRecommendationHistory? history;
+
+  /// 추천한 책의 책 카드(D01)를 연다. 없으면 버튼을 보이지 않는다.
+  final ValueChanged<BookCardArgs>? onOpenBookCard;
 
   @override
   State<RecommendationPage> createState() => _RecommendationPageState();
@@ -207,6 +211,12 @@ class _RecommendationPageState extends State<RecommendationPage> {
                   ),
                 ),
               ),
+              if (widget.onOpenBookCard case final open?)
+                FilledButton.tonal(
+                  key: const Key('recommendation_open_card'),
+                  onPressed: () => open(card),
+                  child: const Text('책 카드 열기'),
+                ),
               TextButton(onPressed: _another, child: const Text('다른 책 보기')),
               if (widget.history != null)
                 TextButton(

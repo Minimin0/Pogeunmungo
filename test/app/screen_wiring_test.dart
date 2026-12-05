@@ -45,6 +45,7 @@ Future<NavigatorState> _open(
 }
 
 void main() {
+  _recommendationFlowTests();
   testWidgets('도서 검색 경로는 검색 화면을 열고 책을 누르면 책 카드로 간다', (tester) async {
     await _open(tester, AppRoutes.bookSearch);
     expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
@@ -214,5 +215,41 @@ void main() {
     expect(result!.valueOrNull, isEmpty);
     final version = await tester.runAsync(services.catalog.catalogVersion);
     expect(version!.valueOrNull, isNotEmpty);
+  });
+}
+
+void _recommendationFlowTests() {
+  testWidgets('추천에서 연 책 카드는 추천 이유를 보이고 다른 책은 추천으로 돌아간다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final services = _services();
+    final args = BookCardArgs.forRecommendation(
+      book: (await services.catalog.getById(_first)).valueOrNull!,
+      currentCatalogVersion: (await services.catalog.getById(_first))
+          .valueOrNull!
+          .catalogVersion,
+    ).valueOrNull!;
+    await tester.pumpWidget(PogeunmungoApp(services: services));
+    await tester.tap(find.text('서점에 들어가기'));
+    await tester.pump(const Duration(milliseconds: 400));
+    final navigator = Navigator.of(tester.element(find.byType(SpaceView)));
+    navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: AppRoutes.recommendation),
+        builder: (_) => const Scaffold(body: Text('추천 화면 표식')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    navigator.pushNamed(AppRoutes.bookCard, arguments: args);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('book_card_save')), findsOneWidget);
+    expect(find.byKey(const Key('book_card_reason')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('book_card_another')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('추천 화면 표식'), findsOneWidget);
+    expect(find.byKey(const Key('catalog_search_field')), findsNothing);
   });
 }

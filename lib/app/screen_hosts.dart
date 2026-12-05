@@ -97,14 +97,17 @@ Widget readingDeskPage(AppServices services, BookCardArgs args) =>
       ),
     );
 
-/// D03 → E01. 검색·감정 서가에서 열었다면 그 화면으로 돌아가 화면을 쌓지 않고,
+/// D03 → E01. 추천·검색·감정 서가에서 열었다면 그 화면으로 돌아가 화면을 쌓지 않고,
 /// 그 밖의 곳(책장·직접 열기)에서 열었다면 검색을 연다.
 void _findAnotherBook(BuildContext context) {
   final navigator = Navigator.of(context);
   var found = false;
   navigator.popUntil((route) {
     final name = route.settings.name;
-    if (name == AppRoutes.bookSearch || name == AppRoutes.emotionShelf) {
+    // 추천에서 열었다면 추천 화면으로 돌아가 다른 책을 받는다.
+    if (name == AppRoutes.recommendation ||
+        name == AppRoutes.bookSearch ||
+        name == AppRoutes.emotionShelf) {
       found = true;
       return true;
     }

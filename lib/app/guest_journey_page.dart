@@ -151,6 +151,9 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
               onRest: _openRest,
               onReturnToShop: _returnToShop,
               history: widget.history,
+              onOpenBookCard: (args) =>
+                  Navigator.of(from)
+                      .pushNamed(AppRoutes.bookCard, arguments: args),
             ),
           ),
         )
