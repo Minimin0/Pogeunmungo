@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pogeunmungo/app/guest_journey_page.dart';
+import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
 import 'package:pogeunmungo/shared/audio/sfx_id.dart';
 import 'package:pogeunmungo/shared/audio/sfx_scope.dart';
 
@@ -11,13 +14,17 @@ void main() {
     tester,
   ) async {
     final recorder = RecordingSfxPlayer();
+    final catalog = LocalCatalogRepository(
+      loader: () async => File('test/fixtures/catalog_synthetic.json').readAsStringSync(),
+    );
+    await tester.runAsync(catalog.list);
     await tester.pumpWidget(
       SfxScope(
         player: recorder,
-        child: const MaterialApp(
+        child: MaterialApp(
           home: MediaQuery(
-            data: MediaQueryData(disableAnimations: true),
-            child: GuestJourneyPage(),
+            data: const MediaQueryData(disableAnimations: true),
+            child: GuestJourneyPage(catalog: catalog),
           ),
         ),
       ),

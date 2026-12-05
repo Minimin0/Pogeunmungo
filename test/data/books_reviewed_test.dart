@@ -1,7 +1,6 @@
-// 검수 도서 목록 초안(assets/data/books.draft.json)이 카탈로그 계약을 지키는지
-// 확인한다. 초안은 최민의 교차 검수와 권리 확인 전이라 모두 draft 상태이며
-// pubspec.yaml에도 등록하지 않았다. 검수가 끝나 reviewed로 바꿀 때 이 테스트의
-// '모두 draft' 항목을 의도적으로 갱신한다.
+// 검수 도서 목록 초안(assets/data/books.reviewed.json)이 카탈로그 계약을 지키는지
+// 확인한다. 2026-12-05 노대영이 15권의 서지 정보를 직접 확인해 모두 reviewed로
+// 바꿨다. 표지 권리는 확인 전이라 대체 표지를 쓴다. 최민의 교차 검토 전 상태이다.
 
 import 'dart:io';
 
@@ -11,7 +10,7 @@ import 'package:pogeunmungo/shared/catalog/book.dart';
 import 'package:pogeunmungo/shared/catalog/taxonomy.dart';
 
 void main() {
-  final file = File('assets/data/books.draft.json');
+  final file = File('assets/data/books.reviewed.json');
 
   late CatalogEnvelope catalog;
 
@@ -20,15 +19,15 @@ void main() {
   });
 
   test('초안 파일은 카탈로그 계약을 지킨다', () {
-    expect(catalog.catalogVersion, '2026.12.01-draft');
+    expect(catalog.catalogVersion, '2026.12.05-v1');
     expect(catalog.books, hasLength(15));
   });
 
-  test('모든 도서는 검수 전(draft)이라 추천 대상이 아니다', () {
+  test('모든 도서는 검수를 마쳐(reviewed) 추천 대상이다', () {
     for (final book in catalog.books) {
-      expect(book.reviewStatus, ReviewStatus.draft, reason: book.title);
+      expect(book.reviewStatus, ReviewStatus.reviewed, reason: book.title);
     }
-    expect(catalog.recommendableBooks, isEmpty);
+    expect(catalog.recommendableBooks, hasLength(15));
   });
 
   test('모든 도서에 ISBN이 있고 서로 다르다', () {
@@ -92,9 +91,15 @@ void main() {
     }
   });
 
-  test('출간일은 정확한 날짜를 확인하기 전이라 비워 둔다', () {
+  test('출간일은 모두 채워져 있고 검수일(2026-12-05)을 넘지 않는다', () {
     for (final book in catalog.books) {
-      expect(book.publishedOn, isNull, reason: book.title);
+      expect(book.publishedOn, isNotNull, reason: book.title);
+      // YYYY-MM-DD는 문자열 비교가 날짜 비교와 같다.
+      expect(
+        book.publishedOn!.compareTo('2026-12-05'),
+        lessThanOrEqualTo(0),
+        reason: book.title,
+      );
     }
   });
 

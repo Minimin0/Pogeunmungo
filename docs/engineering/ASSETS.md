@@ -1,6 +1,6 @@
 # 에셋 관리 계약
 
-실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 도서 JSON은 `assets/data/books.draft.json`(미등록, 초안)이다.
+실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 도서 JSON은 `assets/data/books.reviewed.json`(번들 등록, 15권, 2026.12.05-v1)이다.
 
 | 위치 | 용도 |
 |---|---|

@@ -11,6 +11,7 @@ import '../domain/recommendation_engine.dart';
 import '../data/memory_recommendation_history.dart';
 import '../../../shared/audio/sfx_id.dart';
 import '../../../shared/audio/sfx_scope.dart';
+import 'another_book_request.dart';
 
 class RecommendationPage extends StatefulWidget {
   const RecommendationPage({
@@ -21,6 +22,8 @@ class RecommendationPage extends StatefulWidget {
     required this.onRest,
     required this.onReturnToShop,
     this.history,
+    this.onOpenBookCard,
+    this.anotherBook,
     super.key,
   });
 
@@ -31,6 +34,12 @@ class RecommendationPage extends StatefulWidget {
   final VoidCallback onRest;
   final VoidCallback onReturnToShop;
   final MemoryRecommendationHistory? history;
+
+  /// 추천한 책의 책 카드(D01)를 연다. 없으면 버튼을 보이지 않는다.
+  final ValueChanged<BookCardArgs>? onOpenBookCard;
+
+  /// 책 카드에서 다른 책을 요청받는 신호. 오면 ["다른 책 보기"]와 같게 동작한다.
+  final AnotherBookRequest? anotherBook;
 
   @override
   State<RecommendationPage> createState() => _RecommendationPageState();
@@ -48,12 +57,23 @@ class _RecommendationPageState extends State<RecommendationPage> {
   @override
   void initState() {
     super.initState();
+    widget.anotherBook?.addListener(_another);
     _select();
+  }
+
+  @override
+  void dispose() {
+    widget.anotherBook?.removeListener(_another);
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(RecommendationPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.anotherBook != widget.anotherBook) {
+      oldWidget.anotherBook?.removeListener(_another);
+      widget.anotherBook?.addListener(_another);
+    }
     if (oldWidget.catalogVersion != widget.catalogVersion ||
         oldWidget.books != widget.books ||
         oldWidget.theme != widget.theme ||
@@ -198,8 +218,6 @@ class _RecommendationPageState extends State<RecommendationPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('개발용 합성 도서'),
-                      const SizedBox(height: 16),
                       Text(
                         book.title,
                         style: Theme.of(context).textTheme.headlineSmall,
@@ -215,6 +233,12 @@ class _RecommendationPageState extends State<RecommendationPage> {
                   ),
                 ),
               ),
+              if (widget.onOpenBookCard case final open?)
+                FilledButton.tonal(
+                  key: const Key('recommendation_open_card'),
+                  onPressed: () => open(card),
+                  child: const Text('책 카드 열기'),
+                ),
               TextButton(onPressed: _another, child: const Text('다른 책 보기')),
               if (widget.history != null)
                 TextButton(
