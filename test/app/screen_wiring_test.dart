@@ -153,6 +153,8 @@ void main() {
     expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
     await tester.tap(find.byKey(const Key('catalog_close')));
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.text('감정 서가'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog_theme_all')), findsOneWidget);
