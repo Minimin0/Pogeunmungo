@@ -128,9 +128,11 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
       layout: SpaceLayout(
         worldSize: const Size(390, 737),
         obstacles: const [Rect.fromLTWH(72.5, 361.31, 245, 91.69)],
-        // 배경의 바닥만 걷는다: 위쪽은 뒷벽·책장·창문 아래선(y≈432)에서, 좌우는
-        // 옆 책장 앞(x≈22, x≈367)에서 멈춘다. 배경 이미지를 보고 정한 값이다.
-        walkArea: const Rect.fromLTRB(34, 440, 356, 737),
+        // 배경의 바닥만 걷는다. 발 중심 기준이며 캐릭터 그림은 발에서 위로 크고
+        // 좌우로 약 ±45 퍼지므로 여유를 둔다: 위쪽은 뒷벽 아래선(y≈432)에서
+        // 조금 떨어지고, 좌우는 옆 책장(x≈22, x≈367)에 그림이 겹치지 않게 한다.
+        // 배경 이미지를 보고 정한 값이다.
+        walkArea: const Rect.fromLTRB(70, 470, 320, 737),
         zones: const [
           InteractionZone(
             interactionId: 'librarianCounter',
