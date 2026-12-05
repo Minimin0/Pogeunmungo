@@ -194,8 +194,6 @@ class _RecommendationPageState extends State<RecommendationPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('개발용 합성 도서'),
-                      const SizedBox(height: 16),
                       Text(
                         book.title,
                         style: Theme.of(context).textTheme.headlineSmall,

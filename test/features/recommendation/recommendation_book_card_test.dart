@@ -47,4 +47,11 @@ void main() {
     expect(opened, [expected]);
     expect(opened.single.reasonText, '지친 하루 끝에 천천히 읽기 좋아요.');
   });
+
+  testWidgets('추천 카드에 개발용 표시를 붙이지 않는다', (tester) async {
+    await _pump(tester);
+    expect(find.text('테스트 도서 A'), findsOneWidget);
+    expect(find.text('개발용 합성 도서'), findsNothing);
+    expect(find.textContaining('개발용'), findsNothing);
+  });
 }
