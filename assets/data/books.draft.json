@@ -9,7 +9,7 @@
       "publishedOn": null,
       "isbn": "9791161571188",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "tired_day",
@@ -48,7 +48,7 @@
       "publishedOn": null,
       "isbn": "9791191122916",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "fresh_start",
@@ -89,7 +89,7 @@
       "publishedOn": null,
       "isbn": "9791190049160",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "fresh_start",
@@ -126,7 +126,7 @@
       "publishedOn": null,
       "isbn": "9788965963912",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "tired_day",
@@ -163,7 +163,7 @@
       "publishedOn": null,
       "isbn": "9791196739423",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "tired_day",
@@ -200,7 +200,7 @@
       "publishedOn": null,
       "isbn": "9788965456230",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "tired_day",
@@ -237,7 +237,7 @@
       "publishedOn": null,
       "isbn": "9791170875215",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "anxious_night",
@@ -276,7 +276,7 @@
       "publishedOn": null,
       "isbn": "9791130650548",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "tired_day",
@@ -311,7 +311,7 @@
       "publishedOn": null,
       "isbn": "9791130638294",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "fresh_start",
@@ -348,7 +348,7 @@
       "publishedOn": null,
       "isbn": "9791162183397",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "hard_relationships"
@@ -384,7 +384,7 @@
       "publishedOn": null,
       "isbn": "9788954753890",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "hard_relationships"
@@ -417,7 +417,7 @@
       "publishedOn": null,
       "isbn": "9788936437961",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "hard_relationships"
@@ -450,7 +450,7 @@
       "publishedOn": null,
       "isbn": "9791188700363",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "self_doubt",
@@ -487,7 +487,7 @@
       "publishedOn": null,
       "isbn": "9788965135722",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "self_doubt"
@@ -522,7 +522,7 @@
       "publishedOn": null,
       "isbn": "9791160024340",
       "catalogVersion": "2026.12.01-draft",
-      "reviewStatus": "draft",
+      "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
         "self_doubt",

@@ -28,7 +28,8 @@ class AppServices {
 
   /// 번들된 초안 카탈로그와 세션 메모리 책장(게스트)으로 구성한다.
   ///
-  /// 초안 도서는 검수 전이라 추천·탐색 목록에 나오지 않는다. 서버(Supabase)와
+  /// 번들 15권은 서지 확인을 마친 reviewed 도서이다(파일명·버전의 draft 표기는
+  /// 그대로 두었다). 서버(Supabase)와
   /// 연동한 로그인 책장은 제품 DB 계약이 승인된 뒤 별도 구현으로 바꾼다.
   factory AppServices.local() {
     final catalog = LocalCatalogRepository(

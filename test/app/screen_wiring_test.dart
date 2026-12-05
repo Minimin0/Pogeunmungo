@@ -208,11 +208,11 @@ void main() {
     expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
   });
 
-  testWidgets('번들된 초안 카탈로그를 읽지만 공개 목록에는 내보내지 않는다', (tester) async {
+  testWidgets('번들 카탈로그의 검수된 15권을 공개 목록으로 내보낸다', (tester) async {
     final services = AppServices.local();
     addTearDown(services.dispose);
     final result = await tester.runAsync(services.catalog.list);
-    expect(result!.valueOrNull, isEmpty);
+    expect(result!.valueOrNull, hasLength(15));
     final version = await tester.runAsync(services.catalog.catalogVersion);
     expect(version!.valueOrNull, isNotEmpty);
   });

@@ -101,7 +101,9 @@ void main() {
   });
 
   testWidgets('공개 도서가 없으면 합성 도서 대신 빈 상태를 안내한다', (tester) async {
-    final services = AppServices.local();
+    final services = _services(
+      json: '{"catalogVersion":"2026.12.05-empty","books":[]}',
+    );
     addTearDown(services.dispose);
     // 번들 에셋은 가짜 시계에서 끝나지 않으므로 실제 비동기로 먼저 읽어 둔다.
     await tester.runAsync(services.catalog.list);
