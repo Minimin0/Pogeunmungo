@@ -113,6 +113,31 @@ void main() {
     restoring.dispose();
     await delayed.dispose();
   });
+
+  test('failed restore can recover through a fresh sign-in', () async {
+    final failing = FailingRestoreRepository();
+    failing.accounts['synthetic@example.invalid'] =
+        '00000000-0000-0000-0000-000000000001';
+    final recovering = AuthViewModel(failing);
+    expect(await recovering.restore(), isFalse);
+    expect(recovering.errorMessage, isNot(contains('synthetic failure')));
+    expect(
+      await recovering.submit(
+        email: 'synthetic@example.invalid',
+        password: 'synthetic',
+        signUp: false,
+      ),
+      isTrue,
+    );
+    expect(recovering.snapshot.status, AuthStatus.authenticated);
+    recovering.dispose();
+    await failing.dispose();
+  });
+}
+
+class FailingRestoreRepository extends FakeAuthRepository {
+  @override
+  Future<AuthSnapshot> restore() async => throw StateError('synthetic failure');
 }
 
 class DelayedRestoreRepository extends FakeAuthRepository {
