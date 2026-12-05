@@ -9,7 +9,7 @@ import 'package:pogeunmungo/features/catalog/data/catalog_envelope.dart';
 
 void main() {
   final catalog = CatalogEnvelope.fromJsonString(
-    File('assets/data/books.draft.json').readAsStringSync(),
+    File('assets/data/books.reviewed.json').readAsStringSync(),
   );
   final seed = File('supabase/seeds/books_reviewed.sql').readAsStringSync();
 
@@ -29,6 +29,9 @@ void main() {
   test('시드를 다시 적용해도 철회 상태를 되살리지 않는다', () {
     expect(seed, isNot(contains('withdrawn_at = ')));
     expect(seed, isNot(contains('withdrawn_reason = ')));
+    // 일반 비활성화·검수 상태 변경도 재실행으로 되돌리지 않는다.
+    expect(seed, isNot(contains('is_active = excluded')));
+    expect(seed, isNot(contains('review_status = excluded')));
     expect(seed, contains('on conflict (id) do update'));
   });
 

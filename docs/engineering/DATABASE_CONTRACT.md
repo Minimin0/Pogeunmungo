@@ -75,7 +75,7 @@ erDiagram
 
 ## books 시드 (Domain B, 2026-12-05)
 
-- 파일: `supabase/seeds/books_reviewed.sql`. `tool/generate_books_seed.py`가 `assets/data/books.draft.json`의 reviewed 도서로 생성한다. JSON을 고치면 다시 생성한다(`test/data/books_seed_test.dart`가 어긋남을 잡는다).
+- 파일: `supabase/seeds/books_reviewed.sql`. `tool/generate_books_seed.py`가 `assets/data/books.reviewed.json`의 reviewed 도서로 생성한다. JSON을 고치면 다시 생성한다(`test/data/books_seed_test.dart`가 어긋남을 잡는다).
 - 마이그레이션이 아니라 의도적으로 적용하는 데이터 적재 스크립트이다. `supabase/seed.sql`에 넣지 않은 이유는 pgTAP 테스트가 공개 도서 수를 고정 가정하기 때문이다.
 - 다시 실행해도 안전하다(upsert). `withdrawn_at`/`withdrawn_reason`은 갱신하지 않아 권리·안전 철회가 시드로 되살아나지 않는다.
 - 도서 ID·ISBN·`catalog_version`은 번들 JSON과 같다. 파일명과 버전의 `draft` 표기는 서버 적용 전에 정한다.

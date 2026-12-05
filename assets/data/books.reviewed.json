@@ -1,5 +1,5 @@
 {
-  "catalogVersion": "2026.12.01-draft",
+  "catalogVersion": "2026.12.05-v1",
   "books": [
     {
       "id": "b6c623ea-bc04-4a84-9c32-f1a1fc4fb0ce",
@@ -8,7 +8,7 @@
       "publisher": "나무옆의자",
       "publishedOn": null,
       "isbn": "9791161571188",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -47,7 +47,7 @@
       "publisher": "알파미디어",
       "publishedOn": null,
       "isbn": "9791191122916",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -88,7 +88,7 @@
       "publisher": "혜화동",
       "publishedOn": null,
       "isbn": "9791190049160",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -125,7 +125,7 @@
       "publisher": "흐름출판",
       "publishedOn": null,
       "isbn": "9788965963912",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -162,7 +162,7 @@
       "publisher": "넥스트북스",
       "publishedOn": null,
       "isbn": "9791196739423",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -199,7 +199,7 @@
       "publisher": "산지니",
       "publishedOn": null,
       "isbn": "9788965456230",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -236,7 +236,7 @@
       "publisher": "휴머니스트출판그룹",
       "publishedOn": null,
       "isbn": "9791170875215",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -275,7 +275,7 @@
       "publisher": "다산초당",
       "publishedOn": null,
       "isbn": "9791130650548",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -310,7 +310,7 @@
       "publisher": "다산초당",
       "publishedOn": null,
       "isbn": "9791130638294",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -347,7 +347,7 @@
       "publisher": "나무생각",
       "publishedOn": null,
       "isbn": "9791162183397",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -383,7 +383,7 @@
       "publisher": "EBS Books",
       "publishedOn": null,
       "isbn": "9788954753890",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -416,7 +416,7 @@
       "publisher": "창비",
       "publishedOn": null,
       "isbn": "9788936437961",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -449,7 +449,7 @@
       "publisher": "청림Life",
       "publishedOn": null,
       "isbn": "9791188700363",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -486,7 +486,7 @@
       "publisher": "생각의길",
       "publishedOn": null,
       "isbn": "9788965135722",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [
@@ -521,7 +521,7 @@
       "publisher": "초록북스",
       "publishedOn": null,
       "isbn": "9791160024340",
-      "catalogVersion": "2026.12.01-draft",
+      "catalogVersion": "2026.12.05-v1",
       "reviewStatus": "reviewed",
       "isActive": true,
       "themes": [

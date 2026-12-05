@@ -44,7 +44,7 @@ class AppServices {
     );
   }
 
-  static const catalogAsset = 'assets/data/books.draft.json';
+  static const catalogAsset = 'assets/data/books.reviewed.json';
 
   final CatalogRepository catalog;
   final BookshelfRepository shelf;

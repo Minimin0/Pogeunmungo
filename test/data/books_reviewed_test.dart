@@ -1,4 +1,4 @@
-// 검수 도서 목록 초안(assets/data/books.draft.json)이 카탈로그 계약을 지키는지
+// 검수 도서 목록 초안(assets/data/books.reviewed.json)이 카탈로그 계약을 지키는지
 // 확인한다. 2026-12-05 노대영이 15권의 서지 정보를 직접 확인해 모두 reviewed로
 // 바꿨다. 표지 권리는 확인 전이라 대체 표지를 쓴다. 최민의 교차 검토 전 상태이다.
 
@@ -10,7 +10,7 @@ import 'package:pogeunmungo/shared/catalog/book.dart';
 import 'package:pogeunmungo/shared/catalog/taxonomy.dart';
 
 void main() {
-  final file = File('assets/data/books.draft.json');
+  final file = File('assets/data/books.reviewed.json');
 
   late CatalogEnvelope catalog;
 
@@ -19,7 +19,7 @@ void main() {
   });
 
   test('초안 파일은 카탈로그 계약을 지킨다', () {
-    expect(catalog.catalogVersion, '2026.12.01-draft');
+    expect(catalog.catalogVersion, '2026.12.05-v1');
     expect(catalog.books, hasLength(15));
   });
 
