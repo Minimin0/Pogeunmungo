@@ -34,7 +34,11 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
   Widget build(BuildContext context) => MaterialApp(
     title: '포근문고',
     theme: AppTheme.light,
-    home: GuestJourneyPage(audio: _services.audio, history: _services.history),
+    home: GuestJourneyPage(
+      catalog: _services.catalog,
+      audio: _services.audio,
+      history: _services.history,
+    ),
     routes: {
       AppRoutes.auth: (_) => const FeaturePlaceholder(title: '로그인'),
       AppRoutes.librarian: (_) => const FeaturePlaceholder(title: '사서 대화'),

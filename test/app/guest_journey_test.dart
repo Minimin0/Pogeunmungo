@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pogeunmungo/app/app_services.dart';
 import 'package:pogeunmungo/app/pogeunmungo_app.dart';
+import 'package:pogeunmungo/features/bookshelf/data/memory_bookshelf_repository.dart';
+import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
 import 'package:pogeunmungo/features/recommendation/data/debug_catalog.dart';
 import 'package:pogeunmungo/features/recommendation/presentation/recommendation_page.dart';
 import 'package:pogeunmungo/features/space/presentation/space_view.dart';
@@ -9,48 +14,70 @@ import 'package:pogeunmungo/features/space/domain/world_viewport.dart';
 import 'package:pogeunmungo/shared/catalog/book.dart';
 import 'package:pogeunmungo/shared/catalog/taxonomy.dart';
 
+AppServices _services({String? json}) {
+  final catalog = LocalCatalogRepository(
+    loader: () async =>
+        json ?? File('test/fixtures/catalog_synthetic.json').readAsStringSync(),
+  );
+  return AppServices(
+    catalog: catalog,
+    shelf: MemoryBookshelfRepository(
+      catalog: catalog,
+      userChanges: const Stream<String?>.empty(),
+    ),
+  );
+}
+
+Future<void> _walkToRecommendation(
+  WidgetTester tester,
+  AppServices services,
+) async {
+  await tester.pumpWidget(PogeunmungoApp(services: services));
+  await tester.tap(find.byKey(const Key('entrance_enter')));
+  await tester.pump();
+  expect(find.byType(SpaceView), findsOneWidget);
+  expect(find.byKey(const Key('space_character')), findsOneWidget);
+
+  final space = tester.widget<SpaceView>(find.byType(SpaceView));
+  final viewport = WorldViewport(
+    worldSize: space.viewModel.movement.layout.worldSize,
+    viewportSize: tester.getSize(find.byType(SpaceView)),
+  );
+  final destination = viewport.worldToScreen(const WorldPoint(195, 515));
+  await tester.tapAt(
+    tester.getTopLeft(find.byType(SpaceView)) +
+        Offset(destination.dx, destination.dy),
+  );
+  for (var i = 0; i < 35; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(space.viewModel.nearbyInteractionId, 'librarianCounter');
+  await tester.tap(find.byKey(const Key('space_interact_button')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(const Duration(seconds: 3));
+  expect(find.text('몽글 사서'), findsOneWidget);
+
+  for (final choice in ['이야기 시작하기', '이야기 나누기', '지친 하루 끝에']) {
+    await tester.tap(find.text(choice));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+  }
+  await tester.tap(find.text('공감과 위로'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 3));
+}
+
 void main() {
   testWidgets('guest walks from entrance through librarian, book and rest', (
     tester,
   ) async {
-    await tester.pumpWidget(const PogeunmungoApp());
-    await tester.tap(find.byKey(const Key('entrance_enter')));
-    await tester.pump();
-    expect(find.byType(SpaceView), findsOneWidget);
-    expect(find.byKey(const Key('space_character')), findsOneWidget);
-
-    final space = tester.widget<SpaceView>(find.byType(SpaceView));
-    final viewport = WorldViewport(
-      worldSize: space.viewModel.movement.layout.worldSize,
-      viewportSize: tester.getSize(find.byType(SpaceView)),
-    );
-    final destination = viewport.worldToScreen(const WorldPoint(195, 515));
-    await tester.tapAt(
-      tester.getTopLeft(find.byType(SpaceView)) +
-          Offset(destination.dx, destination.dy),
-    );
-    for (var i = 0; i < 35; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(space.viewModel.nearbyInteractionId, 'librarianCounter');
-    await tester.tap(find.byKey(const Key('space_interact_button')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(seconds: 3));
-    expect(find.text('몽글 사서'), findsOneWidget);
-
-    for (final choice in ['이야기 시작하기', '이야기 나누기', '지친 하루 끝에']) {
-      await tester.tap(find.text(choice));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 3));
-    }
-    await tester.tap(find.text('공감과 위로'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 3));
+    await _walkToRecommendation(tester, _services());
     expect(find.byType(RecommendationPage), findsOneWidget);
     expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
-    expect(find.text('합성 도서: 쉬어가는 페이지'), findsOneWidget);
+    expect(find.text('합성 도서 1 (테스트 전용)'), findsOneWidget);
     expect(find.text('지친 하루 끝에 천천히 읽기 좋아요.'), findsOneWidget);
+    expect(find.text('합성 도서: 쉬어가는 페이지'), findsNothing);
     expect(find.text('합성 도서 4 (초안, 테스트 전용)'), findsNothing);
 
     await tester.tap(find.text('휴식 공간으로 가기'));
@@ -67,6 +94,27 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('서점으로 돌아가기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SpaceView), findsOneWidget);
+  });
+
+  testWidgets('공개 도서가 없으면 합성 도서 대신 빈 상태를 안내한다', (tester) async {
+    final services = AppServices.local();
+    addTearDown(services.dispose);
+    // 번들 에셋은 가짜 시계에서 끝나지 않으므로 실제 비동기로 먼저 읽어 둔다.
+    await tester.runAsync(services.catalog.list);
+    await _walkToRecommendation(tester, services);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('recommendation_catalog_empty')),
+      findsOneWidget,
+    );
+    expect(find.byType(RecommendationPage), findsNothing);
+    expect(find.text('합성 도서: 쉬어가는 페이지'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('recommendation_catalog_back')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));

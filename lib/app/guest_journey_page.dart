@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 import '../features/audio/data/silent_audio_port.dart';
 import '../features/audio/domain/audio_controller.dart';
 import '../features/librarian/presentation/librarian_page.dart';
-import '../features/recommendation/data/debug_catalog.dart';
+import '../features/catalog/domain/catalog_repository.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
+import '../features/recommendation/presentation/recommendation_catalog_gate.dart';
 import '../features/recommendation/presentation/recommendation_page.dart';
 import '../features/rest/domain/rest_timer.dart';
 import '../features/rest/presentation/rest_page.dart';
@@ -28,8 +29,15 @@ const _visitor = 'assets/guest_journey/visitor_idle.png';
 const _rest = 'assets/guest_journey/rest_room.png';
 
 class GuestJourneyPage extends StatefulWidget {
-  const GuestJourneyPage({this.audio, this.history, super.key});
+  const GuestJourneyPage({
+    required this.catalog,
+    this.audio,
+    this.history,
+    super.key,
+  });
 
+  /// 추천·검색·책 카드·책장이 함께 쓰는 공용 카탈로그.
+  final CatalogRepository catalog;
   final AudioController? audio;
   final MemoryRecommendationHistory? history;
 
@@ -143,17 +151,21 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
         .push(
           MaterialPageRoute<void>(
             settings: const RouteSettings(name: AppRoutes.recommendation),
-            builder: (_) => RecommendationPage(
-              books: debugCatalogBooks(),
-              catalogVersion: debugCatalogVersion,
-              theme: theme,
-              restGoal: restGoal,
-              onRest: _openRest,
+            builder: (routeContext) => RecommendationCatalogGate(
+              catalog: widget.catalog,
               onReturnToShop: _returnToShop,
-              history: widget.history,
-              onOpenBookCard: (args) =>
-                  Navigator.of(from)
-                      .pushNamed(AppRoutes.bookCard, arguments: args),
+              builder: (_, books, catalogVersion) => RecommendationPage(
+                books: books,
+                catalogVersion: catalogVersion,
+                theme: theme,
+                restGoal: restGoal,
+                onRest: _openRest,
+                onReturnToShop: _returnToShop,
+                history: widget.history,
+                onOpenBookCard: (args) =>
+                    Navigator.of(routeContext)
+                        .pushNamed(AppRoutes.bookCard, arguments: args),
+              ),
             ),
           ),
         )
