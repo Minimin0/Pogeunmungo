@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../shared/app_button.dart';
 import '../../../shared/assets/app_assets.dart';
+import '../../../shared/audio/sfx_id.dart';
+import '../../../shared/audio/sfx_scope.dart';
 import '../../../shared/catalog/book.dart';
 import '../../../shared/catalog/taxonomy.dart';
 import '../../../shared/messages/messages_ko.dart';
@@ -518,7 +520,11 @@ class _Actions extends StatelessWidget {
           AppButton(
             key: const Key('book_card_save'),
             label: '책장에 보관하기',
-            onPressed: viewModel.save,
+            onPressed: () async {
+              final sfx = SfxScope.of(context);
+              final result = await viewModel.save();
+              if (result.isSuccess) sfx.play(SfxId.shelveBook);
+            },
           )
         else if (viewModel.canRemove)
           OutlinedButton(
@@ -547,7 +553,10 @@ class _Actions extends StatelessWidget {
             minimumSize: const Size(0, 48),
             foregroundColor: Colors.white,
           ),
-          onPressed: viewModel.flip,
+          onPressed: () {
+            SfxScope.of(context).play(SfxId.pageTurn);
+            viewModel.flip();
+          },
           child: Text(viewModel.isBackSide ? '앞면 보기' : '뒷면 보기'),
         ),
         if (onRequestAnother != null)

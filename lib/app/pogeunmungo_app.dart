@@ -43,7 +43,15 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
       );
 
   @override
+  void initState() {
+    super.initState();
+    // 앱이 백그라운드로 가면 BGM을 멈추고 돌아오면 이어 튼다.
+    _services.sceneAudio.attach();
+  }
+
+  @override
   void dispose() {
+    _services.sceneAudio.detach();
     if (widget.services == null) _services.dispose();
     super.dispose();
   }
@@ -57,6 +65,7 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
       home: GuestJourneyPage(
         catalog: _services.catalog,
         audio: _services.audio,
+        sceneAudio: _services.sceneAudio,
         history: _services.history,
         privateData: _services.privateData,
       ),

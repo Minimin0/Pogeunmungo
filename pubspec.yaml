@@ -23,6 +23,7 @@ flutter:
   assets:
     - assets/poc/audio/
     - assets/audio/sfx/
+    - assets/audio/music/
     - assets/data/
     - assets/images/books/
     - assets/images/space/backgrounds/

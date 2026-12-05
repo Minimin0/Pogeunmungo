@@ -4,10 +4,10 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../features/audio/data/silent_audio_port.dart';
 import '../features/audio/data/just_audio_port.dart';
 import '../features/audio/data/audio_sfx_player.dart';
 import '../features/audio/domain/audio_controller.dart';
+import '../features/audio/domain/scene_audio.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/librarian/data/memory_conversation_records.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
@@ -30,13 +30,10 @@ class AppServices {
     this.privateData,
   }) {
     audio = AudioController({
-      for (final channel in AudioChannel.values)
-        channel:
-            channel == AudioChannel.effects || channel == AudioChannel.voice
-            ? JustAudioPort()
-            : const SilentAudioPort(),
+      for (final channel in AudioChannel.values) channel: JustAudioPort(),
     });
     sfx = AudioSfxPlayer(audio);
+    sceneAudio = SceneAudio(audio);
     history = MemoryRecommendationHistory(catalog: catalog, auth: auth);
     conversations = MemoryConversationRecords(auth: auth);
   }
@@ -76,6 +73,9 @@ class AppServices {
   final PrivateDataRepository? privateData;
   late final AudioController audio;
   late final SfxPlayer sfx;
+
+  /// 장면별 BGM·자연음. 화면은 `enter`/`leave`만 부른다.
+  late final SceneAudio sceneAudio;
   late final MemoryRecommendationHistory history;
   late final MemoryConversationRecords conversations;
 
@@ -84,6 +84,7 @@ class AppServices {
     history.dispose();
     conversations.dispose();
     privateData?.dispose();
+    sceneAudio.detach();
     unawaited(audio.disposeAudio().catchError((Object _) {}));
   }
 }

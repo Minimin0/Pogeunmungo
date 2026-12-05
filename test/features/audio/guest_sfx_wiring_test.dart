@@ -15,7 +15,8 @@ void main() {
   ) async {
     final recorder = RecordingSfxPlayer();
     final catalog = LocalCatalogRepository(
-      loader: () async => File('test/fixtures/catalog_synthetic.json').readAsStringSync(),
+      loader: () async =>
+          File('test/fixtures/catalog_synthetic.json').readAsStringSync(),
     );
     await tester.runAsync(catalog.list);
     await tester.pumpWidget(
