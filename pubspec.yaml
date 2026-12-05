@@ -28,5 +28,12 @@ flutter:
     - assets/images/space/reading/
     - assets/images/characters/animation/frames/mongle/expression_neutral/
     - assets/images/characters/animation/frames/mongle/expression_sad/
+    - assets/images/characters/animation/frames/visitor/idle_down/
+    - assets/images/characters/animation/frames/visitor/idle_left/
+    - assets/images/characters/animation/frames/visitor/idle_right/
     - assets/images/characters/animation/frames/visitor/idle_up/
+    - assets/images/characters/animation/frames/visitor/walk_down/
+    - assets/images/characters/animation/frames/visitor/walk_left/
+    - assets/images/characters/animation/frames/visitor/walk_right/
+    - assets/images/characters/animation/frames/visitor/walk_up/
     - assets/guest_journey/

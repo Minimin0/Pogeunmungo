@@ -6,6 +6,7 @@ import '../domain/depth.dart';
 import '../domain/world_point.dart';
 import '../domain/world_viewport.dart';
 import '../domain/space_movement.dart';
+import 'character_sprites.dart';
 import 'space_view_model.dart';
 import 'virtual_joystick.dart';
 
@@ -55,6 +56,7 @@ class SpaceView extends StatefulWidget {
     this.art,
     this.backgroundAsset,
     this.characterAsset,
+    this.characterSprites,
     this.obstacleAssets = const {},
     this.sceneImages = const [],
     super.key,
@@ -72,6 +74,10 @@ class SpaceView extends StatefulWidget {
   final ValueChanged<String> onInteract;
   final String? backgroundAsset;
   final String? characterAsset;
+
+  /// 방향별 대기·걷기 프레임. 주면 [characterAsset]·[SpaceArt.character]보다
+  /// 우선하며, 서 있을 땐 대기 프레임, 걸을 땐 걷기 프레임을 그린다.
+  final CharacterSprites? characterSprites;
   final Map<int, String> obstacleAssets;
   final List<SpaceSceneImage> sceneImages;
 
@@ -307,7 +313,14 @@ class _SpaceViewState extends State<SpaceView>
 
   Widget _characterBody(double diameter) {
     final vm = widget.viewModel;
-    final art = widget.characterAsset ?? widget.art?.character;
+    final sprites = widget.characterSprites;
+    final art = sprites != null
+        ? sprites.frameFor(
+            facing: vm.heading.sprite,
+            moving: vm.isMoving,
+            walkSeconds: vm.walkSeconds,
+          )
+        : widget.characterAsset ?? widget.art?.character;
     if (art != null) {
       return ExcludeSemantics(
         child: Image.asset(
@@ -315,6 +328,7 @@ class _SpaceViewState extends State<SpaceView>
           key: const Key('space_character_art'),
           fit: BoxFit.contain,
           alignment: Alignment.bottomCenter,
+          gaplessPlayback: true,
           errorBuilder: (_, _, _) => _characterPlaceholder(vm, diameter),
         ),
       );

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../domain/heading.dart';
 import '../domain/space_movement.dart';
 import '../domain/world_point.dart';
 
@@ -17,9 +18,18 @@ class SpaceViewModel extends ChangeNotifier {
   Offset _joystick = Offset.zero;
   Duration? _lastElapsed;
   bool _disposed = false;
+  bool _isMoving = false;
+  double _walkSeconds = 0;
 
   WorldPoint get position => movement.position;
   Facing get facing => movement.facing;
+  Heading get heading => movement.heading;
+
+  /// 직전 tick에서 실제로 위치가 바뀌었는지(벽에 막혀 제자리면 false).
+  bool get isMoving => _isMoving;
+
+  /// 연속으로 걷는 시간(초). 서면 0으로 돌아가 걷기 프레임이 처음부터 시작한다.
+  double get walkSeconds => _walkSeconds;
   String? get nearbyInteractionId => movement.nearbyInteractionId;
   WorldPoint? get target => movement.target;
 
@@ -57,9 +67,11 @@ class SpaceViewModel extends ChangeNotifier {
     final seconds =
         (elapsed - last).inMicroseconds / Duration.microsecondsPerSecond;
 
-    final before = (position, facing, nearbyInteractionId);
+    final before = (position, heading, nearbyInteractionId, _isMoving);
     movement.advance(_joystick, seconds);
-    final after = (position, facing, nearbyInteractionId);
+    _isMoving = position != before.$1;
+    _walkSeconds = _isMoving ? _walkSeconds + seconds : 0;
+    final after = (position, heading, nearbyInteractionId, _isMoving);
     if (before != after) notifyListeners();
   }
 
@@ -69,6 +81,8 @@ class SpaceViewModel extends ChangeNotifier {
     if (_disposed) return;
     final hadInput = _joystick != Offset.zero || movement.target != null;
     _joystick = Offset.zero;
+    _isMoving = false;
+    _walkSeconds = 0;
     movement.releaseInput();
     _lastElapsed = null;
     if (hadInput) notifyListeners();
