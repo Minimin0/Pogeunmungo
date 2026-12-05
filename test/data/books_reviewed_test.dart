@@ -91,9 +91,15 @@ void main() {
     }
   });
 
-  test('출간일은 정확한 날짜를 확인하기 전이라 비워 둔다', () {
+  test('출간일은 모두 채워져 있고 검수일(2026-12-05)을 넘지 않는다', () {
     for (final book in catalog.books) {
-      expect(book.publishedOn, isNull, reason: book.title);
+      expect(book.publishedOn, isNotNull, reason: book.title);
+      // YYYY-MM-DD는 문자열 비교가 날짜 비교와 같다.
+      expect(
+        book.publishedOn!.compareTo('2026-12-05'),
+        lessThanOrEqualTo(0),
+        reason: book.title,
+      );
     }
   });
 
