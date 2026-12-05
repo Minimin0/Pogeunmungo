@@ -40,6 +40,11 @@ class SpaceSceneImage {
 const _depthScaleAtBack = 0.85;
 const _depthScaleAtFront = 1.15;
 
+/// 캐릭터 그림의 너비를 충돌 지름의 몇 배로 그릴지. 충돌 크기는 그대로 두고
+/// 배경 비율에 맞게 그림만 키운다(프레임 비율 2:3). 최종 값은 디자인 확인 후
+/// 정하는 **임시 값**이다.
+const _characterVisualWidthFactor = 1.5;
+
 /// 2.5D 서점 공간 화면(플레이스홀더 레이어).
 ///
 /// 배경·가구·캐릭터는 분리된 위젯 레이어이고 최종 아트 에셋으로 교체할 수 있다.
@@ -299,13 +304,14 @@ class _SpaceViewState extends State<SpaceView>
     );
     final diameter =
         viewport.worldToScreenLength(vm.movement.radius * 2) * scale;
-    final height = diameter * 1.8;
+    final width = diameter * _characterVisualWidthFactor;
+    final height = width * 1.5;
     final foot = viewport.worldToScreen(vm.position);
     return Positioned(
       key: const Key('space_character'),
-      left: foot.dx - diameter / 2,
+      left: foot.dx - width / 2,
       top: foot.dy + diameter / 2 - height,
-      width: diameter,
+      width: width,
       height: height,
       child: Semantics(label: '내 캐릭터', child: _characterBody(diameter)),
     );
