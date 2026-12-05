@@ -21,6 +21,7 @@ import '../features/space/presentation/entrance_screen.dart';
 import '../features/space/presentation/entrance_view_model.dart';
 import '../features/space/presentation/space_view.dart';
 import '../features/space/presentation/space_view_model.dart';
+import '../shared/assets/app_assets.dart';
 import '../shared/catalog/taxonomy.dart';
 import '../shared/space/interaction_id.dart';
 import '../shared/audio/sfx_id.dart';
@@ -30,8 +31,11 @@ import 'routes.dart';
 const _shop = 'assets/guest_journey/shop_empty.png';
 const _counter = 'assets/guest_journey/counter_labeled.png';
 const _mongle = 'assets/guest_journey/mongle_idle.png';
-const _visitor = 'assets/guest_journey/visitor_idle.png';
 const _rest = 'assets/guest_journey/rest_room.png';
+
+/// 서점 공간 카메라 확대 배율. 캐릭터를 따라가며 월드를 이만큼 확대해 보여 준다.
+/// 시뮬레이터에서 보고 정한 **임시 값**이다.
+const _cameraZoom = 1.5;
 
 class GuestJourneyPage extends StatefulWidget {
   const GuestJourneyPage({
@@ -124,6 +128,11 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
       layout: SpaceLayout(
         worldSize: const Size(390, 737),
         obstacles: const [Rect.fromLTWH(72.5, 361.31, 245, 91.69)],
+        // 배경의 바닥만 걷는다. 발 중심 기준이며 캐릭터 그림은 발에서 위로 크고
+        // 좌우로 약 ±45 퍼지므로 여유를 둔다: 위쪽은 뒷벽 아래선(y≈432)에서
+        // 조금 떨어지고, 좌우는 옆 책장(x≈22, x≈367)에 그림이 겹치지 않게 한다.
+        // 배경 이미지를 보고 정한 값이다.
+        walkArea: const Rect.fromLTRB(70, 470, 320, 737),
         zones: const [
           InteractionZone(
             interactionId: 'librarianCounter',
@@ -383,6 +392,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
     body: _inside
         ? SpaceView(
             viewModel: _space,
+            cameraZoom: _cameraZoom,
             menuItems: const [
               SpaceMenuItem(
                 interactionId: 'librarianCounter',
@@ -396,7 +406,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
             ],
             onInteract: _interact,
             backgroundAsset: _shop,
-            characterAsset: _visitor,
+            characterSprites: AppAssets.visitorSprites,
             obstacleAssets: const {0: _counter},
             sceneImages: [
               SpaceSceneImage(

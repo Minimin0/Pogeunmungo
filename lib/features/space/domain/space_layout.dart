@@ -34,6 +34,7 @@ class SpaceLayout {
     required Size worldSize,
     List<Rect> obstacles = const [],
     List<InteractionZone> zones = const [],
+    Rect? walkArea,
   }) {
     if (!_validSize(worldSize)) {
       throw ArgumentError.value(worldSize, 'worldSize', '유한한 양수 크기여야 합니다');
@@ -53,6 +54,25 @@ class SpaceLayout {
           rect.right > world.right ||
           rect.bottom > world.bottom) {
         throw ArgumentError.value(rect, 'obstacles', '월드 안에 있어야 합니다');
+      }
+    }
+    if (walkArea != null) {
+      final finite =
+          walkArea.left.isFinite &&
+          walkArea.top.isFinite &&
+          walkArea.right.isFinite &&
+          walkArea.bottom.isFinite;
+      if (!finite ||
+          walkArea.isEmpty ||
+          walkArea.left < 0 ||
+          walkArea.top < 0 ||
+          walkArea.right > world.right ||
+          walkArea.bottom > world.bottom) {
+        throw ArgumentError.value(
+          walkArea,
+          'walkArea',
+          '월드 안의 비어 있지 않은 사각형이어야 합니다',
+        );
       }
     }
     final ids = <String>{};
@@ -80,10 +100,16 @@ class SpaceLayout {
       worldSize,
       List.unmodifiable(obstacles),
       List.unmodifiable(zones),
+      walkArea,
     );
   }
 
-  const SpaceLayout._(this.worldSize, this.obstacles, this.zones);
+  const SpaceLayout._(
+    this.worldSize,
+    this.obstacles,
+    this.zones,
+    this.walkArea,
+  );
 
   final Size worldSize;
 
@@ -91,6 +117,10 @@ class SpaceLayout {
   final List<Rect> obstacles;
 
   final List<InteractionZone> zones;
+
+  /// 발 중심이 있을 수 있는 영역(벽·책장·창가를 뺀 바닥). 월드 경계의 반경
+  /// 여유와 함께 적용한다. null이면 월드 전체.
+  final Rect? walkArea;
 
   static bool _validSize(Size size) =>
       size.width.isFinite &&

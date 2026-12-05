@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'heading.dart';
 import 'space_layout.dart';
 import 'world_point.dart';
 
@@ -62,10 +63,14 @@ class SpaceMovement {
 
   WorldPoint _position;
   Facing _facing = Facing.down;
+  Heading _heading = Heading.down;
   WorldPoint? _target;
 
   WorldPoint get position => _position;
   Facing get facing => _facing;
+
+  /// 마지막으로 향한 8방향. 대각선 이동도 구분하며 멈춰도 유지된다.
+  Heading get heading => _heading;
 
   /// 바닥 터치로 걸어가는 중인 목표. 없으면 null.
   WorldPoint? get target => _target;
@@ -121,6 +126,7 @@ class SpaceMovement {
       final magnitude = input.distance;
       final direction = input / magnitude;
       _facing = _facingOf(direction);
+      _heading = Heading.fromDirection(direction);
       _move(direction * (speed * math.min(1, magnitude) * dt));
     } else if (_target != null) {
       _walkTowardTarget(dt);
@@ -136,6 +142,7 @@ class SpaceMovement {
       return;
     }
     _facing = _facingOf(to / distance);
+    _heading = Heading.fromDirection(to);
     final stepLength = speed * dt;
     final before = _position;
     _move(distance <= stepLength ? to : to / distance * stepLength);
@@ -212,20 +219,27 @@ class SpaceMovement {
     return WorldPoint(p.x, rect.bottom + radius);
   }
 
-  WorldPoint _clampToBounds(WorldPoint p) {
+  /// 발 중심이 있을 수 있는 가장 바깥 사각형: 월드 경계의 반경 여유와 걷기
+  /// 영역([SpaceLayout.walkArea])의 교집합.
+  Rect get _bounds {
     final size = layout.worldSize;
-    return WorldPoint(
-      p.x.clamp(radius, size.width - radius),
-      p.y.clamp(radius, size.height - radius),
+    final area = layout.walkArea;
+    return Rect.fromLTRB(
+      math.max(radius, area?.left ?? 0),
+      math.max(radius, area?.top ?? 0),
+      math.min(size.width - radius, area?.right ?? size.width),
+      math.min(size.height - radius, area?.bottom ?? size.height),
     );
   }
 
+  WorldPoint _clampToBounds(WorldPoint p) {
+    final b = _bounds;
+    return WorldPoint(p.x.clamp(b.left, b.right), p.y.clamp(b.top, b.bottom));
+  }
+
   bool _inBounds(WorldPoint p) {
-    final size = layout.worldSize;
-    return p.x >= radius &&
-        p.x <= size.width - radius &&
-        p.y >= radius &&
-        p.y <= size.height - radius;
+    final b = _bounds;
+    return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom;
   }
 
   bool _clearOfObstacles(WorldPoint p) {

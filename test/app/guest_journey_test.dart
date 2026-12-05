@@ -39,9 +39,12 @@ Future<void> _walkToRecommendation(
   expect(find.byKey(const Key('space_character')), findsOneWidget);
 
   final space = tester.widget<SpaceView>(find.byType(SpaceView));
-  final viewport = WorldViewport(
+  // 서점 공간은 캐릭터를 따라가는 카메라로 확대돼 있다. 같은 변환으로 좌표를 구한다.
+  final viewport = WorldViewport.following(
     worldSize: space.viewModel.movement.layout.worldSize,
     viewportSize: tester.getSize(find.byType(SpaceView)),
+    focus: space.viewModel.position,
+    zoom: space.cameraZoom,
   );
   final destination = viewport.worldToScreen(const WorldPoint(195, 515));
   await tester.tapAt(
