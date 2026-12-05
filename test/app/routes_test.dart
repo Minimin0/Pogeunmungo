@@ -75,7 +75,10 @@ void main() {
     });
 
     testWidgets('the new routes show their titles', (tester) async {
-      const titles = {AppRoutes.entrance: '서점 입장', AppRoutes.settings: '설정'};
+      const titles = {
+        AppRoutes.entrance: '서점 입장',
+        AppRoutes.settings: '설정',
+      };
       for (final entry in titles.entries) {
         await openRoute(tester, entry.key);
         expect(find.text(entry.value), findsOneWidget, reason: entry.key);
