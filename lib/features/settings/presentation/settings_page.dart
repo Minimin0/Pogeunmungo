@@ -56,6 +56,7 @@ class _SettingsPageState extends State<SettingsPage>
   SettingsSection _section = SettingsSection.main;
   AuthSnapshot _auth = const AuthSnapshot.guest();
   StreamSubscription<AuthSnapshot>? _authChanges;
+  StreamSubscription<bool>? _consentChanges;
   SavedConversation? _selected;
   RecommendationHistoryItem? _historySelection;
   bool _deleteAll = false;
@@ -78,6 +79,9 @@ class _SettingsPageState extends State<SettingsPage>
     _auth = widget.auth?.current ?? const AuthSnapshot.guest();
     if (_useServer) _preferencesFuture = _loadPreferences();
     _authChanges = widget.auth?.changes.listen(_applyAuth);
+    _consentChanges = widget.privateData?.consentChanges.listen(
+      (_) => _refresh(),
+    );
     widget.audio.addListener(_refresh);
   }
 
@@ -133,6 +137,7 @@ class _SettingsPageState extends State<SettingsPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _authChanges?.cancel();
+    _consentChanges?.cancel();
     widget.audio.removeListener(_refresh);
     super.dispose();
   }

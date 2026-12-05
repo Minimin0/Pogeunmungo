@@ -32,6 +32,8 @@ class FakePrivateData implements PrivateDataRepository {
 
   @override
   bool get consentConfirmed => consent;
+  @override
+  Stream<bool> get consentChanges => const Stream.empty();
 
   @override
   Future<Result<UserPreferences>> loadPreferences() async {

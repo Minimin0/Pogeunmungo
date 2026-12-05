@@ -22,11 +22,20 @@ flutter:
   uses-material-design: true
   assets:
     - assets/poc/audio/
+    - assets/audio/sfx/
     - assets/data/
     - assets/images/books/
     - assets/images/space/backgrounds/
     - assets/images/space/reading/
     - assets/images/characters/animation/frames/mongle/expression_neutral/
     - assets/images/characters/animation/frames/mongle/expression_sad/
+    - assets/images/characters/animation/frames/mongle/expression_happy/
+    - assets/images/characters/animation/frames/mongle/expression_think/
+    - assets/images/characters/animation/frames/mongle/greet/
+    - assets/images/characters/animation/frames/mongle/idle/
+    - assets/images/characters/animation/frames/mongle/nod/
+    - assets/images/characters/animation/frames/mongle/talk/
+    - assets/images/ui/lp_player/lp_disc_base_3x.png
+    - assets/images/ui/lp_player/lp_label_01_3x.png
     - assets/images/characters/animation/frames/visitor/idle_up/
     - assets/guest_journey/

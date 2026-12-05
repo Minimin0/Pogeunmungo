@@ -9,6 +9,7 @@ import '../data/memory_conversation_records.dart';
 import '../domain/conversation_message.dart';
 import '../domain/dialogue_machine.dart';
 import 'librarian_view_model.dart';
+import 'mongle_animation.dart';
 
 class LibrarianPage extends StatefulWidget {
   const LibrarianPage({
@@ -20,6 +21,8 @@ class LibrarianPage extends StatefulWidget {
     this.librarianAsset,
     this.onClose,
     this.onSaveConversation,
+    this.consentChanges,
+    this.consentConfirmed,
     super.key,
   });
 
@@ -33,6 +36,8 @@ class LibrarianPage extends StatefulWidget {
   final VoidCallback? onClose;
   final Future<Result<SavedConversation>> Function(List<ConversationMessage>)?
   onSaveConversation;
+  final Stream<bool>? consentChanges;
+  final bool Function()? consentConfirmed;
 
   @override
   State<LibrarianPage> createState() => _LibrarianPageState();
@@ -44,6 +49,8 @@ class _LibrarianPageState extends State<LibrarianPage> {
   bool _saveable = true;
   bool _saving = false;
   bool _saved = false;
+  bool _consentReady = false;
+  StreamSubscription<bool>? _consentSubscription;
   String? _saveError;
 
   @override
@@ -53,6 +60,11 @@ class _LibrarianPageState extends State<LibrarianPage> {
       playSpeech: widget.playSpeech,
       stopSpeech: widget.stopSpeech,
     );
+    _consentReady =
+        widget.consentConfirmed?.call() ?? widget.onSaveConversation != null;
+    _consentSubscription = widget.consentChanges?.listen((allowed) {
+      if (mounted) setState(() => _consentReady = allowed);
+    });
     _transcript.add(
       ConversationMessage(role: 'librarian', content: model.fullText),
     );
@@ -70,6 +82,7 @@ class _LibrarianPageState extends State<LibrarianPage> {
   @override
   void dispose() {
     model.dispose();
+    _consentSubscription?.cancel();
     super.dispose();
   }
 
@@ -85,7 +98,12 @@ class _LibrarianPageState extends State<LibrarianPage> {
             if (widget.librarianAsset != null) ...[
               SizedBox(
                 height: 180,
-                child: Image.asset(widget.librarianAsset!, fit: BoxFit.contain),
+                child: MongleAnimation(
+                  state: model.state,
+                  revealing: model.revealing,
+                  reducedMotion: model.reducedMotion,
+                  fallbackAsset: widget.librarianAsset!,
+                ),
               ),
               const SizedBox(height: 16),
             ],
@@ -112,6 +130,7 @@ class _LibrarianPageState extends State<LibrarianPage> {
             if (model.audioFailed) const Text('발화음을 재생하지 못했어요. 대화는 계속할 수 있어요.'),
             if (model.state == DialogueState.completed &&
                 _saveable &&
+                _consentReady &&
                 widget.onSaveConversation != null) ...[
               TextButton(
                 onPressed: _saving || _saved ? null : _saveConversation,

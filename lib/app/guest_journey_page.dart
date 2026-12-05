@@ -20,6 +20,8 @@ import '../features/space/presentation/space_view.dart';
 import '../features/space/presentation/space_view_model.dart';
 import '../shared/catalog/taxonomy.dart';
 import '../shared/space/interaction_id.dart';
+import '../shared/audio/sfx_id.dart';
+import '../shared/audio/sfx_scope.dart';
 import 'routes.dart';
 
 const _shop = 'assets/guest_journey/shop_empty.png';
@@ -44,12 +46,68 @@ class GuestJourneyPage extends StatefulWidget {
   State<GuestJourneyPage> createState() => _GuestJourneyPageState();
 }
 
-class _GuestJourneyPageState extends State<GuestJourneyPage> {
+class _GuestJourneyPageState extends State<GuestJourneyPage>
+    with WidgetsBindingObserver {
+  static const _shopIdleFrames = [
+    'assets/images/characters/animation/frames/mongle/idle/00.png',
+    'assets/images/characters/animation/frames/mongle/idle/01.png',
+    'assets/images/characters/animation/frames/mongle/idle/02.png',
+    'assets/images/characters/animation/frames/mongle/idle/03.png',
+  ];
   late EntranceViewModel _entrance = EntranceViewModel();
   late SpaceViewModel _space = _newSpace();
   bool _inside = false;
   bool _openingLibrarian = false;
   bool _openingRecommendation = false;
+  Timer? _shopMongleTimer;
+  int _shopMongleFrame = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_inside) _startShopMongle();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      _stopShopMongle();
+    } else if (state == AppLifecycleState.resumed && _inside) {
+      _startShopMongle();
+    }
+  }
+
+  void _startShopMongle() {
+    _stopShopMongle();
+    if (!_inside ||
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context)) {
+      _shopMongleFrame = 0;
+      return;
+    }
+    for (final frame in _shopIdleFrames) {
+      unawaited(precacheImage(AssetImage(frame), context));
+    }
+    _shopMongleTimer = Timer.periodic(const Duration(milliseconds: 360), (_) {
+      if (!mounted || !_inside) return;
+      setState(
+        () =>
+            _shopMongleFrame = (_shopMongleFrame + 1) % _shopIdleFrames.length,
+      );
+    });
+  }
+
+  void _stopShopMongle() {
+    _shopMongleTimer?.cancel();
+    _shopMongleTimer = null;
+  }
 
   SpaceViewModel _newSpace() => SpaceViewModel(
     movement: SpaceMovement(
@@ -77,14 +135,22 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stopShopMongle();
     _entrance.dispose();
     _space.dispose();
     super.dispose();
   }
 
-  void _enter(String _) => setState(() => _inside = true);
+  void _enter(String _) {
+    SfxScope.of(context).play(SfxId.doorBell);
+    setState(() => _inside = true);
+    _startShopMongle();
+  }
 
   void _leave() {
+    _stopShopMongle();
+    SfxScope.of(context).play(SfxId.doorClose);
     _space.dispose();
     _entrance.dispose();
     setState(() {
@@ -112,6 +178,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   void _openLibrarian() {
     if (_openingLibrarian) return;
     _openingLibrarian = true;
+    _stopShopMongle();
     final requestId = newConversationRequestId();
     Navigator.of(context)
         .push(
@@ -126,9 +193,19 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
                 for (final value in RestGoal.values) value.slug: value.label,
               },
               librarianAsset: _mongle,
-              playSpeech: () async {},
-              stopSpeech: () async {},
-              onSaveConversation: widget.privateData?.consentConfirmed == true
+              consentChanges: widget.privateData?.consentChanges,
+              consentConfirmed: () =>
+                  widget.privateData?.consentConfirmed == true,
+              playSpeech: () =>
+                  widget.audio?.play(
+                    AudioChannel.voice,
+                    'assets/audio/sfx/mongle_speech.wav',
+                  ) ??
+                  Future<void>.value(),
+              stopSpeech: () =>
+                  widget.audio?.stop(AudioChannel.voice) ??
+                  Future<void>.value(),
+              onSaveConversation: widget.privateData != null
                   ? (messages) => widget.privateData!.saveConversation(
                       requestId: requestId,
                       messages: messages,
@@ -143,7 +220,10 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
             ),
           ),
         )
-        .whenComplete(() => _openingLibrarian = false);
+        .whenComplete(() {
+          _openingLibrarian = false;
+          if (mounted && _inside) _startShopMongle();
+        });
   }
 
   void _openRecommendation(
@@ -153,6 +233,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   ) {
     if (_openingRecommendation) return;
     _openingRecommendation = true;
+    SfxScope.of(context).play(SfxId.bookPlace);
     Navigator.of(from)
         .push(
           MaterialPageRoute<void>(
@@ -172,6 +253,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   }
 
   void _openRest() {
+    _stopShopMongle();
     final audio =
         widget.audio ??
         AudioController({
@@ -198,6 +280,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
         )
         .whenComplete(() {
           timer.dispose();
+          if (mounted && _inside) _startShopMongle();
           if (widget.audio == null) {
             unawaited(audio.disposeAudio().catchError((Object _) {}));
           }
@@ -245,10 +328,10 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
             backgroundAsset: _shop,
             characterAsset: _visitor,
             obstacleAssets: const {0: _counter},
-            sceneImages: const [
+            sceneImages: [
               SpaceSceneImage(
-                asset: _mongle,
-                worldRect: Rect.fromLTWH(138.7, 280, 112.59, 154),
+                asset: _shopIdleFrames[_shopMongleFrame],
+                worldRect: const Rect.fromLTWH(138.7, 280, 112.59, 154),
               ),
             ],
           )

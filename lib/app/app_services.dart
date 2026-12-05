@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/audio/data/silent_audio_port.dart';
+import '../features/audio/data/just_audio_port.dart';
+import '../features/audio/data/audio_sfx_player.dart';
 import '../features/audio/domain/audio_controller.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/librarian/data/memory_conversation_records.dart';
@@ -15,6 +17,7 @@ import '../features/bookshelf/domain/bookshelf_repository.dart';
 import '../features/catalog/data/local_catalog_repository.dart';
 import '../features/catalog/domain/catalog_repository.dart';
 import '../features/settings/data/supabase_private_data_repository.dart';
+import '../shared/audio/sfx_player.dart';
 
 /// 화면들이 함께 쓰는 저장소 묶음. 앱이 하나를 만들어 소유하고 라우트가 읽는다.
 ///
@@ -30,8 +33,12 @@ class AppServices {
   }) {
     audio = AudioController({
       for (final channel in AudioChannel.values)
-        channel: const SilentAudioPort(),
+        channel:
+            channel == AudioChannel.effects || channel == AudioChannel.voice
+            ? JustAudioPort()
+            : const SilentAudioPort(),
     });
+    sfx = AudioSfxPlayer(audio);
     history = MemoryRecommendationHistory(
       catalog: historyCatalog ?? catalog,
       auth: auth,
@@ -74,6 +81,7 @@ class AppServices {
   final AuthRepository? auth;
   final PrivateDataRepository? privateData;
   late final AudioController audio;
+  late final SfxPlayer sfx;
   late final MemoryRecommendationHistory history;
   late final MemoryConversationRecords conversations;
 

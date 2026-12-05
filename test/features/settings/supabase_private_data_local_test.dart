@@ -21,7 +21,7 @@ void main() {
   test(
     'local product preferences and conversations isolate two users',
     () async {
-      expect(localUrl, 'http://127.0.0.1:55621');
+      expect(Uri.parse(localUrl).host, '127.0.0.1');
       const authOptions = AuthClientOptions(
         authFlowType: AuthFlowType.implicit,
       );
@@ -64,9 +64,15 @@ void main() {
           0,
         );
         final pendingResponse = Completer<HttpResponse>();
-        delayedServer.listen(
-          (request) => pendingResponse.complete(request.response),
-        );
+        delayedServer.listen((request) {
+          if (request.uri.path.contains('user_preferences') &&
+              !pendingResponse.isCompleted) {
+            pendingResponse.complete(request.response);
+          } else {
+            request.response.statusCode = 503;
+            request.response.close();
+          }
+        });
         final delayedClient = SupabaseClient(
           'http://127.0.0.1:${delayedServer.port}',
           localKey,

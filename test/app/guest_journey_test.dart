@@ -58,6 +58,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('휴식 공간'), findsOneWidget);
     expect(find.text('휴식 타이머가 꺼져 있어요.'), findsOneWidget);
+    await tester.ensureVisible(find.text('타이머 시작'));
+    await tester.pump();
     await tester.tap(find.text('타이머 시작'));
     await tester.pump();
     expect(find.text('타이머 취소'), findsOneWidget);
