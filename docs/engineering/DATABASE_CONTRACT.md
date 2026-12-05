@@ -72,3 +72,12 @@ erDiagram
 - 앱 번들은 아직 전부 `draft`이므로 서버 `books`는 도서 검수(교차 검토)가 끝난 뒤 시드한다. 지금 DB에는 도서 행이 없다.
 
 **검증(2026-12-05)**: Supabase CLI가 없어 `supabase/postgres:17.6.1.003` 컨테이너에 모든 마이그레이션을 순서대로 적용하고 pgTAP을 실행했다. Domain A 15/15, Domain B 25/25 통과. 이 컨테이너에는 GoTrue가 없어 `auth.sessions`·`auth.jwt()`·`auth.uid()`를 최소 스텁으로 만들었다. 따라서 **NOT RUN**: 실제 Supabase 스택(`supabase test db`, lint, advisors), 실제 Auth 세션을 쓴 Data API 보안 테스트, 동시 저장·철회 경합.
+
+## books 시드 (Domain B, 2026-12-05)
+
+- 파일: `supabase/seeds/books_reviewed.sql`. `tool/generate_books_seed.py`가 `assets/data/books.draft.json`의 reviewed 도서로 생성한다. JSON을 고치면 다시 생성한다(`test/data/books_seed_test.dart`가 어긋남을 잡는다).
+- 마이그레이션이 아니라 의도적으로 적용하는 데이터 적재 스크립트이다. `supabase/seed.sql`에 넣지 않은 이유는 pgTAP 테스트가 공개 도서 수를 고정 가정하기 때문이다.
+- 다시 실행해도 안전하다(upsert). `withdrawn_at`/`withdrawn_reason`은 갱신하지 않아 권리·안전 철회가 시드로 되살아나지 않는다.
+- 도서 ID·ISBN·`catalog_version`은 번들 JSON과 같다. 파일명과 버전의 `draft` 표기는 서버 적용 전에 정한다.
+- 검증(Docker `supabase/postgres:17.6.1.003`, GoTrue 스텁): 마이그레이션 3개 → 시드 2회 적용 후 15권, 게스트(anon)가 15권 조회, 로그인 사용자가 시드 도서를 책장에 보관, 미등록 ID·오래된 버전은 23514로 거절, 철회 후 재시드해도 철회 유지.
+- NOT RUN: 실제 `supabase test db`/lint/advisors, 실제 Auth API 세션 테스트, 운영 프로젝트 적용.
