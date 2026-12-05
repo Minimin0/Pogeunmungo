@@ -8,10 +8,16 @@ import '../domain/auth_snapshot.dart';
 import 'auth_view_model.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({required this.repository, this.onContinueAsGuest, super.key});
+  const AuthPage({
+    required this.repository,
+    this.onContinueAsGuest,
+    this.onAuthenticated,
+    super.key,
+  });
 
   final AuthRepository repository;
   final VoidCallback? onContinueAsGuest;
+  final VoidCallback? onAuthenticated;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -116,7 +122,12 @@ class _AuthPageState extends State<AuthPage> {
       model
           .submit(email: email.text, password: password.text, signUp: signUp)
           .then((success) {
-            if (mounted && success) password.clear();
+            if (mounted && success) {
+              password.clear();
+              if (model.snapshot.status == AuthStatus.authenticated) {
+                widget.onAuthenticated?.call();
+              }
+            }
           }),
     );
   }

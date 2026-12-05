@@ -39,16 +39,20 @@ class AppServices {
   ///
   /// 초안 도서는 검수 전이라 추천·탐색 목록에 나오지 않는다. 서버(Supabase)와
   /// 연동한 로그인 책장은 제품 DB 계약이 승인된 뒤 별도 구현으로 바꾼다.
-  factory AppServices.local() {
+  factory AppServices.local({AuthRepository? auth}) {
     final catalog = LocalCatalogRepository(
       loader: () => rootBundle.loadString(catalogAsset),
     );
     return AppServices(
       catalog: catalog,
+      auth: auth,
       historyCatalog: debugHistoryCatalog(),
       shelf: MemoryBookshelfRepository(
         catalog: catalog,
-        userChanges: const Stream<String?>.empty(),
+        userChanges:
+            auth?.changes.map((snapshot) => snapshot.userId) ??
+            const Stream<String?>.empty(),
+        initialUserId: auth?.current.userId,
       ),
     );
   }
