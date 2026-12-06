@@ -92,18 +92,21 @@ class _LibrarianPageState extends State<LibrarianPage> {
     body: LayoutBuilder(
       builder: (context, constraints) => Stack(
         children: [
-          const Positioned.fill(
-            child: Image(
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -constraints.maxHeight * 0.08,
+            child: const Image(
               image: AssetImage('assets/guest_journey/shop_empty.png'),
-              fit: BoxFit.cover,
+              fit: BoxFit.fitWidth,
             ),
           ),
           if (widget.librarianAsset != null)
             Positioned(
               left: 24,
               right: 24,
-              top: constraints.maxHeight * 0.16,
-              height: constraints.maxHeight * 0.39,
+              top: constraints.maxHeight * 0.13,
+              height: constraints.maxHeight * 0.43,
               child: ListenableBuilder(
                 listenable: model,
                 builder: (context, _) => MongleAnimation(
@@ -114,10 +117,21 @@ class _LibrarianPageState extends State<LibrarianPage> {
                 ),
               ),
             ),
+          if (widget.librarianAsset != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: constraints.maxHeight * 0.395,
+              height: constraints.maxHeight * 0.18,
+              child: Image.asset(
+                'assets/guest_journey/counter_labeled.png',
+                fit: BoxFit.contain,
+              ),
+            ),
           Positioned(
             left: 0,
             right: 0,
-            top: 0,
+            top: -10,
             child: SafeArea(
               bottom: false,
               child: Padding(
@@ -131,23 +145,31 @@ class _LibrarianPageState extends State<LibrarianPage> {
                       style: IconButton.styleFrom(
                         backgroundColor: AppColors.surface,
                         minimumSize: const Size(48, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Container(
                         margin: const EdgeInsets.symmetric(horizontal: 8),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.ink,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Column(
                           mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               '몽글과 이야기',
                               style: TextStyle(
                                 color: AppColors.surface,
+                                fontSize: 22,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -155,7 +177,7 @@ class _LibrarianPageState extends State<LibrarianPage> {
                               '편한 만큼만 이야기해요',
                               style: TextStyle(
                                 color: AppColors.line,
-                                fontSize: 12,
+                                fontSize: 13,
                               ),
                             ),
                           ],
@@ -176,6 +198,9 @@ class _LibrarianPageState extends State<LibrarianPage> {
                         style: IconButton.styleFrom(
                           backgroundColor: AppColors.surface,
                           minimumSize: const Size(48, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
                         ),
                       ),
                     ),
@@ -187,7 +212,7 @@ class _LibrarianPageState extends State<LibrarianPage> {
           Align(
             alignment: Alignment.bottomCenter,
             child: Container(
-              height: constraints.maxHeight * 0.49,
+              height: constraints.maxHeight * 0.475,
               decoration: const BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
@@ -199,9 +224,19 @@ class _LibrarianPageState extends State<LibrarianPage> {
                   builder: (context, _) => ListView(
                     padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
                     children: [
-                      Text(
-                        '몽글 사서',
-                        style: Theme.of(context).textTheme.titleMedium,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '몽글 사서',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          Text(
+                            _saved ? '저장됨' : '저장 안 함',
+                            style: const TextStyle(color: AppColors.walnut),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Semantics(
@@ -214,6 +249,13 @@ class _LibrarianPageState extends State<LibrarianPage> {
                           ),
                         ),
                       ),
+                      if (model.state == DialogueState.purposeSelection) ...[
+                        const SizedBox(height: 8),
+                        const Text(
+                          '지금의 마음을 편한 방식으로 전해 주세요.',
+                          style: TextStyle(color: AppColors.walnut),
+                        ),
+                      ],
                       if (model.revealing)
                         TextButton(
                           onPressed: model.skip,
@@ -264,9 +306,9 @@ class _LibrarianPageState extends State<LibrarianPage> {
   Iterable<Widget> _choices() sync* {
     switch (model.state) {
       case DialogueState.greeting:
-        yield _button('이야기 시작하기', DialogueEventType.begin);
+        yield _button('이야기 시작하기', DialogueEventType.begin, primary: true);
       case DialogueState.purposeSelection:
-        yield _button('이야기 나누기', DialogueEventType.talk);
+        yield _button('이야기 나누기', DialogueEventType.talk, primary: true);
         yield _button('책 한 권 만나기', DialogueEventType.quickBook);
         yield _button('말하지 않고 쉬기', DialogueEventType.declineToTalk);
       case DialogueState.emotionInput:
@@ -293,14 +335,32 @@ class _LibrarianPageState extends State<LibrarianPage> {
     }
   }
 
-  Widget _button(String label, DialogueEventType type, {String? choiceId}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: AppButton(
-          label: label,
-          onPressed: () => _choose(type, choiceId: choiceId, label: label),
-        ),
-      );
+  Widget _button(
+    String label,
+    DialogueEventType type, {
+    String? choiceId,
+    bool primary = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: FilledButton.icon(
+      onPressed: () => _choose(type, choiceId: choiceId, label: label),
+      icon: Icon(switch (type) {
+        DialogueEventType.begin ||
+        DialogueEventType.talk => Icons.chat_bubble_outline,
+        DialogueEventType.quickBook => Icons.menu_book_outlined,
+        DialogueEventType.declineToTalk => Icons.weekend_outlined,
+        _ => Icons.arrow_forward,
+      }),
+      label: Text(label),
+      style: FilledButton.styleFrom(
+        backgroundColor: primary ? AppColors.apricot : AppColors.surface,
+        foregroundColor: AppColors.ink,
+        minimumSize: const Size(double.infinity, 48),
+        side: primary ? null : const BorderSide(color: AppColors.line),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+  );
 
   void _choose(DialogueEventType type, {String? choiceId, String? label}) {
     if (!model.choose(DialogueEvent(type, choiceId: choiceId))) return;

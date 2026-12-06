@@ -43,10 +43,19 @@ void main() {
         find.image(const AssetImage('assets/guest_journey/shop_empty.png')),
         findsOneWidget,
       );
+      expect(
+        find.image(
+          const AssetImage('assets/guest_journey/counter_labeled.png'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byTooltip('대화 닫기'), findsOneWidget);
       expect(find.byKey(const ValueKey('mongle_idle_0')), findsOneWidget);
       await tester.tap(find.text('이야기 시작하기'));
       await tester.pump();
+      expect(find.text('어서 오세요,\n오늘은 어떻게 보내고 싶나요?'), findsOneWidget);
+      expect(find.text('저장 안 함'), findsOneWidget);
+      expect(find.text('지금의 마음을 편한 방식으로 전해 주세요.'), findsOneWidget);
       await tester.tap(find.text('이야기 나누기'));
       await tester.pump();
       await tester.scrollUntilVisible(find.text('다시 시작하고 싶을 때'), 160);
