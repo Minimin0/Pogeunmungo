@@ -224,9 +224,19 @@ class _LibrarianPageState extends State<LibrarianPage> {
                   builder: (context, _) => ListView(
                     padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
                     children: [
-                      Text(
-                        '몽글 사서',
-                        style: Theme.of(context).textTheme.titleMedium,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '몽글 사서',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          Text(
+                            _saved ? '저장됨' : '저장 안 함',
+                            style: const TextStyle(color: AppColors.walnut),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Semantics(
@@ -239,6 +249,13 @@ class _LibrarianPageState extends State<LibrarianPage> {
                           ),
                         ),
                       ),
+                      if (model.state == DialogueState.purposeSelection) ...[
+                        const SizedBox(height: 8),
+                        const Text(
+                          '지금의 마음을 편한 방식으로 전해 주세요.',
+                          style: TextStyle(color: AppColors.walnut),
+                        ),
+                      ],
                       if (model.revealing)
                         TextButton(
                           onPressed: model.skip,

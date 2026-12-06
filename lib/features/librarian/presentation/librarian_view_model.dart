@@ -27,7 +27,7 @@ class LibrarianViewModel extends ChangeNotifier {
   bool get revealing => _timer != null;
   String get fullText => switch (state) {
     DialogueState.greeting => '안녕하세요. 편하게 둘러보셔도 좋아요.',
-    DialogueState.purposeSelection => '어떻게 시간을 보내고 싶으세요?',
+    DialogueState.purposeSelection => '어서 오세요,\n오늘은 어떻게 보내고 싶나요?',
     DialogueState.emotionInput => '지금 기분을 골라도 좋고, 말하지 않아도 괜찮아요.',
     DialogueState.clarification => '오늘은 어떤 쉼을 원하세요?',
     DialogueState.recommendation => '어울리는 책 한 권을 찾아볼게요.',
