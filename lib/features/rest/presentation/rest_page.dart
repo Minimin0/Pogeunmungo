@@ -34,9 +34,10 @@ class RestPage extends StatefulWidget {
 class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
   static const _lpDisc = 'assets/images/ui/lp_player/lp_disc_base_3x.png';
   static const _lpLabel = 'assets/images/ui/lp_player/lp_label_01_3x.png';
+  static const _timerChoices = [15, 30, 60];
+  late Duration _selectedTimerDuration = widget.timerDuration;
   AudioController get audio => widget.audio;
   RestTimer get timer => widget.timer;
-  Duration get timerDuration => widget.timerDuration;
   String? get backgroundAsset => widget.backgroundAsset;
   String? get musicSourceId => widget.musicSourceId;
   String? get natureSourceId => widget.natureSourceId;
@@ -158,23 +159,61 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
                             ),
                           ),
                           const SizedBox(height: 16),
+                          const Text('휴식 타이머'),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final minutes in _timerChoices)
+                                ChoiceChip(
+                                  label: Text('$minutes분'),
+                                  selected:
+                                      _selectedTimerDuration.inMinutes ==
+                                      minutes,
+                                  onSelected:
+                                      timer.endsAt != null || timer.isPaused
+                                      ? null
+                                      : (_) => setState(() {
+                                          _selectedTimerDuration = Duration(
+                                            minutes: minutes,
+                                          );
+                                        }),
+                                ),
+                            ],
+                          ),
                           Text(
-                            timer.endsAt == null
-                                ? '휴식 타이머가 꺼져 있어요.'
-                                : '종료 예정: ${TimeOfDay.fromDateTime(timer.endsAt!.toLocal()).format(context)}',
+                            timer.isPaused
+                                ? '타이머 일시정지: ${(timer.remaining.inSeconds + 59) ~/ 60}분 남음'
+                                : timer.endsAt != null
+                                ? '종료 예정: ${TimeOfDay.fromDateTime(timer.endsAt!.toLocal()).format(context)}'
+                                : timer.completed
+                                ? '휴식 타이머가 종료됐어요.'
+                                : '휴식 타이머가 꺼져 있어요.',
                           ),
                           AppButton(
-                            label: timer.endsAt == null ? '타이머 시작' : '타이머 취소',
+                            label: timer.isPaused
+                                ? '타이머 재개'
+                                : timer.endsAt == null
+                                ? '타이머 시작'
+                                : '타이머 일시정지',
                             onPressed: () {
-                              if (timer.endsAt == null) {
-                                timer.start(timerDuration);
-                                audio.setEndsAt(timer.endsAt);
+                              if (timer.isPaused) {
+                                timer.resume();
+                              } else if (timer.endsAt == null) {
+                                timer.start(_selectedTimerDuration);
                               } else {
-                                timer.cancel();
-                                audio.setEndsAt(null);
+                                timer.pause();
                               }
+                              audio.setEndsAt(timer.endsAt);
                             },
                           ),
+                          if (timer.endsAt != null || timer.isPaused)
+                            TextButton(
+                              onPressed: () {
+                                timer.cancel();
+                                audio.setEndsAt(null);
+                              },
+                              child: const Text('타이머 취소'),
+                            ),
                           if (timer.errorCode != null)
                             const Text('타이머 종료 후 오디오를 멈추지 못했어요.'),
                         ],

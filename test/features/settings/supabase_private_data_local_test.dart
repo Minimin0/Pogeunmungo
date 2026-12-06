@@ -185,6 +185,10 @@ void main() {
           (await repo.setConsent(true)).valueOrNull?.saveConversations,
           isTrue,
         );
+        for (var i = 0; i < 50 && !repo.consentConfirmed; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        expect(repo.consentConfirmed, isTrue);
         final saved = await repo.saveConversation(
           requestId: requestId,
           messages: const [

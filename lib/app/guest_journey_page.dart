@@ -280,10 +280,12 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
           for (final channel in AudioChannel.values)
             channel: const SilentAudioPort(),
         });
+    // shortcut: timer stays in this route; persist it after background policy is approved.
     final timer = RestTimer(
       onFinished: () async {
         await audio.stop(AudioChannel.music);
         await audio.stop(AudioChannel.nature);
+        audio.setEndsAt(null);
       },
     );
     Navigator.of(context)
@@ -293,7 +295,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
             builder: (_) => RestPage(
               audio: audio,
               timer: timer,
-              timerDuration: const Duration(minutes: 10),
+              timerDuration: const Duration(minutes: 15),
               backgroundAsset: _rest,
             ),
           ),
