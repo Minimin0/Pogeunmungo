@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme.dart';
 import '../../../shared/app_button.dart';
 import '../../audio/domain/audio_controller.dart';
 import '../domain/rest_timer.dart';
@@ -65,57 +66,127 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('휴식 공간')),
-    body: Stack(
-      children: [
-        if (backgroundAsset != null)
-          Positioned.fill(
-            child: Image.asset(backgroundAsset!, fit: BoxFit.cover),
-          ),
-        if (backgroundAsset != null)
-          Positioned.fill(
-            child: ColoredBox(color: Colors.white.withValues(alpha: 0.75)),
-          ),
-        SafeArea(
-          child: ListenableBuilder(
-            listenable: Listenable.merge([audio, timer]),
-            builder: (context, _) => ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                const Text('편하게 쉬어가세요.'),
-                const SizedBox(height: 20),
-                _channel('음악', AudioChannel.music, musicSourceId),
-                _channel('자연음', AudioChannel.nature, natureSourceId),
-                SwitchListTile(
-                  title: const Text('전체 음소거'),
-                  value: audio.stateOf(AudioChannel.music).muted,
-                  onChanged: (value) => _run(audio.setMuted(value)),
+    body: LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        children: [
+          if (backgroundAsset case final asset?)
+            Positioned.fill(child: Image.asset(asset, fit: BoxFit.cover)),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Material(
+                      color: AppColors.surface,
+                      shape: const CircleBorder(),
+                      child: BackButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.ink,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '나만의 방',
+                              style: TextStyle(
+                                color: AppColors.surface,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              '천천히 쉬어가세요',
+                              style: TextStyle(color: AppColors.line),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  timer.endsAt == null
-                      ? '휴식 타이머가 꺼져 있어요.'
-                      : '종료 예정: ${TimeOfDay.fromDateTime(timer.endsAt!.toLocal()).format(context)}',
-                ),
-                AppButton(
-                  label: timer.endsAt == null ? '타이머 시작' : '타이머 취소',
-                  onPressed: () {
-                    if (timer.endsAt == null) {
-                      timer.start(timerDuration);
-                      audio.setEndsAt(timer.endsAt);
-                    } else {
-                      timer.cancel();
-                      audio.setEndsAt(null);
-                    }
-                  },
-                ),
-                if (timer.errorCode != null)
-                  const Text('타이머 종료 후 오디오를 멈추지 못했어요.'),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              height: constraints.maxHeight * 0.43,
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([audio, timer]),
+                  builder: (context, _) => SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '휴식 공간',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const Text('음악을 고르고 편안한 시간을 보내세요.'),
+                          const SizedBox(height: 20),
+                          _channel('음악', AudioChannel.music, musicSourceId),
+                          _channel('자연음', AudioChannel.nature, natureSourceId),
+                          Material(
+                            color: Colors.transparent,
+                            child: SwitchListTile(
+                              title: const Text('전체 음소거'),
+                              value: audio.stateOf(AudioChannel.music).muted,
+                              onChanged: (value) => _run(audio.setMuted(value)),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            timer.endsAt == null
+                                ? '휴식 타이머가 꺼져 있어요.'
+                                : '종료 예정: ${TimeOfDay.fromDateTime(timer.endsAt!.toLocal()).format(context)}',
+                          ),
+                          AppButton(
+                            label: timer.endsAt == null ? '타이머 시작' : '타이머 취소',
+                            onPressed: () {
+                              if (timer.endsAt == null) {
+                                timer.start(timerDuration);
+                                audio.setEndsAt(timer.endsAt);
+                              } else {
+                                timer.cancel();
+                                audio.setEndsAt(null);
+                              }
+                            },
+                          ),
+                          if (timer.errorCode != null)
+                            const Text('타이머 종료 후 오디오를 멈추지 못했어요.'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -125,6 +196,12 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label),
+        if (sourceId == null)
+          Text(
+            channel == AudioChannel.music
+                ? '아직 선택한 LP가 없어요.'
+                : '사용 가능한 자연음이 아직 없어요.',
+          ),
         if (channel == AudioChannel.music)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),

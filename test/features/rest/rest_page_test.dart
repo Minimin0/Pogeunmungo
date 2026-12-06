@@ -5,6 +5,41 @@ import 'package:pogeunmungo/features/rest/domain/rest_timer.dart';
 import 'package:pogeunmungo/features/rest/presentation/rest_page.dart';
 
 void main() {
+  testWidgets(
+    'personal room keeps its background and starts silent on a small phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 667);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final audio = AudioController({
+        for (final channel in AudioChannel.values) channel: FakeRestPort(),
+      });
+      final timer = RestTimer(onFinished: () async {});
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RestPage(
+            audio: audio,
+            timer: timer,
+            timerDuration: const Duration(minutes: 10),
+            backgroundAsset: 'assets/guest_journey/rest_room.png',
+          ),
+        ),
+      );
+      expect(find.text('나만의 방'), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.text('아직 선택한 LP가 없어요.'), findsOneWidget);
+      expect(
+        tester.widget<Image>(find.byType(Image).first).image,
+        const AssetImage('assets/guest_journey/rest_room.png'),
+      );
+      expect(audio.stateOf(AudioChannel.music).phase, AudioPhase.idle);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      timer.dispose();
+    },
+  );
+
   testWidgets('rest controls work with synthetic sources and absolute timer', (
     tester,
   ) async {
@@ -34,6 +69,8 @@ void main() {
           .onPressed,
       isNull,
     );
+    await tester.ensureVisible(find.text('자연음 재생'));
+    await tester.pump();
     await tester.tap(find.text('자연음 재생'));
     await tester.pump();
     expect(audio.stateOf(AudioChannel.nature).phase, AudioPhase.playing);

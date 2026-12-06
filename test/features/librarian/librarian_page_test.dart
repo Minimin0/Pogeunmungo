@@ -43,6 +43,12 @@ void main() {
         find.image(const AssetImage('assets/guest_journey/shop_empty.png')),
         findsOneWidget,
       );
+      expect(
+        find.image(
+          const AssetImage('assets/guest_journey/counter_labeled.png'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byTooltip('대화 닫기'), findsOneWidget);
       expect(find.byKey(const ValueKey('mongle_idle_0')), findsOneWidget);
       await tester.tap(find.text('이야기 시작하기'));
