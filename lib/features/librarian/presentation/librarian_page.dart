@@ -114,6 +114,17 @@ class _LibrarianPageState extends State<LibrarianPage> {
                 ),
               ),
             ),
+          if (widget.librarianAsset != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: constraints.maxHeight * 0.38,
+              height: constraints.maxHeight * 0.18,
+              child: Image.asset(
+                'assets/guest_journey/counter_labeled.png',
+                fit: BoxFit.contain,
+              ),
+            ),
           Positioned(
             left: 0,
             right: 0,
