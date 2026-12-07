@@ -127,10 +127,11 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
           Align(
             alignment: Alignment.bottomCenter,
             child: Container(
-              height: constraints.maxHeight * 0.43,
+              height: constraints.maxHeight * 0.55,
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               decoration: const BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                borderRadius: BorderRadius.all(Radius.circular(36)),
               ),
               child: SafeArea(
                 top: false,
@@ -231,41 +232,93 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
 
   Widget _channel(String label, AudioChannel channel, String? sourceId) {
     final state = audio.stateOf(channel);
+    final isMusic = channel == AudioChannel.music;
+    final playing = state.phase == AudioPhase.playing;
+    final status = sourceId == null
+        ? '꺼짐'
+        : playing
+        ? '재생 중'
+        : state.phase == AudioPhase.paused
+        ? '일시정지'
+        : '재생 대기';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label),
+        Row(
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
+            const Spacer(),
+            if (!isMusic)
+              Text(status, style: const TextStyle(color: AppColors.walnut)),
+          ],
+        ),
         if (sourceId == null)
-          Text(
-            channel == AudioChannel.music
-                ? '아직 선택한 LP가 없어요.'
-                : '사용 가능한 자연음이 아직 없어요.',
-          ),
-        if (channel == AudioChannel.music)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: _LpDisc(
-              discAsset: _lpDisc,
-              labelAsset: _lpLabel,
-              playing: sourceId != null && state.phase == AudioPhase.playing,
-              reducedMotion:
-                  MediaQuery.disableAnimationsOf(context) ||
-                  MediaQuery.accessibleNavigationOf(context),
+          Text(isMusic ? '아직 선택한 LP가 없어요.' : '사용 가능한 자연음이 아직 없어요.'),
+        if (isMusic)
+          // 시안(F01)의 LP 카드: 디스크, 상태, 상태에 따른 재생 표시.
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFE6D8),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(
+              children: [
+                _LpDisc(
+                  discAsset: _lpDisc,
+                  labelAsset: _lpLabel,
+                  playing: sourceId != null && playing,
+                  reducedMotion:
+                      MediaQuery.disableAnimationsOf(context) ||
+                      MediaQuery.accessibleNavigationOf(context),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        sourceId == null ? 'LP 없음' : '휴식 음악',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      Text(
+                        status,
+                        style: const TextStyle(color: AppColors.walnut),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        AppButton(
-          label: state.phase == AudioPhase.playing
-              ? '$label 일시정지'
-              : '$label 재생',
+        _channelButton(
+          label: playing ? '$label 일시정지' : '$label 재생',
+          icon: playing
+              ? Icons.pause_rounded
+              : isMusic
+              ? Icons.music_note_rounded
+              : Icons.play_arrow_rounded,
+          primary: isMusic,
           onPressed: sourceId == null
               ? null
               : () {
-                  if (channel == AudioChannel.music &&
-                      state.phase == AudioPhase.idle) {
+                  if (isMusic && state.phase == AudioPhase.idle) {
                     SfxScope.of(context).play(SfxId.lpStart);
                   }
                   _run(
-                    state.phase == AudioPhase.playing
+                    playing
                         ? audio.pause(channel)
                         : state.phase == AudioPhase.paused
                         ? audio.resume(channel)
@@ -273,8 +326,7 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
                   );
                 },
         ),
-        if (state.phase == AudioPhase.playing ||
-            state.phase == AudioPhase.paused)
+        if (playing || state.phase == AudioPhase.paused)
           TextButton(
             onPressed: () => _run(audio.stop(channel)),
             child: Text('$label 정지'),
@@ -291,6 +343,45 @@ class _RestPageState extends State<RestPage> with WidgetsBindingObserver {
       ],
     );
   }
+
+  /// 시안(F01)처럼 음악은 살구색, 자연음은 밝은 면에 테두리로 그린다.
+  Widget _channelButton({
+    required String label,
+    required IconData icon,
+    required bool primary,
+    required VoidCallback? onPressed,
+  }) => SizedBox(
+    width: double.infinity,
+    height: 56,
+    child: FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: primary ? AppColors.apricot : AppColors.surface,
+        foregroundColor: AppColors.ink,
+        disabledBackgroundColor: AppColors.line.withValues(alpha: 0.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+          side: primary
+              ? BorderSide.none
+              : const BorderSide(color: AppColors.line),
+        ),
+        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: ExcludeSemantics(child: Icon(icon)),
+            ),
+          ),
+          Text(label),
+        ],
+      ),
+    ),
+  );
 
   void _run(Future<void> action) {
     // AudioController exposes failures in AudioState for the visible retry UI.
