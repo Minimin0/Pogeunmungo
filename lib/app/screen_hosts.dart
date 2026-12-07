@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../features/audio/domain/audio_controller.dart';
 import '../features/audio/domain/scene_audio.dart';
-import '../features/rest/domain/rest_timer.dart';
-import '../features/rest/presentation/rest_page.dart';
+import '../features/audio/domain/audio_controller.dart';
+import '../features/rest/presentation/my_room_page.dart';
+import '../features/together/presentation/together_page.dart';
 
 import '../features/book_card/presentation/book_card_screen.dart';
 import '../features/book_card/presentation/book_card_view_model.dart';
@@ -152,32 +152,33 @@ Widget bookshelfPage(AppServices services) => _Host<BookshelfViewModel>(
   ),
 );
 
-/// 나만의 방(휴식). 앱이 공유하는 [AudioController]를 그대로 쓰고 타이머는 이 화면이 소유한다.
+/// 나만의 방(F01~F07). 앱이 공유하는 [AudioController]를 그대로 쓴다.
 ///
-/// 장면 BGM이 켜져 있었다면 휴식 화면이 음악 채널을 쓰는 동안 끄고, 화면이 완전히 사라진
-/// 뒤(휴식 화면 dispose의 stop 이후)에 이전 장면을 되돌린다.
-Widget restPage(AppServices services) => _RestHost(services: services);
+/// 장면 BGM이 켜져 있었다면 나만의 방이 음악 채널을 쓰는 동안 끄고, 화면이 완전히 사라진
+/// 뒤(화면 dispose의 stop 이후)에 이전 장면을 되돌린다.
+Widget restPage(AppServices services) => _RestHost(
+  services: services,
+  builder: (audio) => MyRoomPage(audio: audio),
+);
+
+/// 함께 듣는 방(G01~G05). 나만의 방과 같은 소리 채널·장면 복원 규칙을 쓴다.
+Widget togetherPage(AppServices services) => _RestHost(
+  services: services,
+  builder: (audio) => TogetherPage(audio: audio),
+);
 
 class _RestHost extends StatefulWidget {
-  const _RestHost({required this.services});
+  const _RestHost({required this.services, required this.builder});
 
   final AppServices services;
+  final Widget Function(AudioController audio) builder;
 
   @override
   State<_RestHost> createState() => _RestHostState();
 }
 
 class _RestHostState extends State<_RestHost> {
-  static const _background = 'assets/guest_journey/rest_room.png';
   late final AudioScene? _previousScene = widget.services.sceneAudio.current;
-  late final RestTimer _timer = RestTimer(
-    onFinished: () async {
-      final audio = widget.services.audio;
-      await audio.stop(AudioChannel.music);
-      await audio.stop(AudioChannel.nature);
-      audio.setEndsAt(null);
-    },
-  );
 
   @override
   void initState() {
@@ -189,11 +190,10 @@ class _RestHostState extends State<_RestHost> {
 
   @override
   void dispose() {
-    _timer.dispose();
     final scene = _previousScene;
     if (scene != null) {
       final sceneAudio = widget.services.sceneAudio;
-      // 같은 프레임에 일어나는 RestPage.dispose 의 stop 이 끝난 뒤에 되돌린다.
+      // 같은 프레임에 일어나는 MyRoomPage.dispose 의 stop 이 끝난 뒤에 되돌린다.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (sceneAudio.current == null) unawaited(sceneAudio.enter(scene));
       });
@@ -202,15 +202,5 @@ class _RestHostState extends State<_RestHost> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final track = SceneAudio.defaultTracks[AudioScene.rest]!;
-    return RestPage(
-      audio: widget.services.audio,
-      timer: _timer,
-      timerDuration: const Duration(minutes: 15),
-      musicSourceId: track.music,
-      natureSourceId: track.nature,
-      backgroundAsset: _background,
-    );
-  }
+  Widget build(BuildContext context) => widget.builder(widget.services.audio);
 }

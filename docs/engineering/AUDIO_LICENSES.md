@@ -1,6 +1,6 @@
 # 오디오 음원 출처와 라이선스
 
-최종 갱신: 2026-12-05 (노대영, 도메인 B)
+최종 갱신: 2026-12-07 (노대영, 도메인 B)
 
 ## 요약
 
@@ -17,6 +17,8 @@
 | `assets/audio/music/librarian_bgm.wav` | 사서 BGM | 자체 합성 | 제약 없음 | **임시** |
 | `assets/audio/music/rest_music.wav` | 휴식 음악 | 자체 합성 | 제약 없음 | **임시** |
 | `assets/audio/music/rest_nature.wav` | 휴식 자연음(빗소리) | 자체 합성 | 제약 없음 | **임시** |
+| `assets/audio/music/lp_01.wav` ~ `lp_06.wav` | 나만의 방 LP 6곡(곡명·아티스트는 예시) | 자체 합성 | 제약 없음 | **임시** |
+| `assets/audio/music/nature_bird.wav`, `nature_wind.wav`, `nature_stream.wav` | 나만의 방 자연음 새소리·바람·계곡물(빗소리는 `rest_nature.wav` 재사용) | 자체 합성 | 제약 없음 | **임시** |
 | `assets/audio/sfx/mongle_speech.wav` | 몽글 말소리 | 도메인 A 제공 | **미확인** | 최민 확인 필요 |
 | `assets/poc/audio/*.wav` | PoC 시험음 | 도메인 A/초기 PoC | **미확인** | 최민 확인 필요 |
 

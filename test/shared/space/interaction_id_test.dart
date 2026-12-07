@@ -3,13 +3,14 @@ import 'package:pogeunmungo/shared/space/interaction_id.dart';
 
 void main() {
   group('InteractionId', () {
-    test('lists the six stable interaction areas', () {
+    test('lists the seven stable interaction areas', () {
       expect(InteractionId.values.map((i) => i.id), [
         'librarianCounter',
         'emotionShelf',
         'readingDesk',
         'myBookshelf',
         'myRoom',
+        'togetherRoom',
         'exit',
       ]);
     });
@@ -34,6 +35,7 @@ void main() {
         InteractionId.readingDesk: 'readingDesk',
         InteractionId.myBookshelf: 'myBookshelf',
         InteractionId.myRoom: 'myRoom',
+        InteractionId.togetherRoom: 'togetherRoom',
         InteractionId.exit: 'exit',
       };
       for (final entry in frozenIds.entries) {

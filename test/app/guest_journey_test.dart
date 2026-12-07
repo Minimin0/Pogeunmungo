@@ -9,6 +9,7 @@ import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart'
 import 'package:pogeunmungo/features/recommendation/data/debug_catalog.dart';
 import 'package:pogeunmungo/features/recommendation/presentation/recommendation_page.dart';
 import 'package:pogeunmungo/features/space/presentation/space_view.dart';
+import 'package:pogeunmungo/features/together/presentation/together_page.dart';
 import 'package:pogeunmungo/features/space/domain/world_point.dart';
 import 'package:pogeunmungo/features/space/domain/world_viewport.dart';
 import 'package:pogeunmungo/shared/catalog/book.dart';
@@ -88,19 +89,49 @@ void main() {
     await tester.tap(find.text('휴식 공간으로 가기'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('휴식 공간'), findsOneWidget);
-    expect(find.text('휴식 타이머가 꺼져 있어요.'), findsOneWidget);
-    await tester.ensureVisible(find.text('타이머 시작'));
-    await tester.pump();
-    await tester.tap(find.text('타이머 시작'));
-    await tester.pump();
-    expect(find.text('타이머 취소'), findsOneWidget);
+    expect(find.text('나만의 방'), findsOneWidget);
+    expect(find.text('LP를 골라 보세요'), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton).last);
+    await tester.tap(find.byKey(const Key('my_room_back')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('서점으로 돌아가기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SpaceView), findsOneWidget);
+  });
+
+  testWidgets('서점 왼쪽 아래 접근 영역에서 함께 듣는 방에 들어갔다 돌아온다', (tester) async {
+    final services = _services();
+    addTearDown(services.dispose);
+    await tester.pumpWidget(PogeunmungoApp(services: services));
+    await tester.tap(find.byKey(const Key('entrance_enter')));
+    await tester.pump();
+    final space = tester.widget<SpaceView>(find.byType(SpaceView));
+    final viewport = WorldViewport.following(
+      worldSize: space.viewModel.movement.layout.worldSize,
+      viewportSize: tester.getSize(find.byType(SpaceView)),
+      focus: space.viewModel.position,
+      zoom: space.cameraZoom,
+    );
+    final destination = viewport.worldToScreen(const WorldPoint(75, 650));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(SpaceView)) +
+          Offset(destination.dx, destination.dy),
+    );
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(space.viewModel.nearbyInteractionId, 'togetherRoom');
+    await tester.tap(find.byKey(const Key('space_interact_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(TogetherPage), findsOneWidget);
+    expect(find.text('입장하기'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('together_back')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));

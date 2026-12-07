@@ -8,6 +8,21 @@ import '../../features/space/presentation/character_sprites.dart';
 class AppAssets {
   const AppAssets._();
 
+  /// 나만의 방(F01)·함께 듣는 방 배경. 큰 창으로 계곡/산이 보이는 사용자 제작 로컬 에셋이다.
+  static const myRoomValley =
+      'assets/images/space/backgrounds/my_room_valley.png';
+  static const myRoomMountain =
+      'assets/images/space/backgrounds/my_room_mountain.png';
+
+  /// 함께 듣는 방(G02)에 모인 방문객 5색. 앞모습 대기 자세 1장씩이다.
+  static const crowdVisitors = <String>[
+    'assets/images/characters/visitors/v1_blue_pink_down.png',
+    'assets/images/characters/visitors/v2_yellow_cream_down.png',
+    'assets/images/characters/visitors/v3_rose_sage_down.png',
+    'assets/images/characters/visitors/v4_green_orange_down.png',
+    'assets/images/characters/visitors/v5_lilac_mint_down.png',
+  ];
+
   static const readingCornerBackground =
       'assets/images/space/backgrounds/reading_corner.png';
 
@@ -56,6 +71,9 @@ class AppAssets {
 
   /// 등록 점검용 전체 목록.
   static final all = <String>{
+    myRoomValley,
+    myRoomMountain,
+    ...crowdVisitors,
     readingCornerBackground,
     readingOpenBook,
     shopBackground,

@@ -63,13 +63,13 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('space_menu_myRoom')));
     await settle();
-    expect(find.text('휴식 공간'), findsOneWidget);
+    expect(find.text('나만의 방'), findsOneWidget);
     expect(
       audio.stateOf(AudioChannel.music).phase,
       isNot(AudioPhase.playing),
       reason: '휴식 화면이 음악을 직접 다룬다',
     );
-    expect(find.text('음악 재생'), findsOneWidget, reason: '휴식 음원이 연결돼 있다');
+    expect(find.text('LP를 골라 보세요'), findsOneWidget, reason: '나만의 방 LP 바');
 
     await tester.pageBack();
     await settle();

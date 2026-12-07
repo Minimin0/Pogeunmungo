@@ -60,10 +60,10 @@ void main() {
 
     await tester.tap(find.byKey(const Key('space_menu_toggle')));
     await tester.pump();
-    await tester.tap(find.text('휴식'));
+    await tester.tap(find.text('나만의 방'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('휴식 공간'), findsOneWidget);
+    expect(find.text('나만의 방'), findsOneWidget);
     await tester.pageBack();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

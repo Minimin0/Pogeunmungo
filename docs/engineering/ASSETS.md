@@ -64,3 +64,16 @@
 LP 원본 7개는 `Pogeunmungo_Assets/ASSET_MANIFEST.csv`의 SHA-256과 대조했다. 현재 단일 LP 슬롯에 필요한 디스크 `lp_disc_base_3x.png`(360×360, SHA-256 `b82dafa09e0acbf3bd6fda45288bf8c376b020cfa936edab23adcb4bb11304b8`)와 라벨 `lp_label_01_3x.png`(120×120, SHA-256 `e7e9a29eed5a0f36f3d54b28b21acd859d923e3e171075c1dd079b756bd799e5`)만 `assets/images/ui/lp_player/`에 복사했다. 두 이미지는 독립 Flutter 레이어이며 실제 음악이 재생될 때만 회전한다. 라벨 02~06은 연결할 검증된 음악이 없어서 미등록이다.
 
 이 패키지의 통합 선택 상태는 배포 사용권 증빙을 대신하지 않는다. 아트의 최종 출시 권리, LP 음악 및 효과음의 실제 청취 승인은 계속 대기한다. 원본 ZIP과 `Review_Hold`는 변경하거나 런타임에 포함하지 않았다.
+
+## 나만의 방·함께 듣는 방 (2026-12-07, 노대영)
+
+유저플로우 보드 `05_나만의_방`, `10_함께_듣는_방`(로컬 `design-local/flow/boards/`, 저장소 미포함)에 맞춰 사용자가 로컬에 만든 에셋을 복사해 등록했다. 파일은 변경하지 않았다.
+
+| 앱 경로 | 용도 | 출처 상태 |
+| --- | --- | --- |
+| `assets/images/space/backgrounds/my_room_valley.png` | 나만의 방·함께 듣는 방 배경(큰 창, 계곡 보기) | 사용자 제작 로컬 에셋, **팀 승인 대기** |
+| `assets/images/space/backgrounds/my_room_mountain.png` | 나만의 방 산 보기(F07) | 사용자 제작 로컬 에셋, **팀 승인 대기** |
+| `assets/images/characters/visitors/v1~v5_*_down.png` | 함께 듣는 방에 모인 방문객 5색(앞모습 대기 자세) | 사용자 제작 로컬 에셋, **팀 승인 대기** |
+
+- 앞의 "보류 에셋(`Review_Hold`: 큰 창 휴식실·풍경)" 항목과 같은 계열이다. 이번에는 사용자가 유저플로우에 포함해 쓰기로 해서 등록했다. 제작 도구·사용 권리 증빙은 이 저장소에서 확인하지 못했다. 최종 배포 전 최민·노대영이 증빙을 정리한다.
+- 음원 6곡+자연음 3종은 `AUDIO_LICENSES.md` 참고(자체 합성).

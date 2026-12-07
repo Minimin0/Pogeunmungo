@@ -236,6 +236,63 @@ def rest_nature():
     return (rain + drops * 0.35) * slow
 
 
+# ------------------------------------------------- 나만의 방 LP·자연 소리
+
+# (파일 번호, 템포, 코드 진행, 멜로디, 시드). 한 곡은 24박 x 4 = 비슷한 길이의 순환 곡이다.
+LPS = [
+    (1, 46, [(["Eb3", "Bb3", "G4", "D5"], 8), (["Ab2", "Eb3", "C4", "G4"], 8), (["Bb2", "F3", "D4", "A4"], 8)],
+     [(2.0, "G5"), (7.0, "Bb4"), (11.0, "Eb5"), (17.0, "D5"), (21.0, "Bb4")], 31),
+    (2, 58, [(["G3", "D4", "B4", "F#5"], 8), (["C3", "G3", "E4", "B4"], 8), (["D3", "A3", "F#4", "C5"], 8)],
+     [(1.0, "B4"), (5.0, "D5"), (9.0, "G5"), (13.0, "F#5"), (19.0, "D5"), (23.0, "B4")], 32),
+    (3, 40, [(["C3", "G3", "E4", "B4"], 8), (["F2", "C3", "A3", "E4"], 8), (["G2", "D3", "B3", "F4"], 8)],
+     [(3.0, "E5"), (8.0, "C5"), (13.0, "G4"), (18.0, "A4"), (22.0, "E5")], 33),
+    (4, 62, [(["A2", "E3", "C4", "G4"], 8), (["D3", "A3", "F4", "C5"], 8), (["E3", "B3", "G#4", "D5"], 8)],
+     [(0.0, "A4"), (4.0, "C5"), (8.0, "E5"), (12.0, "D5"), (16.0, "C5"), (20.0, "B4")], 34),
+    (5, 50, [(["Db3", "Ab3", "F4", "C5"], 8), (["Gb2", "Db3", "Bb3", "F4"], 8), (["Ab2", "Eb3", "C4", "G4"], 8)],
+     [(2.0, "F5"), (6.0, "Db5"), (12.0, "Ab4"), (18.0, "C5"), (22.0, "F5")], 35),
+    (6, 54, [(["B2", "F#3", "D#4", "A#4"], 8), (["E3", "B3", "G#4", "D#5"], 8), (["F#2", "C#3", "A#3", "E4"], 8)],
+     [(1.0, "F#5"), (7.0, "D#5"), (10.0, "B4"), (16.0, "G#4"), (21.0, "D#5")], 36),
+]
+
+
+def lp(number):
+    _, bpm, chords, melody, seed = next(x for x in LPS if x[0] == number)
+    total = 24 * 60 / bpm
+    return bgm(total, bpm, chords, melody, seed, pad_level=0.7, melody_level=0.4)
+
+
+def nature_bird():
+    n = 24.0
+    air = band(noise(n, 41), 300, 1500) * 0.06
+    buf = np.zeros(int(RATE * n))
+    rng = np.random.default_rng(42)
+    for pos in rng.integers(0, len(buf), size=34):
+        base = rng.uniform(2200, 4200)
+        for k in range(int(rng.integers(2, 5))):
+            length = int(RATE * 0.11)
+            tt = np.arange(length) / RATE
+            sweep = base * (1 + 0.25 * np.sin(2 * np.pi * 9 * tt + k)) * (1 + 0.5 * tt)
+            chirp = np.sin(2 * np.pi * np.cumsum(sweep) / RATE) * np.sin(np.pi * tt / 0.11) ** 2
+            add_circular(buf, int(pos) + k * int(RATE * 0.14), chirp * rng.uniform(0.25, 0.6))
+    return buf + air
+
+
+def nature_wind():
+    n = 24.0
+    base = band(noise(n, 43), 120, 900)
+    t = t_axis(n)
+    gust = 0.55 + 0.45 * np.sin(2 * np.pi * t / n * 3 + 1) * np.sin(2 * np.pi * t / n * 5)
+    return base * gust + band(noise(n, 44), 900, 2500) * 0.12 * gust
+
+
+def nature_stream():
+    n = 24.0
+    t = t_axis(n)
+    flow = band(noise(n, 45), 900, 4800)
+    bubble = band(noise(n, 46), 300, 1400) * (0.5 + 0.5 * np.sin(2 * np.pi * t * 7.3))
+    return flow * 0.6 + bubble * 0.3
+
+
 if __name__ == "__main__":
     write(SFX / "footstep.wav", footstep(), 0.55)
     write(SFX / "page_turn.wav", page_turn(), 0.6)
@@ -248,4 +305,9 @@ if __name__ == "__main__":
     write(MUSIC / "librarian_bgm.wav", librarian_bgm(), 0.30)
     write(MUSIC / "rest_music.wav", rest_music(), 0.30)
     write(MUSIC / "rest_nature.wav", rest_nature(), 0.35)
+    for number in range(1, 7):
+        write(MUSIC / f"lp_{number:02d}.wav", lp(number), 0.30)
+    write(MUSIC / "nature_bird.wav", nature_bird(), 0.35)
+    write(MUSIC / "nature_wind.wav", nature_wind(), 0.35)
+    write(MUSIC / "nature_stream.wav", nature_stream(), 0.35)
     print("done")

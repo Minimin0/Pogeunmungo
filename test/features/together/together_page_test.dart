@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pogeunmungo/features/audio/domain/audio_controller.dart';
+import 'package:pogeunmungo/features/together/domain/together_room.dart';
+import 'package:pogeunmungo/features/together/presentation/together_page.dart';
+
+import '../audio/audio_controller_test.dart' show FakeAudioPort;
+
+Future<AudioController> _open(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final ports = {for (final c in AudioChannel.values) c: FakeAudioPort()};
+  final audio = AudioController(ports);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: TogetherPage(audio: audio, nickname: '느린 발걸음'),
+    ),
+  );
+  return audio;
+}
+
+Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 250));
+}
+
+void main() {
+  final track = const LocalTogetherRoomSource().track;
+
+  testWidgets('G01: 입장 시트는 안내만 보이고 소리는 아직 나지 않는다', (tester) async {
+    final audio = await _open(tester);
+    expect(find.text('함께 듣는 방'), findsOneWidget);
+    expect(find.text('24명이 함께 듣는 중'), findsOneWidget);
+    expect(find.text('닉네임만 보여요'), findsOneWidget);
+    expect(find.text('대화는 저장되지 않아요'), findsOneWidget);
+    expect(find.byKey(const Key('together_heart')), findsNothing);
+    expect(audio.stateOf(AudioChannel.music).phase, AudioPhase.idle);
+  });
+
+  testWidgets('G02: 입장하면 같은 음악이 나오고 하단 바가 보인다', (tester) async {
+    final audio = await _open(tester);
+    await _tap(tester, 'together_enter');
+    expect(find.byKey(const Key('together_entry')), findsNothing);
+    expect(find.text('지금 24명이 함께 듣고 있어요'), findsOneWidget);
+    expect(find.textContaining(track.title), findsOneWidget);
+    expect(audio.stateOf(AudioChannel.music).sourceId, track.asset);
+    expect(find.text('참여 인원'), findsOneWidget);
+    expect(find.text('양털 하트'), findsOneWidget);
+    expect(find.text('끄덕끄덕'), findsOneWidget);
+    expect(find.byKey(const Key('together_me_tag')), findsOneWidget);
+
+    await _tap(tester, 'together_sound');
+    expect(audio.stateOf(AudioChannel.music).phase, AudioPhase.idle);
+    await _tap(tester, 'together_sound');
+    expect(audio.stateOf(AudioChannel.music).phase, AudioPhase.playing);
+  });
+
+  testWidgets('G03: 참여 인원 시트에 나만 "나" 표시가 붙는다', (tester) async {
+    await _open(tester);
+    await _tap(tester, 'together_enter');
+    await _tap(tester, 'together_roster_open');
+    expect(find.text('함께 듣는 사람들'), findsOneWidget);
+    expect(find.text('느린 발걸음'), findsOneWidget);
+    expect(find.text('나'), findsOneWidget);
+    expect(find.text('포근한 책갈피'), findsOneWidget);
+    await _tap(tester, 'together_roster_close');
+    expect(find.byKey(const Key('together_roster')), findsNothing);
+  });
+
+  testWidgets('G04: 하트를 보내면 받은 개수가 하나 늘어난다', (tester) async {
+    await _open(tester);
+    await _tap(tester, 'together_enter');
+    expect(find.byKey(const Key('together_reaction')), findsNothing);
+    await _tap(tester, 'together_heart');
+    expect(find.text('양털 하트 12개를 받았어요'), findsOneWidget);
+    await _tap(tester, 'together_heart');
+    expect(find.text('양털 하트 13개를 받았어요'), findsOneWidget);
+  });
+
+  testWidgets('G05: 끄덕이면 5명, 다시 누르면 4명', (tester) async {
+    await _open(tester);
+    await _tap(tester, 'together_enter');
+    await _tap(tester, 'together_nod');
+    expect(find.text('5명이 끄덕이고 있어요'), findsOneWidget);
+    await _tap(tester, 'together_nod');
+    expect(find.text('4명이 끄덕이고 있어요'), findsOneWidget);
+  });
+
+  testWidgets('화면을 닫으면 음악을 멈춘다', (tester) async {
+    final audio = await _open(tester);
+    await _tap(tester, 'together_enter');
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pump();
+    expect(audio.stateOf(AudioChannel.music).phase, AudioPhase.idle);
+  });
+}
