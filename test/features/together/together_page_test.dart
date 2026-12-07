@@ -127,12 +127,12 @@ void main() {
         )
         .map((i) => tester.getRect(find.byWidget(i)))
         .toList();
-    expect(rects, hasLength(15));
+    expect(rects, hasLength(24));
     for (var i = 0; i < rects.length; i++) {
       for (var j = i + 1; j < rects.length; j++) {
         expect(
-          rects[i].intersect(rects[j]).width > 0.5 &&
-              rects[i].intersect(rects[j]).height > 0.5,
+          (rects[i].top - rects[j].top).abs() < 1 &&
+              rects[i].intersect(rects[j]).width > 0.5,
           isFalse,
           reason: '$i와 $j가 겹침: ${rects[i]} ${rects[j]}',
         );

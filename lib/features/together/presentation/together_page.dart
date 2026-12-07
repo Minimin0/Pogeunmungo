@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -426,27 +428,32 @@ class _Crowd extends StatelessWidget {
 
   final TogetherViewModel vm;
 
-  static const _rows = 3;
-  static const _cols = 5;
+  static const _rows = 4;
+  static const _cols = 6;
+  // 뒤줄은 작게, 앞줄은 크게 그려 유저플로우처럼 원근감이 생긴다.
+  static const _scales = [0.78, 0.9, 1.0, 1.1];
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    // 위는 창 아래 의자 근처, 아래는 하단 바 위까지가 군중이 설 수 있는 영역이다.
-    final top = size.height * 0.46;
+    // 군중은 러그 위(화면 아래쪽)에 모이고 하단 바 위까지 내려온다.
+    final top = size.height * 0.56;
     final bottom = size.height - 150 - MediaQuery.paddingOf(context).bottom;
-    final rowHeight = (bottom - top) / _rows;
-    // 이미지 비율은 2:3. 칸보다 작게 그려 이웃과 닿지 않는다.
-    final charHeight = rowHeight - 2;
-    final charWidth = charHeight * 2 / 3;
+    final area = bottom - top;
     final colWidth = size.width / (_cols + 0.5);
+    // 가장 큰 앞줄도 같은 줄의 이웃과 닿지 않도록 칸 너비로 높이를 제한한다.
+    final baseH = math.min(area * 0.4, colWidth * 0.95 * 1.5 / _scales.last);
+    final lastH = baseH * _scales.last;
+    final step = (area - lastH) / (_rows - 1);
     final assets = AppAssets.crowdVisitorsBack;
     final cells = <Widget>[];
     Widget? meCell;
     for (var row = 0; row < _rows; row++) {
+      final charHeight = baseH * _scales[row];
+      final charWidth = charHeight * 2 / 3;
       for (var col = 0; col < _cols; col++) {
         final index = row * _cols + col;
-        final me = row == 1 && col == 2;
+        final me = row == 2 && col == 2;
         final image = Image.asset(
           assets[index % assets.length],
           height: charHeight,
@@ -456,9 +463,9 @@ class _Crowd extends StatelessWidget {
           left:
               colWidth * (col + 0.25) +
               (colWidth - charWidth) / 2 +
-              (row.isOdd ? colWidth * 0.25 : 0) -
-              colWidth * 0.125,
-          top: top + row * rowHeight,
+              (row.isOdd ? colWidth * 0.5 : 0) -
+              colWidth * 0.25,
+          top: top + row * step,
           child: me
               ? _Me(vm: vm, width: charWidth, height: charHeight, child: image)
               : image,
