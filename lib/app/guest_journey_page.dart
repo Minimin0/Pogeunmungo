@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -419,11 +420,15 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
           )
         : Stack(
             children: [
-              const Positioned.fill(
-                child: Image(image: AssetImage(_shop), fit: BoxFit.cover),
-              ),
+              // 승인 시안(A02)처럼 서점 배경을 흐리게 깔고 그 위를 갈색으로 누른다.
               Positioned.fill(
-                child: ColoredBox(color: Colors.white.withValues(alpha: 0.82)),
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                  child: const Image(
+                    image: AssetImage(_shop),
+                    fit: BoxFit.cover,
+                  ),
+                ),
               ),
               EntranceScreen(
                 viewModel: _entrance,
