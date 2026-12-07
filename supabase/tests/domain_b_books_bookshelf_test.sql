@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'b-a@example.invalid'),
@@ -33,7 +33,12 @@ select ok(not has_table_privilege('authenticated', 'public.bookshelf_items', 'UP
 
 -- Guest: only reviewed, active, not withdrawn books.
 set local role anon;
-select is((select count(*)::int from public.books), 2, 'guest sees only the two public books');
+-- 검수 도서 시드(supabase/seed.sql)가 함께 들어 있어도 결과가 바뀌지 않도록,
+-- 이 테스트가 만든 fixture(b0000000-... 접두)만 세어 공개 조건을 검증한다.
+select is((select count(*)::int from public.books where title like 'fixture %'), 2,
+  'guest sees only the two public fixture books');
+select is((select array_agg(title order by title) from public.books where title like 'fixture %'),
+  array['fixture reviewed', 'fixture second'], 'guest sees exactly the reviewed active fixtures');
 select is((select count(*)::int from public.books where review_status <> 'reviewed'), 0, 'guest never sees drafts');
 
 set local role authenticated;
