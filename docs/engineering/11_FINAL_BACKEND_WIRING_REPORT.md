@@ -14,8 +14,8 @@
 | [#42](https://github.com/Minimin0/Pogeunmungo/pull/42) | CLOSED | #47에 포함된 변경을 중복 적용하지 않음. |
 | [#45](https://github.com/Minimin0/Pogeunmungo/pull/45) | MERGED | develop 기준 유지. |
 | [#46](https://github.com/Minimin0/Pogeunmungo/pull/46) | OPEN / CONFLICTING, `9ce801e43e777d36f505307b00dba57c64a7ab90` | #47 ancestry에 해당 HEAD 포함. 팀원 소유 `assets/`, 공간·오디오·함께 듣는 방, 음원 생성 도구의 #46→통합 후보 diff 없음. 종료하지 않음. |
-| [#47](https://github.com/Minimin0/Pogeunmungo/pull/47) | Draft / MERGEABLE, 리뷰 없음 | 단일 통합 후보. 이 보고서 작성 전 원격 HEAD `6034431390876233ca57f0b8505d7f7ec4afcfa5`; 최신 로컬 구현 `4a314f524a654aefa1af89cd2086b4c59e030bec`. |
-| [#48](https://github.com/Minimin0/Pogeunmungo/pull/48) | Draft / MERGEABLE | `c414764e434abee359febf611232d39291f21b29`의 patch-id와 통합 후보 cherry-pick `238c9a2`의 patch-id가 일치. 단일 PR 반영 후 중복 처리 가능. |
+| [#47](https://github.com/Minimin0/Pogeunmungo/pull/47) | Draft / MERGEABLE, 리뷰 없음 | 단일 통합 후보. 최신 기능 커밋 `4a314f524a654aefa1af89cd2086b4c59e030bec`; 보고서 및 코드 push 완료. |
+| [#48](https://github.com/Minimin0/Pogeunmungo/pull/48) | CLOSED, 미병합 | `c414764e434abee359febf611232d39291f21b29`의 patch-id와 통합 후보 cherry-pick `238c9a2`의 patch-id가 일치하여 중복 PR 종료. |
 
 최신 #46의 MyRoomPage, TogetherPage, 24명 군중 배치, 가상 참여자 안내, LP·자연음·BGM·SFX, 새소리 음량 보정 및 공유 `AudioController`를 유지했다. Domain A의 `RestTimer` 15·30·60분 선택, 종료 시 오디오 정지와 `setEndsAt(null)`, 개인정보 fail-closed 및 Realtime 준비 확인도 유지했다. 디자인·에셋 원본과 팀원 소유 코드는 수정하지 않았다. #46 충돌은 PR 기준 브랜치 및 중복 변경의 문제이며 #47에서 팀원 변경이 빠졌다는 근거는 발견하지 못했다.
 
@@ -51,7 +51,7 @@
 
 #47을 단일 검토 PR로 사용하되, **대영의 최신 UI·공간·오디오 구현 우선**과 Domain A 보안·타이머 보존을 리뷰에서 확인해야 한다. #47 리뷰·팀 합의와 사용자 병합 조건이 충족되기 전에는 병합하지 않는다. #46은 #47 병합 및 변경 보존 확인 후 팀원과 중복 PR 처리한다. #48의 별도 Draft PR은 동일 patch가 #47에 포함되므로 중복 병합 대상에서 제외한다.
 
-발표용 시뮬레이터 Debug 앱은 `build/ios/iphonesimulator/Runner.app`에 생성하여 설치·실행했다. 인증/추천 기록 시연에는 프로젝트 전용 로컬 Supabase QA 스택과 합성 계정이 필요하다. 운영 Supabase에는 migration 또는 개인정보 데이터를 적용하지 않았다.
+발표용 시뮬레이터 Debug 앱은 `build/ios/iphonesimulator/Runner.app`에 생성하여 설치·실행했다. 인증/추천 기록 시연에는 프로젝트 전용 로컬 Supabase QA 스택과 합성 계정이 필요하다. 운영 Supabase에는 migration 또는 개인정보 데이터를 적용하지 않았다. #48은 동일 코드가 #47에 반영된 후 미병합 종료했다.
 
 운영 활성화 전 사용자·팀 결정: 채팅과 추천 이력 저장 범위 및 동의·철회, 개별/전체 삭제와 계정 삭제, 로그·캐시·백업 보존, 세션 폐기, 실제 운영 RLS·GRANT 재검증. 대영 담당: 신규 이미지·음원 사용 권리, 실제 청취·실기기 오디오, 디자인 최종 승인. 실제 iPhone에서 Keychain 복원·갱신·로그아웃·계정 전환 및 잔여 JWT 접근도 검증해야 한다.
 
