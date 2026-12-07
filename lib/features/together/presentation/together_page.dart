@@ -451,16 +451,17 @@ class _Crowd extends StatelessWidget {
 
   final TogetherViewModel vm;
 
-  static const _rows = 4;
-  static const _cols = 6;
+  static const _rows = 5;
+  static const _cols = 5;
+  static const _count = 24;
   // 뒤줄은 작게, 앞줄은 크게 그려 유저플로우처럼 원근감이 생긴다.
-  static const _scales = [0.78, 0.9, 1.0, 1.1];
+  static const _scales = [0.74, 0.82, 0.91, 1.0, 1.1];
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     // 군중은 러그 위(화면 아래쪽)에 모이고 하단 바 위까지 내려온다.
-    final top = size.height * 0.56;
+    final top = size.height * 0.53;
     final bottom = size.height - 150 - MediaQuery.paddingOf(context).bottom;
     final area = bottom - top;
     final colWidth = size.width / (_cols + 0.5);
@@ -476,7 +477,9 @@ class _Crowd extends StatelessWidget {
       final charWidth = charHeight * 2 / 3;
       for (var col = 0; col < _cols; col++) {
         final index = row * _cols + col;
-        final me = row == 2 && col == 2;
+        // 24명을 5×5 칸에 채우되, 맨 뒷줄 왼쪽(축음기 앞) 한 칸은 비운다.
+        if (index < _rows * _cols - _count) continue;
+        final me = row == 3 && col == 2;
         final image = Image.asset(
           assets[index % assets.length],
           height: charHeight,
