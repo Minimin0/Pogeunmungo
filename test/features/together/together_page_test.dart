@@ -39,6 +39,20 @@ void main() {
     expect(audio.stateOf(AudioChannel.music).phase, AudioPhase.idle);
   });
 
+  testWidgets('시연용 표시: 입장 시트·방·참여 인원에서 가상 참여자임을 알린다', (tester) async {
+    await _open(tester);
+    expect(find.byKey(const Key('together_demo_notice')), findsOneWidget);
+    expect(find.textContaining('가상'), findsWidgets);
+    await _tap(tester, 'together_enter');
+    expect(find.byKey(const Key('together_demo_badge')), findsOneWidget);
+    expect(find.text('시연용'), findsOneWidget);
+    await _tap(tester, 'together_roster_open');
+    expect(
+      find.byKey(const Key('together_roster_demo_notice')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('G02: 입장하면 같은 음악이 나오고 하단 바가 보인다', (tester) async {
     final audio = await _open(tester);
     await _tap(tester, 'together_enter');
