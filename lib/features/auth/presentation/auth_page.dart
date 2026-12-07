@@ -8,10 +8,18 @@ import '../domain/auth_snapshot.dart';
 import 'auth_view_model.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({required this.repository, this.onContinueAsGuest, super.key});
+  const AuthPage({
+    required this.repository,
+    this.onContinueAsGuest,
+    this.onAuthenticated,
+    this.startupNotice,
+    super.key,
+  });
 
   final AuthRepository repository;
   final VoidCallback? onContinueAsGuest;
+  final VoidCallback? onAuthenticated;
+  final String? startupNotice;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -49,6 +57,8 @@ class _AuthPageState extends State<AuthPage> {
           padding: const EdgeInsets.all(24),
           children: [
             const Text('로그인하지 않아도 서점을 이용할 수 있어요.'),
+            if (widget.startupNotice case final notice?)
+              Semantics(liveRegion: true, child: Text(notice)),
             const SizedBox(height: 24),
             if (model.snapshot.status == AuthStatus.authenticated) ...[
               const Text('로그인되어 있어요.'),
@@ -116,7 +126,12 @@ class _AuthPageState extends State<AuthPage> {
       model
           .submit(email: email.text, password: password.text, signUp: signUp)
           .then((success) {
-            if (mounted && success) password.clear();
+            if (mounted && success) {
+              password.clear();
+              if (model.snapshot.status == AuthStatus.authenticated) {
+                widget.onAuthenticated?.call();
+              }
+            }
           }),
     );
   }

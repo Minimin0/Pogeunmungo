@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import '../features/audio/data/silent_audio_port.dart';
 import '../features/audio/domain/audio_controller.dart';
 import '../features/librarian/presentation/librarian_page.dart';
-import '../features/recommendation/data/debug_catalog.dart';
+import '../features/catalog/domain/catalog_repository.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
+import '../features/recommendation/presentation/another_book_request.dart';
+import '../features/recommendation/presentation/recommendation_catalog_gate.dart';
 import '../features/recommendation/presentation/recommendation_page.dart';
+import '../features/settings/data/supabase_private_data_repository.dart';
 import '../features/rest/domain/rest_timer.dart';
 import '../features/rest/presentation/rest_page.dart';
 import '../features/space/domain/space_layout.dart';
@@ -19,6 +22,8 @@ import '../features/space/presentation/space_view.dart';
 import '../features/space/presentation/space_view_model.dart';
 import '../shared/catalog/taxonomy.dart';
 import '../shared/space/interaction_id.dart';
+import '../shared/audio/sfx_id.dart';
+import '../shared/audio/sfx_scope.dart';
 import 'routes.dart';
 
 const _shop = 'assets/guest_journey/shop_empty.png';
@@ -28,21 +33,86 @@ const _visitor = 'assets/guest_journey/visitor_idle.png';
 const _rest = 'assets/guest_journey/rest_room.png';
 
 class GuestJourneyPage extends StatefulWidget {
-  const GuestJourneyPage({this.audio, this.history, super.key});
+  const GuestJourneyPage({
+    required this.catalog,
+    this.audio,
+    this.history,
+    this.privateData,
+    super.key,
+  });
 
+  /// 추천·검색·책 카드·책장이 함께 쓰는 공용 카탈로그.
+  final CatalogRepository catalog;
   final AudioController? audio;
   final MemoryRecommendationHistory? history;
+  final PrivateDataRepository? privateData;
 
   @override
   State<GuestJourneyPage> createState() => _GuestJourneyPageState();
 }
 
-class _GuestJourneyPageState extends State<GuestJourneyPage> {
+class _GuestJourneyPageState extends State<GuestJourneyPage>
+    with WidgetsBindingObserver {
+  static const _shopIdleFrames = [
+    'assets/images/characters/animation/frames/mongle/idle/00.png',
+    'assets/images/characters/animation/frames/mongle/idle/01.png',
+    'assets/images/characters/animation/frames/mongle/idle/02.png',
+    'assets/images/characters/animation/frames/mongle/idle/03.png',
+  ];
   late EntranceViewModel _entrance = EntranceViewModel();
   late SpaceViewModel _space = _newSpace();
   bool _inside = false;
   bool _openingLibrarian = false;
   bool _openingRecommendation = false;
+  Timer? _shopMongleTimer;
+  int _shopMongleFrame = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_inside) _startShopMongle();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      _stopShopMongle();
+    } else if (state == AppLifecycleState.resumed && _inside) {
+      _startShopMongle();
+    }
+  }
+
+  void _startShopMongle() {
+    _stopShopMongle();
+    if (!_inside ||
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context)) {
+      _shopMongleFrame = 0;
+      return;
+    }
+    for (final frame in _shopIdleFrames) {
+      unawaited(precacheImage(AssetImage(frame), context));
+    }
+    _shopMongleTimer = Timer.periodic(const Duration(milliseconds: 360), (_) {
+      if (!mounted || !_inside) return;
+      setState(
+        () =>
+            _shopMongleFrame = (_shopMongleFrame + 1) % _shopIdleFrames.length,
+      );
+    });
+  }
+
+  void _stopShopMongle() {
+    _shopMongleTimer?.cancel();
+    _shopMongleTimer = null;
+  }
 
   SpaceViewModel _newSpace() => SpaceViewModel(
     movement: SpaceMovement(
@@ -70,14 +140,22 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stopShopMongle();
     _entrance.dispose();
     _space.dispose();
     super.dispose();
   }
 
-  void _enter(String _) => setState(() => _inside = true);
+  void _enter(String _) {
+    SfxScope.of(context).play(SfxId.doorBell);
+    setState(() => _inside = true);
+    _startShopMongle();
+  }
 
   void _leave() {
+    _stopShopMongle();
+    SfxScope.of(context).play(SfxId.doorClose);
     _space.dispose();
     _entrance.dispose();
     setState(() {
@@ -105,6 +183,8 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   void _openLibrarian() {
     if (_openingLibrarian) return;
     _openingLibrarian = true;
+    _stopShopMongle();
+    final requestId = newConversationRequestId();
     Navigator.of(context)
         .push(
           MaterialPageRoute<void>(
@@ -118,8 +198,24 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
                 for (final value in RestGoal.values) value.slug: value.label,
               },
               librarianAsset: _mongle,
-              playSpeech: () async {},
-              stopSpeech: () async {},
+              consentChanges: widget.privateData?.consentChanges,
+              consentConfirmed: () =>
+                  widget.privateData?.consentConfirmed == true,
+              playSpeech: () =>
+                  widget.audio?.play(
+                    AudioChannel.voice,
+                    'assets/audio/sfx/mongle_speech.wav',
+                  ) ??
+                  Future<void>.value(),
+              stopSpeech: () =>
+                  widget.audio?.stop(AudioChannel.voice) ??
+                  Future<void>.value(),
+              onSaveConversation: widget.privateData != null
+                  ? (messages) => widget.privateData!.saveConversation(
+                      requestId: requestId,
+                      messages: messages,
+                    )
+                  : null,
               onRecommendationRequested: (feelingId, goalId) =>
                   _openRecommendation(
                     routeContext,
@@ -129,7 +225,10 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
             ),
           ),
         )
-        .whenComplete(() => _openingLibrarian = false);
+        .whenComplete(() {
+          _openingLibrarian = false;
+          if (mounted && _inside) _startShopMongle();
+        });
   }
 
   void _openRecommendation(
@@ -139,25 +238,42 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
   ) {
     if (_openingRecommendation) return;
     _openingRecommendation = true;
+    SfxScope.of(context).play(SfxId.bookPlace);
+    final anotherBook = AnotherBookRequest();
     Navigator.of(from)
         .push(
           MaterialPageRoute<void>(
-            settings: const RouteSettings(name: AppRoutes.recommendation),
-            builder: (_) => RecommendationPage(
-              books: debugCatalogBooks(),
-              catalogVersion: debugCatalogVersion,
-              theme: theme,
-              restGoal: restGoal,
-              onRest: _openRest,
+            settings: RouteSettings(
+              name: AppRoutes.recommendation,
+              arguments: anotherBook,
+            ),
+            builder: (routeContext) => RecommendationCatalogGate(
+              catalog: widget.catalog,
               onReturnToShop: _returnToShop,
-              history: widget.history,
+              builder: (_, books, catalogVersion) => RecommendationPage(
+                books: books,
+                catalogVersion: catalogVersion,
+                theme: theme,
+                restGoal: restGoal,
+                onRest: _openRest,
+                onReturnToShop: _returnToShop,
+                history: widget.history,
+                anotherBook: anotherBook,
+                onOpenBookCard: (args) =>
+                    Navigator.of(routeContext)
+                        .pushNamed(AppRoutes.bookCard, arguments: args),
+              ),
             ),
           ),
         )
-        .whenComplete(() => _openingRecommendation = false);
+        .whenComplete(() {
+          _openingRecommendation = false;
+          anotherBook.dispose();
+        });
   }
 
   void _openRest() {
+    _stopShopMongle();
     final audio =
         widget.audio ??
         AudioController({
@@ -184,6 +300,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
         )
         .whenComplete(() {
           timer.dispose();
+          if (mounted && _inside) _startShopMongle();
           if (widget.audio == null) {
             unawaited(audio.disposeAudio().catchError((Object _) {}));
           }
@@ -231,10 +348,10 @@ class _GuestJourneyPageState extends State<GuestJourneyPage> {
             backgroundAsset: _shop,
             characterAsset: _visitor,
             obstacleAssets: const {0: _counter},
-            sceneImages: const [
+            sceneImages: [
               SpaceSceneImage(
-                asset: _mongle,
-                worldRect: Rect.fromLTWH(138.7, 280, 112.59, 154),
+                asset: _shopIdleFrames[_shopMongleFrame],
+                worldRect: const Rect.fromLTWH(138.7, 280, 112.59, 154),
               ),
             ],
           )

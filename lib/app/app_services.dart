@@ -2,16 +2,21 @@ import 'package:flutter/services.dart';
 
 import 'dart:async';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../features/audio/data/silent_audio_port.dart';
+import '../features/audio/data/just_audio_port.dart';
+import '../features/audio/data/audio_sfx_player.dart';
 import '../features/audio/domain/audio_controller.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/librarian/data/memory_conversation_records.dart';
-import '../features/recommendation/data/debug_catalog.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
 import '../features/bookshelf/data/memory_bookshelf_repository.dart';
 import '../features/bookshelf/domain/bookshelf_repository.dart';
 import '../features/catalog/data/local_catalog_repository.dart';
 import '../features/catalog/domain/catalog_repository.dart';
+import '../features/settings/data/supabase_private_data_repository.dart';
+import '../shared/audio/sfx_player.dart';
 
 /// 화면들이 함께 쓰는 저장소 묶음. 앱이 하나를 만들어 소유하고 라우트가 읽는다.
 ///
@@ -22,43 +27,55 @@ class AppServices {
     required this.catalog,
     required this.shelf,
     this.auth,
-    CatalogRepository? historyCatalog,
+    this.privateData,
   }) {
     audio = AudioController({
       for (final channel in AudioChannel.values)
-        channel: const SilentAudioPort(),
+        channel:
+            channel == AudioChannel.effects || channel == AudioChannel.voice
+            ? JustAudioPort()
+            : const SilentAudioPort(),
     });
-    history = MemoryRecommendationHistory(
-      catalog: historyCatalog ?? catalog,
-      auth: auth,
-    );
+    sfx = AudioSfxPlayer(audio);
+    history = MemoryRecommendationHistory(catalog: catalog, auth: auth);
     conversations = MemoryConversationRecords(auth: auth);
   }
 
-  /// 번들된 초안 카탈로그와 세션 메모리 책장(게스트)으로 구성한다.
+  /// 번들 카탈로그와 세션 메모리 책장으로 구성한다.
   ///
-  /// 초안 도서는 검수 전이라 추천·탐색 목록에 나오지 않는다. 서버(Supabase)와
-  /// 연동한 로그인 책장은 제품 DB 계약이 승인된 뒤 별도 구현으로 바꾼다.
-  factory AppServices.local() {
+  /// 추천·검색·책 카드·책장·추천 이력은 동일한 카탈로그를 사용한다.
+  /// 서버 책장은 실제 Auth/RLS 검증 뒤 별도 구현으로 연결한다.
+  factory AppServices.local({
+    AuthRepository? auth,
+    SupabaseClient? localClient,
+  }) {
     final catalog = LocalCatalogRepository(
       loader: () => rootBundle.loadString(catalogAsset),
     );
     return AppServices(
       catalog: catalog,
-      historyCatalog: debugHistoryCatalog(),
+      auth: auth,
+      privateData: auth != null && localClient != null
+          ? SupabasePrivateDataRepository(localClient, auth)
+          : null,
       shelf: MemoryBookshelfRepository(
         catalog: catalog,
-        userChanges: const Stream<String?>.empty(),
+        userChanges:
+            auth?.changes.map((snapshot) => snapshot.userId) ??
+            const Stream<String?>.empty(),
+        initialUserId: auth?.current.userId,
       ),
     );
   }
 
-  static const catalogAsset = 'assets/data/books.draft.json';
+  static const catalogAsset = 'assets/data/books.reviewed.json';
 
   final CatalogRepository catalog;
   final BookshelfRepository shelf;
   final AuthRepository? auth;
+  final PrivateDataRepository? privateData;
   late final AudioController audio;
+  late final SfxPlayer sfx;
   late final MemoryRecommendationHistory history;
   late final MemoryConversationRecords conversations;
 
@@ -66,6 +83,7 @@ class AppServices {
     shelf.dispose();
     history.dispose();
     conversations.dispose();
+    privateData?.dispose();
     unawaited(audio.disposeAudio().catchError((Object _) {}));
   }
 }

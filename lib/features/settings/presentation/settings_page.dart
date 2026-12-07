@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
 import '../../../shared/messages/messages_ko.dart';
+import '../../../shared/result/domain_failure.dart';
 import '../../../shared/result/result.dart';
 import '../../audio/domain/audio_controller.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../auth/domain/auth_snapshot.dart';
 import '../../librarian/data/memory_conversation_records.dart';
 import '../../recommendation/data/memory_recommendation_history.dart';
+import '../data/supabase_private_data_repository.dart';
 
 enum SettingsSection {
   main,
@@ -35,6 +37,7 @@ class SettingsPage extends StatefulWidget {
     required this.history,
     required this.audio,
     this.auth,
+    this.privateData,
     super.key,
   });
 
@@ -42,44 +45,88 @@ class SettingsPage extends StatefulWidget {
   final MemoryRecommendationHistory history;
   final AudioController audio;
   final AuthRepository? auth;
+  final PrivateDataRepository? privateData;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends State<SettingsPage>
+    with WidgetsBindingObserver {
   SettingsSection _section = SettingsSection.main;
   AuthSnapshot _auth = const AuthSnapshot.guest();
   StreamSubscription<AuthSnapshot>? _authChanges;
+  StreamSubscription<bool>? _consentChanges;
   SavedConversation? _selected;
   RecommendationHistoryItem? _historySelection;
   bool _deleteAll = false;
   bool _busy = false;
   String? _error;
   int _loadEpoch = 0;
+  int _identityEpoch = 0;
   Future<Result<List<SavedConversation>>>? _conversationFuture;
   Future<Result<List<RecommendationHistoryItem>>>? _historyFuture;
+  Future<Result<UserPreferences>>? _preferencesFuture;
+  Future<Result<SavedConversation>>? _detailFuture;
 
   bool get _signedIn => _auth.status == AuthStatus.authenticated;
+  bool get _useServer => _signedIn && widget.privateData != null;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _auth = widget.auth?.current ?? const AuthSnapshot.guest();
-    _authChanges = widget.auth?.changes.listen((value) {
-      if (!mounted) return;
-      setState(() {
-        _auth = value;
-        _selected = null;
-        _historySelection = null;
-        _section = SettingsSection.main;
-        _error = null;
-        _loadEpoch++;
-        _conversationFuture = null;
-        _historyFuture = null;
-      });
-    });
+    if (_useServer) _preferencesFuture = _loadPreferences();
+    _authChanges = widget.auth?.changes.listen(_applyAuth);
+    _consentChanges = widget.privateData?.consentChanges.listen(
+      (_) => _refresh(),
+    );
     widget.audio.addListener(_refresh);
+  }
+
+  void _applyAuth(AuthSnapshot value) {
+    if (!mounted) return;
+    if (_auth.status == value.status && _auth.userId == value.userId) {
+      _auth = value;
+      return;
+    }
+    setState(() {
+      _auth = value;
+      _selected = null;
+      _historySelection = null;
+      _section = SettingsSection.main;
+      _error = null;
+      _loadEpoch++;
+      _identityEpoch++;
+      _conversationFuture = null;
+      _historyFuture = null;
+      _detailFuture = null;
+      _preferencesFuture = _useServer ? _loadPreferences() : null;
+    });
+    if (value.status != AuthStatus.authenticated) unawaited(_resetAudio());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive) {
+      setState(() {
+        _selected = null;
+        _detailFuture = null;
+        _section = SettingsSection.main;
+        _loadEpoch++;
+      });
+    } else if (state == AppLifecycleState.resumed) {
+      final current = widget.auth?.current ?? const AuthSnapshot.guest();
+      final sameIdentity =
+          current.status == _auth.status && current.userId == _auth.userId;
+      _applyAuth(current);
+      if (sameIdentity && _useServer) {
+        setState(() {
+          _preferencesFuture = _loadPreferences();
+        });
+      }
+    }
   }
 
   void _refresh() {
@@ -88,7 +135,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _authChanges?.cancel();
+    _consentChanges?.cancel();
     widget.audio.removeListener(_refresh);
     super.dispose();
   }
@@ -98,12 +147,81 @@ class _SettingsPageState extends State<SettingsPage> {
     _error = null;
     _loadEpoch++;
     if (section == SettingsSection.conversations) {
-      _conversationFuture = widget.conversations.list();
+      _conversationFuture = _useServer
+          ? widget.privateData!.listConversations()
+          : widget.conversations.list();
+    }
+    if (section == SettingsSection.conversationDetail && _selected != null) {
+      _detailFuture = _useServer
+          ? widget.privateData!.getConversation(_selected!.id)
+          : Future.value(Success(_selected!));
     }
     if (section == SettingsSection.recommendations) {
       _historyFuture = widget.history.list();
     }
   });
+
+  Future<Result<UserPreferences>> _loadPreferences() async {
+    final epoch = _identityEpoch;
+    await _resetAudio();
+    if (!mounted || epoch != _identityEpoch || !_useServer) {
+      return Failure(DomainFailure.of(DomainErrorCode.forbidden));
+    }
+    final result = await widget.privateData!.loadPreferences();
+    if (!mounted || epoch != _identityEpoch || !_useServer) return result;
+    if (result.valueOrNull case final preferences?) {
+      await widget.audio.setVolume(AudioChannel.music, preferences.musicVolume);
+      if (!mounted || epoch != _identityEpoch) return result;
+      await widget.audio.setVolume(
+        AudioChannel.nature,
+        preferences.natureVolume,
+      );
+      if (!mounted || epoch != _identityEpoch) return result;
+      await widget.audio.setVolume(AudioChannel.effects, preferences.sfxVolume);
+      if (!mounted || epoch != _identityEpoch) return result;
+      await widget.audio.setVoiceSfxEnabled(preferences.voiceSfxEnabled);
+    }
+    return result;
+  }
+
+  Future<void> _resetAudio() async {
+    await widget.audio.setVolume(AudioChannel.music, 0.4);
+    await widget.audio.setVolume(AudioChannel.nature, 0.4);
+    await widget.audio.setVolume(AudioChannel.effects, 0.4);
+    await widget.audio.setVoiceSfxEnabled(true);
+  }
+
+  Widget _preferencesView(Widget Function(UserPreferences) builder) {
+    if (!_useServer) throw StateError('Server preferences are unavailable');
+    return FutureBuilder<Result<UserPreferences>>(
+      future: _preferencesFuture,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.data!.failureOrNull case final failure?) {
+          return Column(
+            children: [
+              _notice(messageFor(failure.messageKey)),
+              TextButton(
+                onPressed: () => setState(() {
+                  _preferencesFuture = _loadPreferences();
+                }),
+                child: const Text('다시 시도'),
+              ),
+            ],
+          );
+        }
+        return builder(snapshot.data!.valueOrNull!);
+      },
+    );
+  }
+
+  void _showFailure<T>(Result<T> result) {
+    if (result.failureOrNull case final failure?) {
+      if (mounted) setState(() => _error = messageFor(failure.messageKey));
+    }
+  }
 
   Future<void> _act(Future<void> Function() action) async {
     if (_busy) return;
@@ -144,30 +262,55 @@ class _SettingsPageState extends State<SettingsPage> {
     ],
   );
 
-  Widget _consent() => ListView(
-    children: [
-      _notice('대화 저장은 기본적으로 꺼져 있습니다. 서버 저장 기능은 현재 비활성화되어 있어요.'),
-      SwitchListTile(
-        title: const Text('대화 저장 동의'),
-        subtitle: Text(
-          _signedIn ? '이 세션의 합성 테스트 기록에만 적용됩니다.' : '로그인 후 선택할 수 있어요.',
-        ),
-        value: widget.conversations.saveConversations,
-        onChanged: _signedIn
-            ? (value) {
-                final result = widget.conversations.setConsent(value);
-                if (result.failureOrNull case final failure?) {
-                  setState(() => _error = messageFor(failure.messageKey));
-                } else {
-                  setState(() {});
-                }
-              }
-            : null,
-      ),
-      if (_signedIn && widget.conversations.saveConversations)
-        _notice('동의를 철회하면 새 기록 저장이 즉시 중단됩니다.'),
-    ],
-  );
+  Widget _consent() => _useServer
+      ? _preferencesView(
+          (_) => ListView(
+            children: [
+              _notice('대화 원문은 동의 전 서버에 전송하지 않습니다.'),
+              SwitchListTile(
+                title: const Text('대화 저장 동의'),
+                value: widget.privateData!.consentConfirmed,
+                onChanged: _busy
+                    ? null
+                    : (allowed) => _act(() async {
+                        final result = await widget.privateData!.setConsent(
+                          allowed,
+                        );
+                        _showFailure(result);
+                        if (result.isSuccess && mounted) {
+                          setState(() {
+                            _preferencesFuture = Future.value(result);
+                          });
+                        }
+                      }),
+              ),
+            ],
+          ),
+        )
+      : ListView(
+          children: [
+            _notice('대화 저장은 기본적으로 꺼져 있습니다. 서버 저장 기능은 현재 비활성화되어 있어요.'),
+            SwitchListTile(
+              title: const Text('대화 저장 동의'),
+              subtitle: Text(
+                _signedIn ? '이 세션의 합성 테스트 기록에만 적용됩니다.' : '로그인 후 선택할 수 있어요.',
+              ),
+              value: widget.conversations.saveConversations,
+              onChanged: _signedIn
+                  ? (value) {
+                      final result = widget.conversations.setConsent(value);
+                      if (result.failureOrNull case final failure?) {
+                        setState(() => _error = messageFor(failure.messageKey));
+                      } else {
+                        setState(() {});
+                      }
+                    }
+                  : null,
+            ),
+            if (_signedIn && widget.conversations.saveConversations)
+              _notice('동의를 철회하면 새 기록 저장이 즉시 중단됩니다.'),
+          ],
+        );
 
   Widget _conversations() {
     if (!_signedIn) return _notice('게스트 대화는 영구 저장되지 않습니다.');
@@ -181,7 +324,15 @@ class _SettingsPageState extends State<SettingsPage> {
         }
         final result = snapshot.data!;
         if (result.failureOrNull case final failure?) {
-          return _notice(messageFor(failure.messageKey));
+          return Column(
+            children: [
+              _notice(messageFor(failure.messageKey)),
+              TextButton(
+                onPressed: () => _show(SettingsSection.conversations),
+                child: const Text('다시 시도'),
+              ),
+            ],
+          );
         }
         final records = result.valueOrNull!;
         if (records.isEmpty) return _notice('저장된 대화가 없어요.');
@@ -214,19 +365,43 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _detail() {
     final item = _selected;
     if (!_signedIn || item == null) return _notice('대화를 표시할 수 없어요.');
-    return ListView(
-      children: [
-        for (final message in item.messages) _notice(message),
-        ListTile(
-          title: const Text('이 대화 삭제'),
-          onTap: () {
-            _deleteAll = false;
-            _show(SettingsSection.deleteConfirm);
-          },
-        ),
-      ],
-    );
+    if (_useServer) {
+      return FutureBuilder<Result<SavedConversation>>(
+        future: _detailFuture,
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.data!.failureOrNull case final failure?) {
+            return Column(
+              children: [
+                _notice(messageFor(failure.messageKey)),
+                TextButton(
+                  onPressed: () => _show(SettingsSection.conversationDetail),
+                  child: const Text('다시 시도'),
+                ),
+              ],
+            );
+          }
+          return _detailContent(snapshot.data!.valueOrNull!);
+        },
+      );
+    }
+    return _detailContent(item);
   }
+
+  Widget _detailContent(SavedConversation item) => ListView(
+    children: [
+      for (final message in item.messages) _notice(message),
+      ListTile(
+        title: const Text('이 대화 삭제'),
+        onTap: () {
+          _deleteAll = false;
+          _show(SettingsSection.deleteConfirm);
+        },
+      ),
+    ],
+  );
 
   Widget _recommendations() {
     final epoch = _loadEpoch;
@@ -284,7 +459,11 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _audio() => ListView(
+  Widget _audio() => _useServer
+      ? _preferencesView((_) => _audioControls(persist: true))
+      : _audioControls(persist: false);
+
+  Widget _audioControls({required bool persist}) => ListView(
     children: [
       for (final (channel, label) in [
         (AudioChannel.music, '음악 음량'),
@@ -296,22 +475,49 @@ class _SettingsPageState extends State<SettingsPage> {
           subtitle: Slider(
             value: widget.audio.stateOf(channel).volume,
             label: '${(widget.audio.stateOf(channel).volume * 100).round()}%',
-            onChanged: (value) =>
-                _act(() => widget.audio.setVolume(channel, value)),
+            onChanged: _busy
+                ? null
+                : (value) => _act(() async {
+                    if (persist) {
+                      final result = await widget.privateData!.updateVolume(
+                        channel,
+                        value,
+                      );
+                      if (!result.isSuccess) {
+                        _showFailure(result);
+                        return;
+                      }
+                    }
+                    await widget.audio.setVolume(channel, value);
+                  }),
           ),
         ),
       SwitchListTile(
         title: const Text('몽글 발화음'),
         value: widget.audio.voiceSfxEnabled,
-        onChanged: (value) =>
-            _act(() => widget.audio.setVoiceSfxEnabled(value)),
+        onChanged: _busy
+            ? null
+            : (value) => _act(() async {
+                if (persist) {
+                  final result = await widget.privateData!.updateVoice(value);
+                  if (!result.isSuccess) {
+                    _showFailure(result);
+                    return;
+                  }
+                }
+                await widget.audio.setVoiceSfxEnabled(value);
+              }),
       ),
       SwitchListTile(
         title: const Text('전체 음소거'),
         value: widget.audio.stateOf(AudioChannel.music).muted,
         onChanged: (value) => _act(() => widget.audio.setMuted(value)),
       ),
-      _notice('소리는 직접 재생을 선택한 뒤에만 시작됩니다. 설정은 현재 앱 세션에만 유지됩니다.'),
+      _notice(
+        persist
+            ? '소리는 직접 재생을 선택한 뒤에만 시작됩니다. 음소거는 현재 세션에만 유지됩니다.'
+            : '소리는 직접 재생을 선택한 뒤에만 시작됩니다. 설정은 현재 앱 세션에만 유지됩니다.',
+      ),
     ],
   );
 
@@ -339,7 +545,11 @@ class _SettingsPageState extends State<SettingsPage> {
         onPressed: _busy
             ? null
             : () => _act(() async {
-                final result = _deleteAll
+                final result = _useServer
+                    ? await widget.privateData!.deleteConversation(
+                        _deleteAll ? null : _selected!.id,
+                      )
+                    : _deleteAll
                     ? await widget.conversations.deleteAll()
                     : await widget.conversations.delete(_selected!.id);
                 if (!mounted) return;

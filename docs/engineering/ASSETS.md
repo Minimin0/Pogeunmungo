@@ -1,6 +1,6 @@
 # 에셋 관리 계약
 
-실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 현재 등록된 이미지는 아래 "팀 통합 에셋" 표의 10개이고, 도서 JSON은 `assets/data/books.draft.json`(미등록, 초안)이다.
+실제 에셋이 생길 때만 디렉터리를 만들고 `pubspec.yaml`에 등록한다. 도서 JSON은 `assets/data/books.reviewed.json`(번들 등록, 15권, 2026.12.05-v1)이다.
 
 | 위치 | 용도 |
 |---|---|
@@ -25,7 +25,19 @@
 | `speech.wav` | 짧은 합성 chirp | 사서 발화 효과음 |
 | `page.wav` | 짧은 합성 잡음 | 페이지 넘김 ASMR 동기화 |
 
+## Domain A 07 자체 합성 효과음 후보
+
+`assets/audio/sfx/`의 여섯 WAV는 `tool/generate_product_sfx.py`가 Python 표준 라이브러리로 만든 사인파 기반 원본이다. 외부 게임 음원·녹음·샘플을 사용하지 않았다. 제작자: Domain A 개발(최민). 사용 범위: 내부 개발·시뮬레이터 검증. 원본 코드와 파일을 저장소에 보존한다. 효과음의 실제 청취 품질 및 최종 배포 승인은 **대기** 상태다. 음악·자연음은 이 파일들에 포함되지 않는다.
+
+| 파일 | 연결 이벤트 | 상태 |
+| --- | --- | --- |
+| `mongle_speech.wav` | 사서 텍스트 발화 | 청취 검수 대기 |
+| `door_bell.wav`, `door_close.wav` | 입장·퇴장 | 청취 검수 대기 |
+| `card_appear.wav`, `page_turn.wav` | 추천 카드·재추천 | 청취 검수 대기 |
+| `lp_start.wav` | 승인된 LP 음악이 연결될 때만 재생 | 휴식 음원·LP 에셋 대기 |
+
 ## 팀 통합 에셋 (Team Handoff V2, 2026-12-03)
+
 
 `Pogeunmungo_Team_Handoff_V2`의 `Pogeunmungo_Assets`에서 **화면이 실제로 쓰는 파일만** 복사했다. 파일은 변경·재생성·확대하지 않았고, 복사 후 SHA-256이 `Integration/RUNTIME_ASSET_MAP.csv`와 일치함을 확인했다. 경로는 그 파일이 제안한 `proposed_runtime_path`를 그대로 썼다. 경로 규칙은 팀 합의 전 제안이므로 합의 결과에 따라 이동할 수 있다.
 
@@ -43,3 +55,11 @@
 - 사용 허락 범위·라이선스 증빙: **이 저장소에서 확인하지 못했다.** 팀 패키지는 "디자인 승인"이지 "릴리스 사용권 확인"이 아니라고 적고 있다. 최종 배포 전 최민·노대영이 증빙을 정리한다.
 - 검수 담당: 디자인은 사용자 승인. 실기기 렌더링·메모리는 미검수.
 - 보류 에셋(`Review_Hold`: 큰 창 휴식실·풍경·소품·메뉴)과 권리 미확인 후보는 앱에 넣지 않았다.
+
+## Domain A 07 최종화: 몽글 프레임과 LP 레이어
+
+2026-12-04 Downloads의 `Pogeunmungo_Team_Handoff_V2.zip`(568개 항목)을 압축 검사하고 패키지의 `SHA256SUMS.txt`로 원본 567개 파일을 검증했다. 몽글 원본 24프레임은 `Pogeunmungo_Assets/characters/animation/FRAME_MANIFEST.csv`의 각 SHA-256, 768×1024 크기, 발 피벗 `(384,972)`와 대조했다. 그중 현재 대화·공간에서 쓰는 22프레임만 동일 바이트로 등록했다. `expression_blink`와 `expression_surprise`는 현재 상태 연결이 없어 제품 번들에 넣지 않았다. `idle` 4장/360ms, `greet` 4장/220ms, `nod` 4장/220ms, `talk` 6장/150ms를 원본 매니페스트 간격으로 재생한다. 대표 프레임의 크기·피벗·외곽을 비교했으며 실제 iPhone 재생 품질과 메모리는 미검증이다.
+
+LP 원본 7개는 `Pogeunmungo_Assets/ASSET_MANIFEST.csv`의 SHA-256과 대조했다. 현재 단일 LP 슬롯에 필요한 디스크 `lp_disc_base_3x.png`(360×360, SHA-256 `b82dafa09e0acbf3bd6fda45288bf8c376b020cfa936edab23adcb4bb11304b8`)와 라벨 `lp_label_01_3x.png`(120×120, SHA-256 `e7e9a29eed5a0f36f3d54b28b21acd859d923e3e171075c1dd079b756bd799e5`)만 `assets/images/ui/lp_player/`에 복사했다. 두 이미지는 독립 Flutter 레이어이며 실제 음악이 재생될 때만 회전한다. 라벨 02~06은 연결할 검증된 음악이 없어서 미등록이다.
+
+이 패키지의 통합 선택 상태는 배포 사용권 증빙을 대신하지 않는다. 아트의 최종 출시 권리, LP 음악 및 효과음의 실제 청취 승인은 계속 대기한다. 원본 ZIP과 `Review_Hold`는 변경하거나 런타임에 포함하지 않았다.

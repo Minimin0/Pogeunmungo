@@ -3,8 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../shared/app_button.dart';
+import '../../../shared/messages/messages_ko.dart';
+import '../../../shared/result/result.dart';
+import '../data/memory_conversation_records.dart';
+import '../domain/conversation_message.dart';
 import '../domain/dialogue_machine.dart';
 import 'librarian_view_model.dart';
+import 'mongle_animation.dart';
 
 class LibrarianPage extends StatefulWidget {
   const LibrarianPage({
@@ -15,6 +20,9 @@ class LibrarianPage extends StatefulWidget {
     required this.stopSpeech,
     this.librarianAsset,
     this.onClose,
+    this.onSaveConversation,
+    this.consentChanges,
+    this.consentConfirmed,
     super.key,
   });
 
@@ -26,6 +34,10 @@ class LibrarianPage extends StatefulWidget {
   final Future<void> Function() stopSpeech;
   final String? librarianAsset;
   final VoidCallback? onClose;
+  final Future<Result<SavedConversation>> Function(List<ConversationMessage>)?
+  onSaveConversation;
+  final Stream<bool>? consentChanges;
+  final bool Function()? consentConfirmed;
 
   @override
   State<LibrarianPage> createState() => _LibrarianPageState();
@@ -33,6 +45,13 @@ class LibrarianPage extends StatefulWidget {
 
 class _LibrarianPageState extends State<LibrarianPage> {
   late final LibrarianViewModel model;
+  final List<ConversationMessage> _transcript = [];
+  bool _saveable = true;
+  bool _saving = false;
+  bool _saved = false;
+  bool _consentReady = false;
+  StreamSubscription<bool>? _consentSubscription;
+  String? _saveError;
 
   @override
   void initState() {
@@ -40,6 +59,14 @@ class _LibrarianPageState extends State<LibrarianPage> {
     model = LibrarianViewModel(
       playSpeech: widget.playSpeech,
       stopSpeech: widget.stopSpeech,
+    );
+    _consentReady =
+        widget.consentConfirmed?.call() ?? widget.onSaveConversation != null;
+    _consentSubscription = widget.consentChanges?.listen((allowed) {
+      if (mounted) setState(() => _consentReady = allowed);
+    });
+    _transcript.add(
+      ConversationMessage(role: 'librarian', content: model.fullText),
     );
   }
 
@@ -55,6 +82,7 @@ class _LibrarianPageState extends State<LibrarianPage> {
   @override
   void dispose() {
     model.dispose();
+    _consentSubscription?.cancel();
     super.dispose();
   }
 
@@ -70,7 +98,12 @@ class _LibrarianPageState extends State<LibrarianPage> {
             if (widget.librarianAsset != null) ...[
               SizedBox(
                 height: 180,
-                child: Image.asset(widget.librarianAsset!, fit: BoxFit.contain),
+                child: MongleAnimation(
+                  state: model.state,
+                  revealing: model.revealing,
+                  reducedMotion: model.reducedMotion,
+                  fallbackAsset: widget.librarianAsset!,
+                ),
               ),
               const SizedBox(height: 16),
             ],
@@ -95,6 +128,19 @@ class _LibrarianPageState extends State<LibrarianPage> {
                 child: const Text('대화 끝내기'),
               ),
             if (model.audioFailed) const Text('발화음을 재생하지 못했어요. 대화는 계속할 수 있어요.'),
+            if (model.state == DialogueState.completed &&
+                _saveable &&
+                _consentReady &&
+                widget.onSaveConversation != null) ...[
+              TextButton(
+                onPressed: _saving || _saved ? null : _saveConversation,
+                child: const Text('이 대화 저장'),
+              ),
+              if (_saving) const CircularProgressIndicator(),
+              if (_saved) const Text('대화가 저장됐어요.'),
+              if (_saveError case final error?)
+                Semantics(liveRegion: true, child: Text(error)),
+            ],
           ],
         ),
       ),
@@ -138,17 +184,52 @@ class _LibrarianPageState extends State<LibrarianPage> {
         padding: const EdgeInsets.only(bottom: 8),
         child: AppButton(
           label: label,
-          onPressed: () => _choose(type, choiceId: choiceId),
+          onPressed: () => _choose(type, choiceId: choiceId, label: label),
         ),
       );
 
-  void _choose(DialogueEventType type, {String? choiceId}) {
+  void _choose(DialogueEventType type, {String? choiceId, String? label}) {
     if (!model.choose(DialogueEvent(type, choiceId: choiceId))) return;
+    if (type == DialogueEventType.requestSafetyHelp) {
+      _saveable = false;
+      _transcript.clear();
+    } else if (_saveable) {
+      if (label != null) {
+        _transcript.add(ConversationMessage(role: 'user', content: label));
+      }
+      _transcript.add(
+        ConversationMessage(role: 'librarian', content: model.fullText),
+      );
+    }
     if (model.state == DialogueState.recommendation) {
       widget.onRecommendationRequested(
         model.machine.feelingId,
         model.machine.restGoalId,
       );
+    }
+  }
+
+  Future<void> _saveConversation() async {
+    if (_saving || _saved || !_saveable) return;
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    try {
+      final result = await widget.onSaveConversation!(
+        List.unmodifiable(_transcript),
+      );
+      if (!mounted) return;
+      setState(() {
+        _saved = result.isSuccess;
+        if (result.failureOrNull case final failure?) {
+          _saveError = messageFor(failure.messageKey);
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _saveError = messageFor('error.unknown'));
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
