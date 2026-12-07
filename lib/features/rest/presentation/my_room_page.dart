@@ -9,12 +9,13 @@ import '../../../shared/audio/sfx_scope.dart';
 import '../../audio/domain/audio_controller.dart';
 import '../domain/lp_catalog.dart';
 import 'my_room_view_model.dart';
+import 'my_room_timer_control.dart';
 
 /// 나만의 방(유저플로우 F01~F07, L03): 큰 창 풍경 앞에서 LP와 자연 소리를 따로 켜고
 /// 끄고 볼륨을 조절한다. 대화·추천 없이 들어올 수 있다.
 ///
 /// 소리는 앱이 공유하는 [AudioController]가 맡는다. 화면이 닫히면 음악과 자연음을 멈춘다.
-/// 수면 타이머와 백그라운드 재생은 P1이라 이 화면 범위에 없다.
+/// 백그라운드 재생은 P1 범위다.
 class MyRoomPage extends StatefulWidget {
   const MyRoomPage({required this.audio, super.key});
 
@@ -72,6 +73,10 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
             child: Column(
               children: [
                 _TopBar(vm: _vm),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: MyRoomTimerControl(audio: widget.audio),
+                ),
                 const Spacer(),
                 _Bottom(vm: _vm),
               ],

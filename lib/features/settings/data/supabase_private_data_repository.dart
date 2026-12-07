@@ -81,6 +81,7 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
       _userId = snapshot.userId;
       _generation++;
       _saveEpoch++;
+      _localRevokeBlock = false;
       _setConsentLocally(false);
       _preferences = null;
       _startConsentWatcher();
@@ -95,6 +96,7 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
   int _generation = 0;
   int _saveEpoch = 0;
   bool _consent = false;
+  bool _localRevokeBlock = false;
   bool _realtimeReady = false;
   RealtimeChannel? _consentChannel;
   final _consentChanges = StreamController<bool>.broadcast();
@@ -104,6 +106,7 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
   @override
   bool get consentConfirmed =>
       _consent &&
+      !_localRevokeBlock &&
       _realtimeReady &&
       _client.realtime.isConnected &&
       _currentUser() != null;
@@ -111,6 +114,7 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
   Stream<bool> get consentChanges => _consentChanges.stream;
 
   void _setConsentLocally(bool allowed) {
+    allowed = allowed && !_localRevokeBlock;
     if (_consent == allowed) return;
     if (!allowed) _saveEpoch++;
     _consent = allowed;
@@ -152,9 +156,8 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
             if (payload.newRecord['save_conversations'] != true) {
               _saveEpoch++;
               _setConsentLocally(false);
-            } else {
-              unawaited(_refreshConsent(user, generation));
             }
+            unawaited(_refreshConsent(user, generation));
           },
         );
     _consentChannel = channel;
@@ -170,17 +173,22 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
   }
 
   Future<void> _refreshConsent(String user, int generation) async {
+    final saveEpoch = _saveEpoch;
     try {
       final row = await _client
           .from('user_preferences')
           .select('save_conversations')
           .eq('user_id', user)
           .maybeSingle();
-      if (_sameUser(user, generation) && _realtimeReady) {
+      if (_sameUser(user, generation) &&
+          saveEpoch == _saveEpoch &&
+          _realtimeReady) {
         _setConsentLocally(row?['save_conversations'] == true);
       }
     } catch (_) {
-      if (_sameUser(user, generation)) _setConsentLocally(false);
+      if (_sameUser(user, generation) && saveEpoch == _saveEpoch) {
+        _setConsentLocally(false);
+      }
     }
   }
 
@@ -263,10 +271,22 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
   Future<Result<UserPreferences>> setConsent(bool allowed) async {
     // A revoke blocks new plaintext requests immediately, before the HTTP call.
     if (!allowed) {
+      _localRevokeBlock = true;
       _saveEpoch++;
       _setConsentLocally(false);
+      return _update({'save_conversations': false});
     }
-    return _update({'save_conversations': allowed});
+    _localRevokeBlock = false;
+    final result = await _update({'save_conversations': true});
+    if (result.isSuccess) {
+      _setConsentLocally(
+        _realtimeReady && result.valueOrNull!.saveConversations,
+      );
+    } else {
+      _localRevokeBlock = true;
+      _setConsentLocally(false);
+    }
+    return result;
   }
 
   Future<Result<UserPreferences>> _update(Map<String, Object> values) async {
@@ -282,7 +302,11 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
           .select();
       if (!_sameUser(user, generation)) return _fail(DomainErrorCode.forbidden);
       if (values['save_conversations'] == true && saveEpoch != _saveEpoch) {
-        return _fail(DomainErrorCode.consentRequired);
+        await _refreshConsent(user, generation);
+        if (!_sameUser(user, generation)) {
+          return _fail(DomainErrorCode.forbidden);
+        }
+        if (!consentConfirmed) return _fail(DomainErrorCode.consentRequired);
       }
       if (rows.length != 1) return _fail(DomainErrorCode.forbidden);
       final preferences = UserPreferences.fromJson(rows.single);
@@ -301,7 +325,9 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
   }) async {
     final user = _currentUser();
     if (user == null) return _fail(DomainErrorCode.unauthenticated);
-    if (!consentConfirmed) return _fail(DomainErrorCode.consentRequired);
+    if (_localRevokeBlock || !_realtimeReady || !_client.realtime.isConnected) {
+      return _fail(DomainErrorCode.consentRequired);
+    }
     if (!isCanonicalUuid(requestId) ||
         messages.isEmpty ||
         messages.length > 50 ||
@@ -325,13 +351,14 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
       if (!_sameUser(user, generation)) return _fail(DomainErrorCode.forbidden);
       if (!_sameUser(user, generation) ||
           saveEpoch != _saveEpoch ||
-          !_consent ||
+          _localRevokeBlock ||
           !_realtimeReady ||
           !_client.realtime.isConnected ||
           row?['save_conversations'] != true) {
         _setConsentLocally(false);
         return _fail(DomainErrorCode.consentRequired);
       }
+      _setConsentLocally(true);
       await _client.rpc(
         'save_conversation',
         params: {

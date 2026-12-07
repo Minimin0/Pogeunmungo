@@ -185,7 +185,7 @@ class _EntrySheet extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${vm.participantCount}명이 함께 듣는 중',
+                  '로컬 시연 · 가상 참여자 ${vm.participantCount}명',
                   style: const TextStyle(
                     color: AppColors.apricot,
                     fontWeight: FontWeight.w700,
@@ -286,7 +286,7 @@ class _TopBar extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '지금 ${vm.participantCount}명이 함께 듣고 있어요',
+                        '시연용 가상 참여자 ${vm.participantCount}명',
                         style: const TextStyle(
                           color: _panelTextSoft,
                           fontSize: 11,
@@ -812,7 +812,7 @@ class _RosterSheet extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${people.length}명이 함께 듣고 있어요',
+                          '시연용 가상 참여자 ${people.length}명',
                           style: const TextStyle(
                             color: AppColors.walnut,
                             fontSize: 12,

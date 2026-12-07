@@ -192,4 +192,30 @@ void main() {
     await tester.pump();
     expect(h.audio.stateOf(AudioChannel.nature).phase, AudioPhase.idle);
   });
+
+  testWidgets('나만의 방 타이머는 종료 시각을 공유하고 일시정지·취소·이탈 시 해제한다', (tester) async {
+    final h = await _open(tester);
+    await _tap(tester, 'my_room_timer');
+    await tester.pumpAndSettle();
+    expect(find.text('휴식 타이머가 꺼져 있어요.'), findsOneWidget);
+    await tester.tap(find.text('30분'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('타이머 시작'));
+    await tester.tap(find.text('타이머 시작'));
+    await tester.pump();
+    expect(h.audio.endsAt, isNotNull);
+    await tester.tap(find.text('타이머 일시정지'));
+    await tester.pump();
+    expect(h.audio.endsAt, isNull);
+    await tester.tap(find.text('타이머 재개'));
+    await tester.pump();
+    expect(h.audio.endsAt, isNotNull);
+    await tester.tap(find.text('타이머 취소'));
+    await tester.pump();
+    expect(h.audio.endsAt, isNull);
+    await tester.tap(find.text('타이머 시작'));
+    await tester.pump();
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    expect(h.audio.endsAt, isNull);
+  });
 }
