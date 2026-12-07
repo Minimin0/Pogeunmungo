@@ -378,7 +378,7 @@ class _ReactionBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = switch (vm.reaction) {
-      TogetherReaction.hearts => '양털 하트 ${vm.hearts}개를 받았어요',
+      TogetherReaction.hearts => '양털 하트 ${vm.heartTaps}개를 눌렀어요',
       TogetherReaction.nods => '${vm.noddingCount}명이 끄덕이고 있어요',
       TogetherReaction.none => null,
     };
@@ -419,36 +419,50 @@ class _ReactionBanner extends StatelessWidget {
   }
 }
 
-/// G02: 방에 모인 방문객. 모두 창을 향해 서 있는 뒷모습이다. 하트와 끄덕임은
-/// 내 캐릭터에서만 일어난다.
+/// G02: 방에 모인 방문객. 모두 창을 향해 서 있는 뒷모습이며 서로 겹치지 않게 줄을
+/// 맞춰 선다. 하트와 끄덕임은 내 캐릭터에서만 일어난다.
 class _Crowd extends StatelessWidget {
   const _Crowd({required this.vm});
 
   final TogetherViewModel vm;
 
+  static const _rows = 3;
+  static const _cols = 5;
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final height = size.height * 0.15;
+    // 위는 창 아래 의자 근처, 아래는 하단 바 위까지가 군중이 설 수 있는 영역이다.
+    final top = size.height * 0.46;
+    final bottom = size.height - 150 - MediaQuery.paddingOf(context).bottom;
+    final rowHeight = (bottom - top) / _rows;
+    // 이미지 비율은 2:3. 칸보다 작게 그려 이웃과 닿지 않는다.
+    final charHeight = rowHeight - 2;
+    final charWidth = charHeight * 2 / 3;
+    final colWidth = size.width / (_cols + 0.5);
     final assets = AppAssets.crowdVisitorsBack;
     final cells = <Widget>[];
     Widget? meCell;
-    // 3줄 x 5열. 뒷줄을 먼저 그려 앞줄이 위에 오게 한다.
-    for (var row = 0; row < 3; row++) {
-      for (var col = 0; col < 5; col++) {
-        final index = row * 5 + col;
+    for (var row = 0; row < _rows; row++) {
+      for (var col = 0; col < _cols; col++) {
+        final index = row * _cols + col;
         final me = row == 1 && col == 2;
         final image = Image.asset(
           assets[index % assets.length],
-          height: height,
-          errorBuilder: (_, _, _) => Icon(Icons.person, size: height * 0.6),
+          height: charHeight,
+          errorBuilder: (_, _, _) => Icon(Icons.person, size: charHeight * 0.6),
         );
         final cell = Positioned(
-          left: size.width * (0.02 + col * 0.18 + (row.isOdd ? 0.04 : 0)),
-          top: size.height * (0.52 + row * 0.09),
-          child: me ? _Me(vm: vm, height: height, child: image) : image,
+          left:
+              colWidth * (col + 0.25) +
+              (colWidth - charWidth) / 2 +
+              (row.isOdd ? colWidth * 0.25 : 0) -
+              colWidth * 0.125,
+          top: top + row * rowHeight,
+          child: me
+              ? _Me(vm: vm, width: charWidth, height: charHeight, child: image)
+              : image,
         );
-        // 내 캐릭터는 가려지지 않게 맨 위에 그린다.
         if (me) {
           meCell = cell;
         } else {
@@ -461,11 +475,17 @@ class _Crowd extends StatelessWidget {
   }
 }
 
-/// 내 캐릭터: 이름표, 누를 때마다 머리 위로 뜨는 하트, 끄덕임.
+/// 내 캐릭터: 몸에 붙은 이름표, 누를 때마다 머리 위로 뜨는 하트, 끄덕임 표시.
 class _Me extends StatefulWidget {
-  const _Me({required this.vm, required this.height, required this.child});
+  const _Me({
+    required this.vm,
+    required this.width,
+    required this.height,
+    required this.child,
+  });
 
   final TogetherViewModel vm;
+  final double width;
   final double height;
   final Widget child;
 
@@ -474,22 +494,22 @@ class _Me extends StatefulWidget {
 }
 
 class _MeState extends State<_Me> with SingleTickerProviderStateMixin {
-  late final AnimationController _nod = AnimationController(
+  late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
   );
 
   @override
   void dispose() {
-    _nod.dispose();
+    _pulse.dispose();
     super.dispose();
   }
 
-  void _syncNod(bool active) {
-    if (active && !_nod.isAnimating) {
-      _nod.repeat(reverse: true);
-    } else if (!active && _nod.isAnimating) {
-      _nod
+  void _sync(bool active) {
+    if (active && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!active && _pulse.isAnimating) {
+      _pulse
         ..stop()
         ..value = 0;
     }
@@ -499,56 +519,98 @@ class _MeState extends State<_Me> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final vm = widget.vm;
-    _syncNod(vm.nodding && !reduceMotion);
+    _sync(vm.nodding && !reduceMotion);
     final taps = vm.heartTaps;
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.topCenter,
-      children: [
-        Column(
-          children: [
-            Container(
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Positioned.fill(
+            key: const Key('together_me_character'),
+            child: widget.child,
+          ),
+          // 끄덕임: 캐릭터는 가만히 있고 머리 양옆에 작은 호가 깜빡인다.
+          if (vm.nodding)
+            Positioned.fill(
+              child: AnimatedBuilder(
+                key: const Key('together_nod_marks'),
+                animation: _pulse,
+                builder: (_, _) => CustomPaint(
+                  painter: _NodMarksPainter(
+                    opacity: reduceMotion ? 1 : 0.35 + 0.65 * _pulse.value,
+                  ),
+                ),
+              ),
+            ),
+          // 이름표는 몸 위에 얹는다. 다른 캐릭터와 겹치지 않는다.
+          Positioned(
+            top: widget.height * 0.55,
+            child: Container(
               key: const Key('together_me_tag'),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: _panelColor,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 '나 ${vm.nickname}',
-                style: const TextStyle(color: Colors.white, fontSize: 11),
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(color: Colors.white, fontSize: 10),
               ),
-            ),
-            AnimatedBuilder(
-              key: const Key('together_me_character'),
-              animation: _nod,
-              builder: (_, child) => Transform.translate(
-                // 끄덕임: 고개를 숙이듯 몸이 아래로 조금 내려갔다 올라온다.
-                // 모션 줄이기에서는 움직이지 않고 살짝 내려간 채 표시한다.
-                offset: Offset(
-                  0,
-                  vm.nodding ? (reduceMotion ? 4 : 8 * _nod.value) : 0,
-                ),
-                child: child,
-              ),
-              child: widget.child,
-            ),
-          ],
-        ),
-        // 최근 하트 몇 개만 그린다. 누를 때마다 새 하트가 머리 위에서 올라가며 사라진다.
-        for (var id = taps > 5 ? taps - 4 : 1; id <= taps; id++)
-          Positioned(
-            top: -8,
-            child: _FloatingHeart(
-              key: Key('together_heart_$id'),
-              sway: (id.isEven ? 1 : -1) * (6.0 + (id % 3) * 4),
-              still: reduceMotion && id == taps,
-              hidden: reduceMotion && id != taps,
             ),
           ),
-      ],
+          // 최근 하트 몇 개만 그린다. 누를 때마다 새 하트가 머리 위에서 올라가며 사라진다.
+          for (var id = taps > 5 ? taps - 4 : 1; id <= taps; id++)
+            Positioned(
+              top: -8,
+              child: _FloatingHeart(
+                key: Key('together_heart_$id'),
+                sway: (id.isEven ? 1 : -1) * (6.0 + (id % 3) * 4),
+                still: reduceMotion && id == taps,
+                hidden: reduceMotion && id != taps,
+              ),
+            ),
+        ],
+      ),
     );
   }
+}
+
+/// 머리 양옆의 끄덕임 표시 `( )`.
+class _NodMarksPainter extends CustomPainter {
+  const _NodMarksPainter({required this.opacity});
+
+  final double opacity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: opacity)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+    final cy = size.height * 0.3;
+    for (final side in [-1.0, 1.0]) {
+      for (var i = 0; i < 2; i++) {
+        final x = size.width / 2 + side * (size.width * (0.44 + i * 0.12));
+        final r = size.height * (0.10 + i * 0.04);
+        final rect = Rect.fromCenter(
+          center: Offset(x, cy),
+          width: r,
+          height: r * 2,
+        );
+        // 바깥쪽으로 볼록한 호.
+        canvas.drawArc(rect, side < 0 ? 2.44 : -0.7, 1.4, false, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NodMarksPainter old) => old.opacity != opacity;
 }
 
 class _FloatingHeart extends StatelessWidget {

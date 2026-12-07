@@ -69,14 +69,14 @@ void main() {
     expect(find.byKey(const Key('together_roster')), findsNothing);
   });
 
-  testWidgets('G04: 하트를 보내면 받은 개수가 하나 늘어난다', (tester) async {
+  testWidgets('G04: 하트를 누를 때마다 내가 누른 개수가 하나씩 늘어난다', (tester) async {
     await _open(tester);
     await _tap(tester, 'together_enter');
     expect(find.byKey(const Key('together_reaction')), findsNothing);
     await _tap(tester, 'together_heart');
-    expect(find.text('양털 하트 12개를 받았어요'), findsOneWidget);
+    expect(find.text('양털 하트 1개를 눌렀어요'), findsOneWidget);
     await _tap(tester, 'together_heart');
-    expect(find.text('양털 하트 13개를 받았어요'), findsOneWidget);
+    expect(find.text('양털 하트 2개를 눌렀어요'), findsOneWidget);
   });
 
   testWidgets('하트는 누를 때마다 내 캐릭터 머리 위에 하나씩 뜬다', (tester) async {
@@ -96,7 +96,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('G05: 끄덕이면 내 캐릭터만 움직인다', (tester) async {
+  testWidgets('G05: 끄덕이면 캐릭터는 가만히 있고 머리 옆에 표시만 깜빡인다', (tester) async {
     await _open(tester);
     await _tap(tester, 'together_enter');
     final me = find.descendant(
@@ -104,13 +104,42 @@ void main() {
       matching: find.byType(Image),
     );
     final before = tester.getTopLeft(me);
+    expect(find.byKey(const Key('together_nod_marks')), findsNothing);
     await tester.tap(find.byKey(const Key('together_nod')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(tester.getTopLeft(me).dy, greaterThan(before.dy));
+    expect(find.byKey(const Key('together_nod_marks')), findsOneWidget);
+    expect(tester.getTopLeft(me), before, reason: '캐릭터 몸은 움직이지 않는다');
     await tester.tap(find.byKey(const Key('together_nod')));
     await tester.pump();
-    expect(tester.getTopLeft(me).dy, before.dy);
+    expect(find.byKey(const Key('together_nod_marks')), findsNothing);
+  });
+
+  testWidgets('캐릭터끼리 겹치지 않는다', (tester) async {
+    await _open(tester);
+    await _tap(tester, 'together_enter');
+    final rects = tester
+        .widgetList<Image>(find.byType(Image))
+        .where(
+          (i) =>
+              i.image is AssetImage &&
+              (i.image as AssetImage).assetName.contains('_up.png'),
+        )
+        .map((i) => tester.getRect(find.byWidget(i)))
+        .toList();
+    expect(rects, hasLength(15));
+    for (var i = 0; i < rects.length; i++) {
+      for (var j = i + 1; j < rects.length; j++) {
+        expect(
+          rects[i].intersect(rects[j]).width > 0.5 &&
+              rects[i].intersect(rects[j]).height > 0.5,
+          isFalse,
+          reason: '$i와 $j가 겹침: ${rects[i]} ${rects[j]}',
+        );
+      }
+    }
+    final bar = tester.getRect(find.text('양털 하트')).top;
+    expect(rects.every((r) => r.bottom <= bar), isTrue, reason: '하단 바 위');
   });
 
   testWidgets('군중은 모두 창을 향한 뒷모습이다', (tester) async {
