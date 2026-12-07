@@ -140,8 +140,12 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
     if (generation != _generation) return;
     final user = _currentUser();
     if (user == null) return;
-    final channel = _client
-        .channel('preferences:$user')
+    late final RealtimeChannel channel;
+    channel = _client
+        .channel(
+          'preferences:$user',
+          opts: const RealtimeChannelConfig(replicationReady: true),
+        )
         .onPostgresChanges(
           event: PostgresChangeEvent.update,
           schema: 'public',
@@ -159,14 +163,27 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
             }
             unawaited(_refreshConsent(user, generation));
           },
-        );
+        )
+        .onSystemEvents((payload) {
+          if (_consentChannel != channel || !_sameUser(user, generation)) {
+            return;
+          }
+          if (payload is! Map) return;
+          // SUBSCRIBED can precede the Postgres changes listener.
+          if (payload['extension'] == 'postgres_changes' &&
+              payload['status'] == 'ok') {
+            _realtimeReady = true;
+            unawaited(_refreshConsent(user, generation));
+          } else if (payload['status'] == 'error') {
+            _realtimeReady = false;
+            _setConsentLocally(false);
+          }
+        });
     _consentChannel = channel;
     channel.subscribe((status, _) {
       if (_consentChannel != channel || !_sameUser(user, generation)) return;
-      _realtimeReady = status == RealtimeSubscribeStatus.subscribed;
-      if (_realtimeReady) {
-        unawaited(_refreshConsent(user, generation));
-      } else {
+      if (status != RealtimeSubscribeStatus.subscribed) {
+        _realtimeReady = false;
         _setConsentLocally(false);
       }
     });

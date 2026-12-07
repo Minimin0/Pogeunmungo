@@ -185,7 +185,7 @@ class _EntrySheet extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '로컬 시연 · 가상 참여자 ${vm.participantCount}명',
+                  '${vm.participantCount}명이 함께 듣는 중',
                   style: const TextStyle(
                     color: AppColors.apricot,
                     fontWeight: FontWeight.w700,
@@ -197,6 +197,11 @@ class _EntrySheet extends StatelessWidget {
           const SizedBox(height: 12),
           const _Note(Icons.person_outline, '닉네임만 보여요'),
           const _Note(Icons.lock_outline, '대화는 저장되지 않아요'),
+          const _Note(
+            Icons.info_outline,
+            '시연용 화면이에요. 함께 듣는 사람들은 가상의 참여자예요',
+            key: Key('together_demo_notice'),
+          ),
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
@@ -225,7 +230,7 @@ class _EntrySheet extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note(this.icon, this.text);
+  const _Note(this.icon, this.text, {super.key});
 
   final IconData icon;
   final String text;
@@ -237,7 +242,9 @@ class _Note extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: AppColors.walnut),
         const SizedBox(width: 6),
-        Text(text, style: const TextStyle(color: AppColors.walnut)),
+        Expanded(
+          child: Text(text, style: const TextStyle(color: AppColors.walnut)),
+        ),
       ],
     ),
   );
@@ -286,13 +293,29 @@ class _TopBar extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '시연용 가상 참여자 ${vm.participantCount}명',
+                        '지금 ${vm.participantCount}명이 함께 듣고 있어요',
                         style: const TextStyle(
                           color: _panelTextSoft,
                           fontSize: 11,
                         ),
                       ),
                     ],
+                  ),
+                ),
+                Container(
+                  key: const Key('together_demo_badge'),
+                  margin: const EdgeInsets.only(left: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0x33FFFFFF),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    '시연용',
+                    style: TextStyle(color: Colors.white, fontSize: 10),
                   ),
                 ),
               ],
@@ -812,10 +835,18 @@ class _RosterSheet extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '시연용 가상 참여자 ${people.length}명',
+                          '${people.length}명이 함께 듣고 있어요',
                           style: const TextStyle(
                             color: AppColors.walnut,
                             fontSize: 12,
+                          ),
+                        ),
+                        const Text(
+                          '시연용 가상 참여자예요',
+                          key: Key('together_roster_demo_notice'),
+                          style: TextStyle(
+                            color: AppColors.walnut,
+                            fontSize: 11,
                           ),
                         ),
                       ],

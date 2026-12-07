@@ -32,18 +32,32 @@ void main() {
   testWidgets('G01: 입장 시트는 안내만 보이고 소리는 아직 나지 않는다', (tester) async {
     final audio = await _open(tester);
     expect(find.text('함께 듣는 방'), findsOneWidget);
-    expect(find.text('로컬 시연 · 가상 참여자 24명'), findsOneWidget);
+    expect(find.text('24명이 함께 듣는 중'), findsOneWidget);
     expect(find.text('닉네임만 보여요'), findsOneWidget);
     expect(find.text('대화는 저장되지 않아요'), findsOneWidget);
     expect(find.byKey(const Key('together_heart')), findsNothing);
     expect(audio.stateOf(AudioChannel.music).phase, AudioPhase.idle);
   });
 
+  testWidgets('시연용 표시: 입장 시트·방·참여 인원에서 가상 참여자임을 알린다', (tester) async {
+    await _open(tester);
+    expect(find.byKey(const Key('together_demo_notice')), findsOneWidget);
+    expect(find.textContaining('가상'), findsWidgets);
+    await _tap(tester, 'together_enter');
+    expect(find.byKey(const Key('together_demo_badge')), findsOneWidget);
+    expect(find.text('시연용'), findsOneWidget);
+    await _tap(tester, 'together_roster_open');
+    expect(
+      find.byKey(const Key('together_roster_demo_notice')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('G02: 입장하면 같은 음악이 나오고 하단 바가 보인다', (tester) async {
     final audio = await _open(tester);
     await _tap(tester, 'together_enter');
     expect(find.byKey(const Key('together_entry')), findsNothing);
-    expect(find.text('시연용 가상 참여자 24명'), findsOneWidget);
+    expect(find.text('지금 24명이 함께 듣고 있어요'), findsOneWidget);
     expect(find.textContaining(track.title), findsOneWidget);
     expect(audio.stateOf(AudioChannel.music).sourceId, track.asset);
     expect(find.text('참여 인원'), findsOneWidget);
