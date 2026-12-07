@@ -25,6 +25,7 @@ class TogetherViewModel extends ChangeNotifier {
   bool _nodding = false;
   bool _disposed = false;
   int _hearts;
+  int _heartTaps = 0;
   TogetherReaction _reaction = TogetherReaction.none;
 
   TogetherPhase get phase => _phase;
@@ -32,6 +33,9 @@ class TogetherViewModel extends ChangeNotifier {
   bool get soundOn => _soundOn;
   bool get nodding => _nodding;
   int get hearts => _hearts;
+
+  /// 내가 하트를 누른 횟수. 누를 때마다 내 캐릭터 머리 위에 하트가 하나씩 뜬다.
+  int get heartTaps => _heartTaps;
   TogetherReaction get reaction => _reaction;
   TogetherTrack get track => _source.track;
   List<TogetherParticipant> get participants => _source.participants(nickname);
@@ -67,6 +71,7 @@ class TogetherViewModel extends ChangeNotifier {
 
   void sendHeart() {
     _hearts++;
+    _heartTaps++;
     _reaction = TogetherReaction.hearts;
     notifyListeners();
   }

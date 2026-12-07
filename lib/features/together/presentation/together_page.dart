@@ -419,7 +419,8 @@ class _ReactionBanner extends StatelessWidget {
   }
 }
 
-/// G02: 방에 모인 방문객. 스프라이트 5색을 겹쳐 놓은 군중이며 하트·끄덕임이 올라온다.
+/// G02: 방에 모인 방문객. 모두 창을 향해 서 있는 뒷모습이다. 하트와 끄덕임은
+/// 내 캐릭터에서만 일어난다.
 class _Crowd extends StatelessWidget {
   const _Crowd({required this.vm});
 
@@ -429,77 +430,158 @@ class _Crowd extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final height = size.height * 0.15;
-    final assets = AppAssets.crowdVisitors;
+    final assets = AppAssets.crowdVisitorsBack;
     final cells = <Widget>[];
+    Widget? meCell;
     // 3줄 x 5열. 뒷줄을 먼저 그려 앞줄이 위에 오게 한다.
     for (var row = 0; row < 3; row++) {
       for (var col = 0; col < 5; col++) {
         final index = row * 5 + col;
         final me = row == 1 && col == 2;
-        cells.add(
-          Positioned(
-            left: size.width * (0.02 + col * 0.18 + (row.isOdd ? 0.04 : 0)),
-            top: size.height * (0.52 + row * 0.09),
-            child: Column(
-              children: [
-                if (me)
-                  Container(
-                    key: const Key('together_me_tag'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _panelColor,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '나 ${vm.nickname}',
-                      style: const TextStyle(color: Colors.white, fontSize: 11),
-                    ),
-                  ),
-                _Bob(
-                  nodding:
-                      vm.reaction == TogetherReaction.nods &&
-                      (vm.nodding || index.isEven),
-                  child: Image.asset(
-                    assets[index % assets.length],
-                    height: height,
-                    errorBuilder: (_, _, _) =>
-                        Icon(Icons.person, size: height * 0.6),
-                  ),
-                ),
-                if (vm.reaction == TogetherReaction.hearts && index.isEven)
-                  const Icon(
-                    Icons.favorite,
-                    size: 14,
-                    color: Color(0xFFFF8FA3),
-                  ),
-              ],
-            ),
-          ),
+        final image = Image.asset(
+          assets[index % assets.length],
+          height: height,
+          errorBuilder: (_, _, _) => Icon(Icons.person, size: height * 0.6),
         );
+        final cell = Positioned(
+          left: size.width * (0.02 + col * 0.18 + (row.isOdd ? 0.04 : 0)),
+          top: size.height * (0.52 + row * 0.09),
+          child: me ? _Me(vm: vm, height: height, child: image) : image,
+        );
+        // 내 캐릭터는 가려지지 않게 맨 위에 그린다.
+        if (me) {
+          meCell = cell;
+        } else {
+          cells.add(cell);
+        }
       }
     }
+    if (meCell != null) cells.add(meCell);
     return ExcludeSemantics(child: Stack(children: cells));
   }
 }
 
-/// 끄덕임: 살짝 아래로 내려갔다 올라온다. 사용자 모션 줄이기 설정이면 움직이지 않는다.
-class _Bob extends StatelessWidget {
-  const _Bob({required this.nodding, required this.child});
+/// 내 캐릭터: 이름표, 누를 때마다 머리 위로 뜨는 하트, 끄덕임.
+class _Me extends StatefulWidget {
+  const _Me({required this.vm, required this.height, required this.child});
 
-  final bool nodding;
+  final TogetherViewModel vm;
+  final double height;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedSlide(
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 200),
-    offset: nodding ? const Offset(0, 0.06) : Offset.zero,
-    child: child,
+  State<_Me> createState() => _MeState();
+}
+
+class _MeState extends State<_Me> with SingleTickerProviderStateMixin {
+  late final AnimationController _nod = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
   );
+
+  @override
+  void dispose() {
+    _nod.dispose();
+    super.dispose();
+  }
+
+  void _syncNod(bool active) {
+    if (active && !_nod.isAnimating) {
+      _nod.repeat(reverse: true);
+    } else if (!active && _nod.isAnimating) {
+      _nod
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final vm = widget.vm;
+    _syncNod(vm.nodding && !reduceMotion);
+    final taps = vm.heartTaps;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        Column(
+          children: [
+            Container(
+              key: const Key('together_me_tag'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: _panelColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '나 ${vm.nickname}',
+                style: const TextStyle(color: Colors.white, fontSize: 11),
+              ),
+            ),
+            AnimatedBuilder(
+              key: const Key('together_me_character'),
+              animation: _nod,
+              builder: (_, child) => Transform.translate(
+                // 끄덕임: 고개를 숙이듯 몸이 아래로 조금 내려갔다 올라온다.
+                // 모션 줄이기에서는 움직이지 않고 살짝 내려간 채 표시한다.
+                offset: Offset(
+                  0,
+                  vm.nodding ? (reduceMotion ? 4 : 8 * _nod.value) : 0,
+                ),
+                child: child,
+              ),
+              child: widget.child,
+            ),
+          ],
+        ),
+        // 최근 하트 몇 개만 그린다. 누를 때마다 새 하트가 머리 위에서 올라가며 사라진다.
+        for (var id = taps > 5 ? taps - 4 : 1; id <= taps; id++)
+          Positioned(
+            top: -8,
+            child: _FloatingHeart(
+              key: Key('together_heart_$id'),
+              sway: (id.isEven ? 1 : -1) * (6.0 + (id % 3) * 4),
+              still: reduceMotion && id == taps,
+              hidden: reduceMotion && id != taps,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FloatingHeart extends StatelessWidget {
+  const _FloatingHeart({
+    required this.sway,
+    required this.still,
+    required this.hidden,
+    super.key,
+  });
+
+  final double sway;
+  final bool still;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    if (hidden) return const SizedBox.shrink();
+    const heart = Icon(Icons.favorite, size: 26, color: Color(0xFFFF8FA3));
+    if (still) return heart;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1800),
+      curve: Curves.easeOut,
+      builder: (_, t, child) => Opacity(
+        opacity: (1 - t).clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(sway * t, -70 * t),
+          child: child,
+        ),
+      ),
+      child: heart,
+    );
+  }
 }
 
 /// G02: 하단 바(참여 인원 / 양털 하트 / 끄덕끄덕).

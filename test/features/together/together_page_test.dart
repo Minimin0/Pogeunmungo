@@ -79,6 +79,53 @@ void main() {
     expect(find.text('양털 하트 13개를 받았어요'), findsOneWidget);
   });
 
+  testWidgets('하트는 누를 때마다 내 캐릭터 머리 위에 하나씩 뜬다', (tester) async {
+    await _open(tester);
+    await _tap(tester, 'together_enter');
+    expect(find.byKey(const Key('together_heart_1')), findsNothing);
+    final me = tester.getCenter(find.byKey(const Key('together_me_character')));
+    await tester.tap(find.byKey(const Key('together_heart')));
+    await tester.pump(const Duration(milliseconds: 100));
+    final first = tester.getCenter(find.byKey(const Key('together_heart_1')));
+    expect(first.dy, lessThan(me.dy), reason: '머리 위');
+    expect((first.dx - me.dx).abs(), lessThan(40), reason: '내 캐릭터 위');
+    await tester.tap(find.byKey(const Key('together_heart')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('together_heart_2')), findsOneWidget);
+    expect(find.byKey(const Key('together_heart_1')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('G05: 끄덕이면 내 캐릭터만 움직인다', (tester) async {
+    await _open(tester);
+    await _tap(tester, 'together_enter');
+    final me = find.descendant(
+      of: find.byKey(const Key('together_me_character')),
+      matching: find.byType(Image),
+    );
+    final before = tester.getTopLeft(me);
+    await tester.tap(find.byKey(const Key('together_nod')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(tester.getTopLeft(me).dy, greaterThan(before.dy));
+    await tester.tap(find.byKey(const Key('together_nod')));
+    await tester.pump();
+    expect(tester.getTopLeft(me).dy, before.dy);
+  });
+
+  testWidgets('군중은 모두 창을 향한 뒷모습이다', (tester) async {
+    await _open(tester);
+    await _tap(tester, 'together_enter');
+    final names = tester
+        .widgetList<Image>(find.byType(Image))
+        .map((i) => i.image)
+        .whereType<AssetImage>()
+        .map((a) => a.assetName)
+        .where((n) => n.contains('/visitors/'));
+    expect(names, isNotEmpty);
+    expect(names.every((n) => n.endsWith('_up.png')), isTrue);
+  });
+
   testWidgets('G05: 끄덕이면 5명, 다시 누르면 4명', (tester) async {
     await _open(tester);
     await _tap(tester, 'together_enter');

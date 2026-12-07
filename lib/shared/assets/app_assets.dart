@@ -23,6 +23,15 @@ class AppAssets {
     'assets/images/characters/visitors/v5_lilac_mint_down.png',
   ];
 
+  /// 함께 듣는 방(G02) 군중. 창을 향해 서 있는 뒷모습 대기 자세 1장씩이다.
+  static const crowdVisitorsBack = <String>[
+    'assets/images/characters/visitors/v1_blue_pink_up.png',
+    'assets/images/characters/visitors/v2_yellow_cream_up.png',
+    'assets/images/characters/visitors/v3_rose_sage_up.png',
+    'assets/images/characters/visitors/v4_green_orange_up.png',
+    'assets/images/characters/visitors/v5_lilac_mint_up.png',
+  ];
+
   static const readingCornerBackground =
       'assets/images/space/backgrounds/reading_corner.png';
 
@@ -74,6 +83,7 @@ class AppAssets {
     myRoomValley,
     myRoomMountain,
     ...crowdVisitors,
+    ...crowdVisitorsBack,
     readingCornerBackground,
     readingOpenBook,
     shopBackground,

@@ -73,7 +73,8 @@ LP 원본 7개는 `Pogeunmungo_Assets/ASSET_MANIFEST.csv`의 SHA-256과 대조�
 | --- | --- | --- |
 | `assets/images/space/backgrounds/my_room_valley.png` | 나만의 방·함께 듣는 방 배경(큰 창, 계곡 보기) | 사용자 제작 로컬 에셋, **팀 승인 대기** |
 | `assets/images/space/backgrounds/my_room_mountain.png` | 나만의 방 산 보기(F07) | 사용자 제작 로컬 에셋, **팀 승인 대기** |
-| `assets/images/characters/visitors/v1~v5_*_down.png` | 함께 듣는 방에 모인 방문객 5색(앞모습 대기 자세) | 사용자 제작 로컬 에셋, **팀 승인 대기** |
+| `assets/images/characters/visitors/v1~v5_*_down.png` | 함께 듣는 방 입장 시트(G01)의 방문객 5색(앞모습 대기 자세) |
+| `assets/images/characters/visitors/v1~v5_*_up.png` | 함께 듣는 방 군중(G02~G05). 창을 향한 뒷모습 대기 자세 | 사용자 제작 로컬 에셋, **팀 승인 대기** |
 
 - 앞의 "보류 에셋(`Review_Hold`: 큰 창 휴식실·풍경)" 항목과 같은 계열이다. 이번에는 사용자가 유저플로우에 포함해 쓰기로 해서 등록했다. 제작 도구·사용 권리 증빙은 이 저장소에서 확인하지 못했다. 최종 배포 전 최민·노대영이 증빙을 정리한다.
 - 음원 6곡+자연음 3종은 `AUDIO_LICENSES.md` 참고(자체 합성).
