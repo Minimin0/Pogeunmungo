@@ -68,7 +68,7 @@ erDiagram
 - **공개 범위**: `anon`·`authenticated`는 `reviewed`+활성+미철회만 읽는다. `draft`·`rejected`는 누구에게도 보이지 않는다.
 - **`bookshelf_items`**: 본인 SELECT/INSERT/DELETE만(UPDATE 없음). INSERT는 컬럼 GRANT `(user_id, book_id, catalog_version)`로 제한하고 `saved_at`은 서버 시각으로 덮어쓴다. BEFORE INSERT 트리거가 도서 행을 `FOR SHARE`로 잠근 채 검수·활성·미철회와 `catalog_version` 일치를 검사한다(직접 Data API 우회 차단).
 - 모든 개인 정책에 `private.active_session()`을 적용해 로그아웃된 JWT의 읽기·쓰기를 거부한다.
-- `recommendation_history`는 이 마이그레이션에 넣지 않았다. 같은 검증 트리거 패턴을 재사용해 Domain A가 추가한다.
+- `recommendation_history`는 별도 마이그레이션(`20261205110000_domain_b_recommendation_history.sql`)으로 추가했다. 아래 "recommendation_history 구현" 참고.
 - 앱 번들 15권은 2026-12-05에 `reviewed`로 바뀌었다. 서버 `books` 시드는 최민의 교차 검토 승인 뒤에 적용한다(적용 전 DB에는 도서 행이 없다).
 
 **검증(2026-12-05)**: Supabase CLI가 없어 `supabase/postgres:17.6.1.003` 컨테이너에 모든 마이그레이션을 순서대로 적용하고 pgTAP을 실행했다. Domain A 15/15, Domain B 25/25 통과. 이 컨테이너에는 GoTrue가 없어 `auth.sessions`·`auth.jwt()`·`auth.uid()`를 최소 스텁으로 만들었다. 따라서 **NOT RUN**: 실제 Supabase 스택(`supabase test db`, lint, advisors), 실제 Auth 세션을 쓴 Data API 보안 테스트, 동시 저장·철회 경합.
@@ -81,3 +81,15 @@ erDiagram
 - 도서 ID·ISBN·`catalog_version`은 번들 JSON과 같다. 파일명은 `books.reviewed.json`, 버전은 승인일 기준 v1(`2026.12.05-v1`)로 통일했다(승인일이 바뀌면 JSON·Flutter·시드·테스트를 함께 갱신, UUID 유지).
 - 검증(Docker `supabase/postgres:17.6.1.003`, GoTrue 스텁): 마이그레이션 3개 → 시드 2회 적용 후 15권, 게스트(anon)가 15권 조회, 로그인 사용자가 시드 도서를 책장에 보관, 미등록 ID·오래된 버전은 23514로 거절, 철회 후 재시드해도 철회 유지.
 - NOT RUN: 실제 `supabase test db`/lint/advisors, 실제 Auth API 세션 테스트, 운영 프로젝트 적용.
+
+## recommendation_history 구현 (Domain B, 2026-12-05)
+
+- 마이그레이션 `20261205110000_domain_b_recommendation_history.sql`, 테스트 `supabase/tests/domain_b_recommendation_history_test.sql`(24개).
+- 위 계약 표의 컬럼·제약을 그대로 구현했다. `id`는 서버가 만들고 클라이언트는 `(user_id, book_id, catalog_version, request_id)`만 INSERT할 수 있다.
+- INSERT 트리거 `private.validate_recommendation_offer`: 도서가 reviewed·active·미철회이고 `catalog_version`이 일치해야 하며(아니면 23514, 도서 행 `FOR SHARE` 잠금), 응답이 비어 있어야 하고, `recommended_at`은 서버 시각으로 정한다.
+- UPDATE는 컬럼 GRANT로 `response`만 허용하고, 트리거 `private.guard_recommendation_response`가 null→`accepted|declined` 단회 전이와 다른 컬럼 불변을 강제한다.
+- 같은 `request_id`로 다시 저장하면 `(user_id, request_id)` UNIQUE가 23505로 막는다. 이 값은 **사용자별**로만 유일하다(다른 사용자는 같은 값을 쓸 수 있음). 클라이언트는 23505를 곧바로 무시하지 않는다: 기존 행을 `(user_id, request_id)`로 읽어 `book_id`·`catalog_version`이 같으면 재시도로 보아 성공 처리하고, 다르면 같은 ID를 다른 데이터로 재사용한 것이므로 충돌 오류로 처리한다(Dart 저장소는 #29 병합 뒤 구현). DB 테스트는 재시도, 다른 책으로 재사용(기존 행 불변), 다른 사용자의 같은 값 허용을 확인한다.
+- RLS: 읽기·쓰기·삭제 모두 본인 + `private.active_session()`. 삭제는 본인 기록 삭제 UX 확정 전이라도 개인정보 삭제 요구를 위해 허용했다. 변경하려면 팀과 합의한다.
+- Domain A `domain_a_product_security_test.sql`의 "추천 이력 테이블 없음" 단언 1줄을 "RLS가 켜진 상태로 존재"로 바꿨다(이 테이블을 추가하면서 의도적으로 바뀜).
+- 검증(Docker `supabase/postgres:17.6.1.003`, GoTrue 스텁): 이력 24/24, 책장 25/25, Domain A 15/15, POC 18/18 통과.
+- NOT RUN: 실제 `supabase test db`/lint/advisors, 실제 Auth API 세션·동시성 테스트, Dart 저장소(서버 연동)는 Domain A #29와 같은 파일을 건드려 충돌하므로 #29 병합 후 진행.
