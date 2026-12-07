@@ -14,6 +14,8 @@ class AudioSfxPlayer implements SfxPlayer {
     SfxId.cardAppear: 'assets/audio/sfx/card_appear.wav',
     SfxId.bookPlace: 'assets/audio/sfx/card_appear.wav',
     SfxId.pageTurn: 'assets/audio/sfx/page_turn.wav',
+    SfxId.footstep: 'assets/audio/sfx/footstep.wav',
+    SfxId.shelveBook: 'assets/audio/sfx/shelve_book.wav',
     SfxId.lpStart: 'assets/audio/sfx/lp_start.wav',
     SfxId.doorClose: 'assets/audio/sfx/door_close.wav',
   };
@@ -21,7 +23,7 @@ class AudioSfxPlayer implements SfxPlayer {
   @override
   void play(SfxId id) {
     final asset = _assets[id];
-    if (asset == null) return; // Footsteps belong to Domain B.
+    if (asset == null) return;
     try {
       unawaited(
         audio.play(AudioChannel.effects, asset).catchError((Object _) {}),

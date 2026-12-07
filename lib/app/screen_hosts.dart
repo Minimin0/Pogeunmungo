@@ -1,4 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../features/audio/domain/audio_controller.dart';
+import '../features/audio/domain/scene_audio.dart';
+import '../features/rest/domain/rest_timer.dart';
+import '../features/rest/presentation/rest_page.dart';
 
 import '../features/book_card/presentation/book_card_screen.dart';
 import '../features/book_card/presentation/book_card_view_model.dart';
@@ -144,3 +151,66 @@ Widget bookshelfPage(AppServices services) => _Host<BookshelfViewModel>(
     onClose: () => Navigator.of(context).maybePop(),
   ),
 );
+
+/// 나만의 방(휴식). 앱이 공유하는 [AudioController]를 그대로 쓰고 타이머는 이 화면이 소유한다.
+///
+/// 장면 BGM이 켜져 있었다면 휴식 화면이 음악 채널을 쓰는 동안 끄고, 화면이 완전히 사라진
+/// 뒤(휴식 화면 dispose의 stop 이후)에 이전 장면을 되돌린다.
+Widget restPage(AppServices services) => _RestHost(services: services);
+
+class _RestHost extends StatefulWidget {
+  const _RestHost({required this.services});
+
+  final AppServices services;
+
+  @override
+  State<_RestHost> createState() => _RestHostState();
+}
+
+class _RestHostState extends State<_RestHost> {
+  static const _background = 'assets/guest_journey/rest_room.png';
+  late final AudioScene? _previousScene = widget.services.sceneAudio.current;
+  late final RestTimer _timer = RestTimer(
+    onFinished: () async {
+      final audio = widget.services.audio;
+      await audio.stop(AudioChannel.music);
+      await audio.stop(AudioChannel.nature);
+      audio.setEndsAt(null);
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (_previousScene != null) {
+      unawaited(widget.services.sceneAudio.leave());
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer.dispose();
+    final scene = _previousScene;
+    if (scene != null) {
+      final sceneAudio = widget.services.sceneAudio;
+      // 같은 프레임에 일어나는 RestPage.dispose 의 stop 이 끝난 뒤에 되돌린다.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (sceneAudio.current == null) unawaited(sceneAudio.enter(scene));
+      });
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final track = SceneAudio.defaultTracks[AudioScene.rest]!;
+    return RestPage(
+      audio: widget.services.audio,
+      timer: _timer,
+      timerDuration: const Duration(minutes: 15),
+      musicSourceId: track.music,
+      natureSourceId: track.nature,
+      backgroundAsset: _background,
+    );
+  }
+}

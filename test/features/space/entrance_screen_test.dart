@@ -56,9 +56,10 @@ void main() {
     await _pump(tester, vm);
 
     expect(find.text('포근문고'), findsOneWidget);
-    expect(find.text('마음이 지친 날, 책 한 권이 먼저 다가오는 곳.'), findsOneWidget);
+    expect(find.text('마음이 쉬어가는 작은 서점'), findsOneWidget);
+    expect(find.text('오늘의 마음에 어울리는 책을 만나 보세요.'), findsOneWidget);
     expect(_shownNickname(tester), vm.nickname);
-    expect(find.text('로그인하지 않아도 모두 이용할 수 있어요.'), findsOneWidget);
+    expect(find.text('로그인 없이도 자유롭게 이용할 수 있어요.'), findsOneWidget);
     expect(find.text('포근문고는 전문 상담이나 의료 서비스가 아니에요.'), findsOneWidget);
     expect(find.byKey(_enterKey), findsOneWidget);
     expect(find.byKey(_loginKey), findsOneWidget);
@@ -85,12 +86,7 @@ void main() {
     await tester.tap(find.byKey(_enterKey));
     await tester.pump();
 
-    final button = tester.widget<FilledButton>(
-      find.descendant(
-        of: find.byKey(_enterKey),
-        matching: find.byType(FilledButton),
-      ),
-    );
+    final button = tester.widget<FilledButton>(find.byKey(_enterKey));
     expect(button.onPressed, isNull);
   });
 
@@ -186,7 +182,7 @@ void main() {
 
     // scrollUntilVisible은 끝에 프로그램으로 스크롤해서 사용자의 드래그를 막아도 통과한다.
     // 실제 손가락 드래그로 스크롤해야 사용자가 닿을 수 있는지 검증된다.
-    await tester.drag(find.byType(Scrollable), const Offset(0, -400));
+    await tester.drag(find.byType(Scrollable), const Offset(0, -900));
     await tester.pumpAndSettle();
 
     final rect = tester.getRect(find.byKey(_loginKey));

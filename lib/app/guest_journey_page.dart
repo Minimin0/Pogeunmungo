@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../features/audio/data/silent_audio_port.dart';
 import '../features/audio/domain/audio_controller.dart';
+import '../features/audio/domain/scene_audio.dart';
 import '../features/librarian/presentation/librarian_page.dart';
 import '../features/catalog/domain/catalog_repository.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
@@ -20,6 +22,7 @@ import '../features/space/presentation/entrance_screen.dart';
 import '../features/space/presentation/entrance_view_model.dart';
 import '../features/space/presentation/space_view.dart';
 import '../features/space/presentation/space_view_model.dart';
+import '../shared/assets/app_assets.dart';
 import '../shared/catalog/taxonomy.dart';
 import '../shared/space/interaction_id.dart';
 import '../shared/audio/sfx_id.dart';
@@ -29,8 +32,11 @@ import 'routes.dart';
 const _shop = 'assets/guest_journey/shop_empty.png';
 const _counter = 'assets/guest_journey/counter_labeled.png';
 const _mongle = 'assets/guest_journey/mongle_idle.png';
-const _visitor = 'assets/guest_journey/visitor_idle.png';
 const _rest = 'assets/guest_journey/rest_room.png';
+
+/// 서점 공간 카메라 확대 배율. 캐릭터를 따라가며 월드를 이만큼 확대해 보여 준다.
+/// 시뮬레이터에서 보고 정한 **임시 값**이다.
+const _cameraZoom = 1.5;
 
 class GuestJourneyPage extends StatefulWidget {
   const GuestJourneyPage({
@@ -38,12 +44,16 @@ class GuestJourneyPage extends StatefulWidget {
     this.audio,
     this.history,
     this.privateData,
+    this.sceneAudio,
     super.key,
   });
 
   /// 추천·검색·책 카드·책장이 함께 쓰는 공용 카탈로그.
   final CatalogRepository catalog;
   final AudioController? audio;
+
+  /// 장면별 BGM. 없으면 음악 없이 동작한다(위젯 테스트 등).
+  final SceneAudio? sceneAudio;
   final MemoryRecommendationHistory? history;
   final PrivateDataRepository? privateData;
 
@@ -119,6 +129,11 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
       layout: SpaceLayout(
         worldSize: const Size(390, 737),
         obstacles: const [Rect.fromLTWH(72.5, 361.31, 245, 91.69)],
+        // 배경의 바닥만 걷는다. 발 중심 기준이며 캐릭터 그림은 발에서 위로 크고
+        // 좌우로 약 ±45 퍼지므로 여유를 둔다: 위쪽은 뒷벽 아래선(y≈432)에서
+        // 조금 떨어지고, 좌우는 옆 책장(x≈22, x≈367)에 그림이 겹치지 않게 한다.
+        // 배경 이미지를 보고 정한 값이다.
+        walkArea: const Rect.fromLTRB(70, 470, 320, 737),
         zones: const [
           InteractionZone(
             interactionId: 'librarianCounter',
@@ -151,11 +166,13 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
     SfxScope.of(context).play(SfxId.doorBell);
     setState(() => _inside = true);
     _startShopMongle();
+    _scene(AudioScene.shop);
   }
 
   void _leave() {
     _stopShopMongle();
     SfxScope.of(context).play(SfxId.doorClose);
+    _leaveScene();
     _space.dispose();
     _entrance.dispose();
     setState(() {
@@ -184,6 +201,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
     if (_openingLibrarian) return;
     _openingLibrarian = true;
     _stopShopMongle();
+    _scene(AudioScene.librarian);
     final requestId = newConversationRequestId();
     Navigator.of(context)
         .push(
@@ -227,7 +245,10 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
         )
         .whenComplete(() {
           _openingLibrarian = false;
-          if (mounted && _inside) _startShopMongle();
+          if (mounted && _inside) {
+            _startShopMongle();
+            _scene(AudioScene.shop);
+          }
         });
   }
 
@@ -274,37 +295,78 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
 
   void _openRest() {
     _stopShopMongle();
+    // 휴식 화면이 음악·자연음을 직접 다룬다. 서점 BGM은 끄고 돌아오면 다시 튼다.
+    _leaveScene();
     final audio =
         widget.audio ??
         AudioController({
           for (final channel in AudioChannel.values)
             channel: const SilentAudioPort(),
         });
+    // shortcut: timer stays in this route; persist it after background policy is approved.
     final timer = RestTimer(
       onFinished: () async {
         await audio.stop(AudioChannel.music);
         await audio.stop(AudioChannel.nature);
+        audio.setEndsAt(null);
       },
     );
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: AppRoutes.rest),
-            builder: (_) => RestPage(
-              audio: audio,
-              timer: timer,
-              timerDuration: const Duration(minutes: 10),
-              backgroundAsset: _rest,
-            ),
-          ),
-        )
-        .whenComplete(() {
-          timer.dispose();
-          if (mounted && _inside) _startShopMongle();
-          if (widget.audio == null) {
-            unawaited(audio.disposeAudio().catchError((Object _) {}));
-          }
-        });
+    final route = MaterialPageRoute<void>(
+      settings: const RouteSettings(name: AppRoutes.rest),
+      builder: (_) => RestPage(
+        audio: audio,
+        timer: timer,
+        timerDuration: const Duration(minutes: 15),
+        musicSourceId: SceneAudio.defaultTracks[AudioScene.rest]!.music,
+        natureSourceId: SceneAudio.defaultTracks[AudioScene.rest]!.nature,
+        backgroundAsset: _rest,
+      ),
+    );
+    Navigator.of(context).push(route).whenComplete(() async {
+      timer.dispose();
+      // push 의 Future 는 pop 시작 시점에 끝난다. 휴식 화면의 dispose 가
+      // 음악을 멈추기 전에 서점 BGM 을 틀면 곧바로 꺼지므로, 화면이 완전히
+      // 사라진 뒤에 장면을 되돌린다.
+      await _routeGone(route);
+      if (mounted && _inside) {
+        _startShopMongle();
+        _scene(AudioScene.shop);
+      }
+      if (widget.audio == null) {
+        unawaited(audio.disposeAudio().catchError((Object _) {}));
+      }
+    });
+  }
+
+  Future<void> _routeGone(ModalRoute<void> route) async {
+    final animation = route.animation;
+    if (animation != null && animation.status != AnimationStatus.dismissed) {
+      final done = Completer<void>();
+      void listener(AnimationStatus status) {
+        if (status == AnimationStatus.dismissed && !done.isCompleted) {
+          done.complete();
+        }
+      }
+
+      animation.addStatusListener(listener);
+      await done.future;
+      animation.removeStatusListener(listener);
+    }
+    // 화면 위젯의 dispose 는 그 프레임에 일어나므로 프레임이 끝난 뒤로 미룬다.
+    // (Timer 를 쓰지 않아 테스트에 대기 타이머가 남지 않는다.)
+    final frame = Completer<void>();
+    WidgetsBinding.instance.addPostFrameCallback((_) => frame.complete());
+    await frame.future;
+  }
+
+  void _scene(AudioScene scene) {
+    final sceneAudio = widget.sceneAudio;
+    if (sceneAudio != null) unawaited(sceneAudio.enter(scene));
+  }
+
+  void _leaveScene() {
+    final sceneAudio = widget.sceneAudio;
+    if (sceneAudio != null) unawaited(sceneAudio.leave());
   }
 
   void _returnToShop() =>
@@ -333,6 +395,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
     body: _inside
         ? SpaceView(
             viewModel: _space,
+            cameraZoom: _cameraZoom,
             menuItems: const [
               SpaceMenuItem(
                 interactionId: 'librarianCounter',
@@ -346,7 +409,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
             ],
             onInteract: _interact,
             backgroundAsset: _shop,
-            characterAsset: _visitor,
+            characterSprites: AppAssets.visitorSprites,
             obstacleAssets: const {0: _counter},
             sceneImages: [
               SpaceSceneImage(
@@ -357,11 +420,15 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
           )
         : Stack(
             children: [
-              const Positioned.fill(
-                child: Image(image: AssetImage(_shop), fit: BoxFit.cover),
-              ),
+              // 승인 시안(A02)처럼 서점 배경을 흐리게 깔고 그 위를 갈색으로 누른다.
               Positioned.fill(
-                child: ColoredBox(color: Colors.white.withValues(alpha: 0.82)),
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                  child: const Image(
+                    image: AssetImage(_shop),
+                    fit: BoxFit.cover,
+                  ),
+                ),
               ),
               EntranceScreen(
                 viewModel: _entrance,

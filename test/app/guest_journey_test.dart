@@ -39,9 +39,12 @@ Future<void> _walkToRecommendation(
   expect(find.byKey(const Key('space_character')), findsOneWidget);
 
   final space = tester.widget<SpaceView>(find.byType(SpaceView));
-  final viewport = WorldViewport(
+  // 서점 공간은 캐릭터를 따라가는 카메라로 확대돼 있다. 같은 변환으로 좌표를 구한다.
+  final viewport = WorldViewport.following(
     worldSize: space.viewModel.movement.layout.worldSize,
     viewportSize: tester.getSize(find.byType(SpaceView)),
+    focus: space.viewModel.position,
+    zoom: space.cameraZoom,
   );
   final destination = viewport.worldToScreen(const WorldPoint(195, 515));
   await tester.tapAt(
@@ -158,6 +161,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<Text>(before).data, first);
+  });
+
+  testWidgets('추천받은 책을 책장에 보관하면 나만의 책장에 보인다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final services = AppServices.local();
+    addTearDown(services.dispose);
+    await tester.runAsync(services.catalog.list);
+    await _walkToRecommendation(tester, services);
+    await tester.pump(const Duration(milliseconds: 400));
+    final title = tester
+        .widget<Text>(
+          find
+              .descendant(
+                of: find.byKey(const Key('recommendation_book_card')),
+                matching: find.byType(Text),
+              )
+              .first,
+        )
+        .data!;
+
+    await tester.tap(find.byKey(const Key('recommendation_open_card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('book_card_save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('book_card_remove')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('book_card_close')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('서점으로 돌아가기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SpaceView), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('space_menu_myBookshelf')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('bookshelf_empty')), findsNothing);
+    expect(find.text(title), findsOneWidget);
   });
 
   testWidgets('공개 도서가 없으면 합성 도서 대신 빈 상태를 안내한다', (tester) async {

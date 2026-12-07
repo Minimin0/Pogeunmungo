@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,8 +7,10 @@ import 'package:pogeunmungo/app/app_services.dart';
 import 'package:pogeunmungo/app/pogeunmungo_app.dart';
 import 'package:pogeunmungo/app/route_args.dart';
 import 'package:pogeunmungo/app/routes.dart';
+import 'package:pogeunmungo/features/audio/domain/scene_audio.dart';
 import 'package:pogeunmungo/features/bookshelf/data/memory_bookshelf_repository.dart';
 import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
+import 'package:pogeunmungo/features/rest/presentation/rest_page.dart';
 import 'package:pogeunmungo/features/space/presentation/space_view.dart';
 
 const _first = '11111111-1111-4111-8111-111111111111';
@@ -31,11 +34,12 @@ Future<NavigatorState> _open(
   WidgetTester tester,
   String route, {
   Object? arguments,
+  AppServices? services,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(PogeunmungoApp(services: _services()));
+  await tester.pumpWidget(PogeunmungoApp(services: services ?? _services()));
   await tester.tap(find.text('서점에 들어가기'));
   await tester.pump(const Duration(milliseconds: 400));
   final navigator = Navigator.of(tester.element(find.byType(SpaceView)));
@@ -154,6 +158,8 @@ void main() {
     expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
     await tester.tap(find.byKey(const Key('catalog_close')));
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.text('감정 서가'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog_theme_all')), findsOneWidget);
@@ -187,20 +193,53 @@ void main() {
     expect(find.byType(SpaceView), findsOneWidget);
   });
 
-  testWidgets('열람 책상의 다른 책은 검색으로, 휴식은 나만의 방으로 간다', (tester) async {
+  testWidgets('열람 책상의 휴식은 실제 휴식 화면을 열고 공유 오디오를 쓴다', (tester) async {
+    final services = _services();
     await _open(
       tester,
       AppRoutes.readingDesk,
       arguments: BookCardArgs(bookId: _first),
+      services: services,
     );
     await tester.tap(find.byKey(const Key('reading_desk_rest')));
     await tester.pumpAndSettle();
-    expect(find.text('준비 중입니다'), findsOneWidget);
+    expect(find.text('준비 중입니다'), findsNothing, reason: '자리표시자가 아니다');
+    expect(find.text('휴식 공간'), findsOneWidget);
+    expect(find.text('휴식 타이머가 꺼져 있어요.'), findsOneWidget);
+    final page = tester.widget<RestPage>(find.byType(RestPage));
+    expect(page.audio, same(services.audio), reason: '앱 공유 AudioController');
+    expect(page.timerDuration, const Duration(minutes: 15));
+    expect(page.backgroundAsset, isNotNull);
+    expect(page.musicSourceId, isNotNull);
+
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reading_desk_another')), findsOneWidget);
     await tester.tap(find.byKey(const Key('reading_desk_another')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
+  });
+
+  testWidgets('휴식을 다녀오면 켜져 있던 장면 음악이 되돌아온다', (tester) async {
+    final services = _services();
+    await _open(
+      tester,
+      AppRoutes.readingDesk,
+      arguments: BookCardArgs(bookId: _first),
+      services: services,
+    );
+    final scene = services.sceneAudio;
+    unawaited(scene.enter(AudioScene.shop));
+    expect(scene.current, AudioScene.shop);
+
+    await tester.tap(find.byKey(const Key('reading_desk_rest')));
+    await tester.pumpAndSettle();
+    expect(scene.current, isNull, reason: '휴식 화면이 음악 채널을 쓴다');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(scene.current, AudioScene.shop, reason: '화면이 사라진 뒤 되돌린다');
   });
 
   testWidgets('선택한 책 없이 열람 공간에 들어가면 검색으로 간다(B07 책 없음 → E01)', (tester) async {

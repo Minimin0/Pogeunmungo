@@ -16,7 +16,9 @@ void main() {
     final catalog = LocalCatalogRepository(
       loader: () async => '{"catalogVersion":"test-empty","books":[]}',
     );
-    await tester.pumpWidget(MaterialApp(home: GuestJourneyPage(catalog: catalog)));
+    await tester.pumpWidget(
+      MaterialApp(home: GuestJourneyPage(catalog: catalog)),
+    );
     await tester.tap(find.text('서점에 들어가기'));
     await tester.pump(const Duration(milliseconds: 400));
     String frame() => tester

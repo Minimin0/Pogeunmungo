@@ -43,7 +43,15 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
       );
 
   @override
+  void initState() {
+    super.initState();
+    // 앱이 백그라운드로 가면 BGM을 멈추고 돌아오면 이어 튼다.
+    _services.sceneAudio.attach();
+  }
+
+  @override
   void dispose() {
+    _services.sceneAudio.detach();
     if (widget.services == null) _services.dispose();
     super.dispose();
   }
@@ -57,6 +65,7 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
       home: GuestJourneyPage(
         catalog: _services.catalog,
         audio: _services.audio,
+        sceneAudio: _services.sceneAudio,
         history: _services.history,
         privateData: _services.privateData,
       ),
@@ -77,7 +86,7 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
         AppRoutes.recommendation: (_) =>
             const FeaturePlaceholder(title: '도서 추천'),
         AppRoutes.bookshelf: (_) => bookshelfPage(_services),
-        AppRoutes.rest: (_) => const FeaturePlaceholder(title: '휴식'),
+        AppRoutes.rest: (_) => restPage(_services),
         AppRoutes.entrance: (_) => const FeaturePlaceholder(title: '서점 입장'),
         AppRoutes.bookSearch: (_) => bookSearchPage(_services),
         AppRoutes.emotionShelf: (_) => bookSearchPage(_services),

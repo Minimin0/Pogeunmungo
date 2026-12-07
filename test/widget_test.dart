@@ -46,16 +46,20 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(SpaceView), findsOneWidget);
 
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.text('몽글과 이야기'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('몽글 사서'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('대화 닫기'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(SpaceView), findsOneWidget);
 
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.text('휴식'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -64,6 +68,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.text('퇴장'));
     await tester.pump();
     expect(find.text('서점에 들어가기'), findsOneWidget);

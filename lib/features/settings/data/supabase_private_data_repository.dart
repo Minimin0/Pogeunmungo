@@ -118,10 +118,12 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
   }
 
   void _startConsentWatcher() {
-    unawaited(_watchConsent().catchError((Object _) {
-      _realtimeReady = false;
-      _setConsentLocally(false);
-    }));
+    unawaited(
+      _watchConsent().catchError((Object _) {
+        _realtimeReady = false;
+        _setConsentLocally(false);
+      }),
+    );
   }
 
   Future<void> _watchConsent() async {
@@ -435,7 +437,9 @@ class SupabasePrivateDataRepository implements PrivateDataRepository {
     _preferences = null;
     _subscription.cancel();
     if (_consentChannel case final channel?) {
-      unawaited(_client.removeChannel(channel).catchError((Object _) => 'error'));
+      unawaited(
+        _client.removeChannel(channel).catchError((Object _) => 'error'),
+      );
     }
     _consentChanges.close();
   }

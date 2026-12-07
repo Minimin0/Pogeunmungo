@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../shared/app_button.dart';
 import '../../../shared/assets/app_assets.dart';
+import '../../../shared/audio/sfx_id.dart';
+import '../../../shared/audio/sfx_scope.dart';
 import '../../../shared/catalog/book.dart';
 import '../../../shared/catalog/taxonomy.dart';
 import '../../../shared/messages/messages_ko.dart';
@@ -100,19 +102,63 @@ class _TopBar extends StatelessWidget {
   final VoidCallback? onClose;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 56,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.medium,
+      AppSpacing.small,
+      AppSpacing.medium,
+      AppSpacing.medium,
+    ),
     child: Row(
       children: [
-        const SizedBox(width: AppSpacing.small),
-        if (onClose != null)
-          IconButton(
-            key: const Key('book_card_close'),
-            tooltip: '닫기',
-            color: Colors.white,
-            onPressed: onClose,
-            icon: const Icon(Icons.arrow_back_rounded),
+        if (onClose != null) ...[
+          // 시안(D01)의 둥근 뒤로 가기 칩.
+          Material(
+            color: AppColors.cream,
+            borderRadius: BorderRadius.circular(18),
+            child: IconButton(
+              key: const Key('book_card_close'),
+              tooltip: '닫기',
+              color: AppColors.ink,
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+              onPressed: onClose,
+              icon: const Icon(Icons.chevron_left_rounded, size: 30),
+            ),
           ),
+          const SizedBox(width: AppSpacing.small),
+        ],
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.medium,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.ink.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    '책 카드',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  '추천 도서',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     ),
   );
@@ -264,11 +310,10 @@ class _CardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.large),
+    padding: const EdgeInsets.all(AppSpacing.medium),
     decoration: BoxDecoration(
-      color: AppColors.cream,
-      borderRadius: BorderRadius.circular(AppRadii.medium * 1.5),
-      border: Border.all(color: AppColors.naturalWood),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(36),
     ),
     child: child,
   );
@@ -294,6 +339,8 @@ class _CardFront extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const _CardHeader(sideLabel: '앞면 1/2'),
+          const SizedBox(height: AppSpacing.small),
           _Cover(book: book),
           const SizedBox(height: AppSpacing.medium),
           Text(
@@ -356,13 +403,20 @@ class _Cover extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       ExcludeSemantics(
-        child: Image.asset(
-          AppAssets.substituteCoverFor(book.id),
-          height: 140,
-          errorBuilder: (_, _, _) => const Icon(
-            Icons.menu_book_rounded,
-            size: 96,
-            color: AppColors.warmBrown,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.small),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEBE3D8),
+            borderRadius: BorderRadius.circular(32),
+          ),
+          child: Image.asset(
+            AppAssets.substituteCoverFor(book.id),
+            height: 112,
+            errorBuilder: (_, _, _) => const Icon(
+              Icons.menu_book_rounded,
+              size: 96,
+              color: AppColors.warmBrown,
+            ),
           ),
         ),
       ),
@@ -418,6 +472,8 @@ class _CardBack extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const _CardHeader(sideLabel: '뒷면 2/2'),
+          const SizedBox(height: AppSpacing.small),
           Text(
             book.title,
             style: textTheme.titleMedium?.copyWith(
@@ -507,18 +563,25 @@ class _Actions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (onOpenReadingDesk != null) ...[
-          AppButton(
+          _ActionButton(
             key: const Key('book_card_read'),
             label: '책 열람하기',
+            icon: Icons.auto_stories_outlined,
+            primary: true,
             onPressed: onOpenReadingDesk,
           ),
           const SizedBox(height: AppSpacing.small),
         ],
         if (viewModel.canSave)
-          AppButton(
+          _ActionButton(
             key: const Key('book_card_save'),
             label: '책장에 보관하기',
-            onPressed: viewModel.save,
+            icon: Icons.bookmark_border_rounded,
+            onPressed: () async {
+              final sfx = SfxScope.of(context);
+              final result = await viewModel.save();
+              if (result.isSuccess) sfx.play(SfxId.shelveBook);
+            },
           )
         else if (viewModel.canRemove)
           OutlinedButton(
@@ -547,7 +610,10 @@ class _Actions extends StatelessWidget {
             minimumSize: const Size(0, 48),
             foregroundColor: Colors.white,
           ),
-          onPressed: viewModel.flip,
+          onPressed: () {
+            SfxScope.of(context).play(SfxId.pageTurn);
+            viewModel.flip();
+          },
           child: Text(viewModel.isBackSide ? '앞면 보기' : '뒷면 보기'),
         ),
         if (onRequestAnother != null)
@@ -561,6 +627,92 @@ class _Actions extends StatelessWidget {
             child: const Text('다른 책 추천받기'),
           ),
       ],
+    );
+  }
+}
+
+/// 카드 맨 위의 "오늘의 책" 칩과 면 표시(앞면 1/2).
+class _CardHeader extends StatelessWidget {
+  const _CardHeader({required this.sideLabel});
+
+  final String sideLabel;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: AppSpacing.small,
+    runSpacing: 4,
+    children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFDEE5D3),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          '오늘의 책',
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w600),
+        ),
+      ),
+      Text(
+        sideLabel,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: AppColors.walnut),
+      ),
+    ],
+  );
+}
+
+/// 시안(D01)의 아래쪽 큰 행동 버튼. 주요 행동은 살구색, 보조 행동은 밝은 면에 테두리.
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.primary = false,
+    super.key,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(28),
+      side: primary ? BorderSide.none : const BorderSide(color: AppColors.line),
+    );
+    final style = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(56)),
+      shape: WidgetStatePropertyAll(shape),
+      backgroundColor: WidgetStatePropertyAll(
+        primary ? AppColors.apricot : AppColors.surface,
+      ),
+      foregroundColor: const WidgetStatePropertyAll(AppColors.ink),
+      textStyle: const WidgetStatePropertyAll(
+        TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+      ),
+    );
+    return FilledButton(
+      onPressed: onPressed,
+      style: style,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: AppSpacing.small),
+              child: ExcludeSemantics(child: Icon(icon)),
+            ),
+          ),
+          Text(label),
+        ],
+      ),
     );
   }
 }

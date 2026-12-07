@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme.dart';
 import '../../../shared/app_button.dart';
 import '../../../shared/messages/messages_ko.dart';
 import '../../../shared/result/result.dart';
@@ -88,61 +89,216 @@ class _LibrarianPageState extends State<LibrarianPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('몽글 사서')),
-    body: SafeArea(
-      child: ListenableBuilder(
-        listenable: model,
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            if (widget.librarianAsset != null) ...[
-              SizedBox(
-                height: 180,
-                child: MongleAnimation(
+    body: LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -constraints.maxHeight * 0.08,
+            child: const Image(
+              image: AssetImage('assets/guest_journey/shop_empty.png'),
+              fit: BoxFit.fitWidth,
+            ),
+          ),
+          if (widget.librarianAsset != null)
+            Positioned(
+              left: 24,
+              right: 24,
+              top: constraints.maxHeight * 0.13,
+              height: constraints.maxHeight * 0.43,
+              child: ListenableBuilder(
+                listenable: model,
+                builder: (context, _) => MongleAnimation(
                   state: model.state,
                   revealing: model.revealing,
                   reducedMotion: model.reducedMotion,
                   fallbackAsset: widget.librarianAsset!,
                 ),
               ),
-              const SizedBox(height: 16),
-            ],
-            Semantics(
-              label: model.fullText,
-              liveRegion: true,
-              child: ExcludeSemantics(child: Text(model.visibleText)),
             ),
-            if (model.revealing)
-              TextButton(onPressed: model.skip, child: const Text('문장 바로 보기')),
-            const SizedBox(height: 24),
-            ..._choices(),
-            if (model.state != DialogueState.completed &&
-                model.state != DialogueState.safetyGuidance)
-              TextButton(
-                onPressed: () => _choose(DialogueEventType.requestSafetyHelp),
-                child: const Text('안전 안내 보기'),
+          if (widget.librarianAsset != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: constraints.maxHeight * 0.395,
+              height: constraints.maxHeight * 0.18,
+              child: Image.asset(
+                'assets/guest_journey/counter_labeled.png',
+                fit: BoxFit.contain,
               ),
-            if (model.state != DialogueState.completed)
-              TextButton(
-                onPressed: () => _choose(DialogueEventType.close),
-                child: const Text('대화 끝내기'),
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -10,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    IconButton.filledTonal(
+                      tooltip: '대화 닫기',
+                      onPressed: _close,
+                      icon: const Icon(Icons.close),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.surface,
+                        minimumSize: const Size(48, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.ink,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '몽글과 이야기',
+                              style: TextStyle(
+                                color: AppColors.surface,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              '편한 만큼만 이야기해요',
+                              style: TextStyle(
+                                color: AppColors.line,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    ListenableBuilder(
+                      listenable: model,
+                      builder: (context, _) => IconButton.filledTonal(
+                        tooltip: '안전 안내',
+                        onPressed:
+                            model.state == DialogueState.completed ||
+                                model.state == DialogueState.safetyGuidance
+                            ? null
+                            : () =>
+                                  _choose(DialogueEventType.requestSafetyHelp),
+                        icon: const Icon(Icons.help_outline),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.surface,
+                          minimumSize: const Size(48, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            if (model.audioFailed) const Text('발화음을 재생하지 못했어요. 대화는 계속할 수 있어요.'),
-            if (model.state == DialogueState.completed &&
-                _saveable &&
-                _consentReady &&
-                widget.onSaveConversation != null) ...[
-              TextButton(
-                onPressed: _saving || _saved ? null : _saveConversation,
-                child: const Text('이 대화 저장'),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              height: constraints.maxHeight * 0.475,
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
               ),
-              if (_saving) const CircularProgressIndicator(),
-              if (_saved) const Text('대화가 저장됐어요.'),
-              if (_saveError case final error?)
-                Semantics(liveRegion: true, child: Text(error)),
-            ],
-          ],
-        ),
+              child: SafeArea(
+                top: false,
+                child: ListenableBuilder(
+                  listenable: model,
+                  builder: (context, _) => ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '몽글 사서',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          Text(
+                            _saved ? '저장됨' : '저장 안 함',
+                            style: const TextStyle(color: AppColors.walnut),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Semantics(
+                        label: model.fullText,
+                        liveRegion: true,
+                        child: ExcludeSemantics(
+                          child: Text(
+                            model.visibleText,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                      ),
+                      if (model.state == DialogueState.purposeSelection) ...[
+                        const SizedBox(height: 8),
+                        const Text(
+                          '지금의 마음을 편한 방식으로 전해 주세요.',
+                          style: TextStyle(color: AppColors.walnut),
+                        ),
+                      ],
+                      if (model.revealing)
+                        TextButton(
+                          onPressed: model.skip,
+                          child: const Text('문장 바로 보기'),
+                        ),
+                      const SizedBox(height: 20),
+                      ..._choices(),
+                      if (model.state != DialogueState.completed &&
+                          model.state != DialogueState.safetyGuidance)
+                        TextButton(
+                          onPressed: () =>
+                              _choose(DialogueEventType.requestSafetyHelp),
+                          child: const Text('안전 안내 보기'),
+                        ),
+                      if (model.state != DialogueState.completed)
+                        TextButton(
+                          onPressed: () => _choose(DialogueEventType.close),
+                          child: const Text('대화 끝내기'),
+                        ),
+                      if (model.audioFailed)
+                        const Text('발화음을 재생하지 못했어요. 대화는 계속할 수 있어요.'),
+                      if (model.state == DialogueState.completed &&
+                          _saveable &&
+                          _consentReady &&
+                          widget.onSaveConversation != null) ...[
+                        TextButton(
+                          onPressed: _saving || _saved
+                              ? null
+                              : _saveConversation,
+                          child: const Text('이 대화 저장'),
+                        ),
+                        if (_saving) const CircularProgressIndicator(),
+                        if (_saved) const Text('대화가 저장됐어요.'),
+                        if (_saveError case final error?)
+                          Semantics(liveRegion: true, child: Text(error)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -150,9 +306,9 @@ class _LibrarianPageState extends State<LibrarianPage> {
   Iterable<Widget> _choices() sync* {
     switch (model.state) {
       case DialogueState.greeting:
-        yield _button('이야기 시작하기', DialogueEventType.begin);
+        yield _button('이야기 시작하기', DialogueEventType.begin, primary: true);
       case DialogueState.purposeSelection:
-        yield _button('이야기 나누기', DialogueEventType.talk);
+        yield _button('이야기 나누기', DialogueEventType.talk, primary: true);
         yield _button('책 한 권 만나기', DialogueEventType.quickBook);
         yield _button('말하지 않고 쉬기', DialogueEventType.declineToTalk);
       case DialogueState.emotionInput:
@@ -179,14 +335,32 @@ class _LibrarianPageState extends State<LibrarianPage> {
     }
   }
 
-  Widget _button(String label, DialogueEventType type, {String? choiceId}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: AppButton(
-          label: label,
-          onPressed: () => _choose(type, choiceId: choiceId, label: label),
-        ),
-      );
+  Widget _button(
+    String label,
+    DialogueEventType type, {
+    String? choiceId,
+    bool primary = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: FilledButton.icon(
+      onPressed: () => _choose(type, choiceId: choiceId, label: label),
+      icon: Icon(switch (type) {
+        DialogueEventType.begin ||
+        DialogueEventType.talk => Icons.chat_bubble_outline,
+        DialogueEventType.quickBook => Icons.menu_book_outlined,
+        DialogueEventType.declineToTalk => Icons.weekend_outlined,
+        _ => Icons.arrow_forward,
+      }),
+      label: Text(label),
+      style: FilledButton.styleFrom(
+        backgroundColor: primary ? AppColors.apricot : AppColors.surface,
+        foregroundColor: AppColors.ink,
+        minimumSize: const Size(double.infinity, 48),
+        side: primary ? null : const BorderSide(color: AppColors.line),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+  );
 
   void _choose(DialogueEventType type, {String? choiceId, String? label}) {
     if (!model.choose(DialogueEvent(type, choiceId: choiceId))) return;

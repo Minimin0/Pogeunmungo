@@ -10,12 +10,16 @@ class RestTimer extends ChangeNotifier {
   final DateTime Function() _now;
   DateTime? endsAt;
   String? errorCode;
+  bool completed = false;
+  Duration? _pausedRemaining;
   Timer? _timer;
   bool _disposed = false;
 
+  bool get isPaused => _pausedRemaining != null;
+
   Duration get remaining {
     final end = endsAt;
-    if (end == null) return Duration.zero;
+    if (end == null) return _pausedRemaining ?? Duration.zero;
     final value = end.difference(_now());
     return value.isNegative ? Duration.zero : value;
   }
@@ -23,8 +27,33 @@ class RestTimer extends ChangeNotifier {
   void start(Duration duration) {
     if (duration <= Duration.zero) throw ArgumentError.value(duration);
     _timer?.cancel();
+    _pausedRemaining = null;
     endsAt = _now().toUtc().add(duration);
     errorCode = null;
+    completed = false;
+    _schedule();
+    notifyListeners();
+  }
+
+  void pause() {
+    if (endsAt == null) return;
+    final left = remaining;
+    if (left == Duration.zero) {
+      unawaited(check());
+      return;
+    }
+    _timer?.cancel();
+    _timer = null;
+    endsAt = null;
+    _pausedRemaining = left;
+    notifyListeners();
+  }
+
+  void resume() {
+    final left = _pausedRemaining;
+    if (left == null) return;
+    _pausedRemaining = null;
+    endsAt = _now().toUtc().add(left);
     _schedule();
     notifyListeners();
   }
@@ -37,7 +66,9 @@ class RestTimer extends ChangeNotifier {
     }
     _timer?.cancel();
     _timer = null;
+    _pausedRemaining = null;
     endsAt = null;
+    completed = true;
     notifyListeners();
     try {
       await onFinished();
@@ -50,7 +81,9 @@ class RestTimer extends ChangeNotifier {
   void cancel() {
     _timer?.cancel();
     _timer = null;
+    _pausedRemaining = null;
     endsAt = null;
+    completed = false;
     notifyListeners();
   }
 

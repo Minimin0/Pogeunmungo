@@ -32,6 +32,34 @@ void main() {
     expect(engine.isCurrent(result.valueOrNull!, 'new-version'), isFalse);
   });
 
+  test(
+    'prefers a book matching both chosen needs over an earlier partial match',
+    () {
+      final partial = Book.fromJson(
+        validBookJson()
+          ..['restGoals'] = ['light_rest']
+          ..['recommendationReasons'] = {
+            'default': '합성 소개',
+            'theme:tired_day': '테마 이유',
+          },
+      );
+      final both = Book.fromJson(validBookJson(id: otherId)..['isbn'] = null);
+      final result = engine.recommend(
+        books: [partial, both],
+        catalogVersion: version,
+        theme: EmotionTheme.tiredDay,
+        restGoal: RestGoal.comfort,
+      );
+      expect(result.valueOrNull?.book.id, both.id);
+      expect(
+        result.valueOrNull?.reason.text,
+        both
+            .reasonFor(theme: EmotionTheme.tiredDay, restGoal: RestGoal.comfort)
+            .text,
+      );
+    },
+  );
+
   test('fallback reason is not marked personalized', () {
     final result = engine.recommend(
       books: [Book.fromJson(secondBookJson())],

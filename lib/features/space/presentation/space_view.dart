@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../app/theme.dart';
+import '../../../shared/audio/sfx_id.dart';
+import '../../../shared/audio/sfx_scope.dart';
 import '../domain/depth.dart';
 import '../domain/world_point.dart';
 import '../domain/world_viewport.dart';
+import '../domain/space_layout.dart';
 import '../domain/space_movement.dart';
+import 'character_sprites.dart';
 import 'space_view_model.dart';
 import 'virtual_joystick.dart';
 
@@ -36,8 +40,16 @@ class SpaceSceneImage {
 }
 
 /// 원근 배율 범위. 최종 값은 디자인 확인 후 정하는 **임시 값**이다.
-const _depthScaleAtBack = 0.85;
-const _depthScaleAtFront = 1.15;
+const _depthScaleAtBack = 0.8;
+const _depthScaleAtFront = 1.25;
+
+/// 발걸음 소리 간격(초). 걷기 프레임 한 걸음에 맞춘 **임시 값**이다.
+const _stepSeconds = 0.4;
+
+/// 캐릭터 그림의 너비를 충돌 지름의 몇 배로 그릴지. 충돌 크기는 그대로 두고
+/// 배경 비율에 맞게 그림만 키운다(프레임 비율 2:3). 최종 값은 디자인 확인 후
+/// 정하는 **임시 값**이다.
+const _characterVisualWidthFactor = 1.5;
 
 /// 2.5D 서점 공간 화면(플레이스홀더 레이어).
 ///
@@ -55,10 +67,16 @@ class SpaceView extends StatefulWidget {
     this.art,
     this.backgroundAsset,
     this.characterAsset,
+    this.characterSprites,
     this.obstacleAssets = const {},
     this.sceneImages = const [],
+    this.cameraZoom = 1.0,
     super.key,
-  });
+  }) : assert(cameraZoom > 0);
+
+  /// 카메라 확대 배율. 1이면 월드 전체를 한 화면에 맞추고, 1보다 크면 캐릭터를
+  /// 따라가며 월드를 확대해 보여 준다.
+  final double cameraZoom;
 
   /// 배경·캐릭터 아트. null이면 플레이스홀더.
   final SpaceArt? art;
@@ -72,6 +90,10 @@ class SpaceView extends StatefulWidget {
   final ValueChanged<String> onInteract;
   final String? backgroundAsset;
   final String? characterAsset;
+
+  /// 방향별 대기·걷기 프레임. 주면 [characterAsset]·[SpaceArt.character]보다
+  /// 우선하며, 서 있을 땐 대기 프레임, 걸을 땐 걷기 프레임을 그린다.
+  final CharacterSprites? characterSprites;
   final Map<int, String> obstacleAssets;
   final List<SpaceSceneImage> sceneImages;
 
@@ -81,15 +103,20 @@ class SpaceView extends StatefulWidget {
 
 class _SpaceViewState extends State<SpaceView>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  bool _menuOpen = false;
+
   late final Ticker _ticker;
   bool? _tickerEnabled;
+  int _lastStep = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _ticker = createTicker((elapsed) => widget.viewModel.tick(elapsed))
-      ..start();
+    _ticker = createTicker((elapsed) {
+      widget.viewModel.tick(elapsed);
+      _footstep();
+    })..start();
   }
 
   @override
@@ -121,6 +148,20 @@ class _SpaceViewState extends State<SpaceView>
     super.dispose();
   }
 
+  /// 걷는 동안 [_stepSeconds]마다 발걸음 소리를 요청한다. 서면 처음부터 다시 센다.
+  void _footstep() {
+    final vm = widget.viewModel;
+    if (!vm.isMoving) {
+      _lastStep = 0;
+      return;
+    }
+    final step = (vm.walkSeconds / _stepSeconds).floor();
+    if (step > _lastStep) {
+      SfxScope.of(context).play(SfxId.footstep);
+    }
+    _lastStep = step;
+  }
+
   void _onTap(Offset local, WorldViewport viewport) {
     final world = viewport.screenToWorld(ScreenPoint(local.dx, local.dy));
     if (!viewport.containsWorld(world)) return; // letterbox 여백
@@ -140,51 +181,60 @@ class _SpaceViewState extends State<SpaceView>
             size.height <= 0) {
           return const SizedBox.shrink();
         }
-        final viewport = WorldViewport(
-          worldSize: layout.worldSize,
-          viewportSize: size,
-        );
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (details) => _onTap(details.localPosition, viewport),
-                child: const ColoredBox(color: AppColors.deepWood),
-              ),
-            ),
-            Positioned.fromRect(
-              rect: viewport.worldRectOnScreen,
-              child: IgnorePointer(
-                child: widget.backgroundAsset == null
-                    ? _floor()
-                    : Image.asset(widget.backgroundAsset!, fit: BoxFit.cover),
-              ),
-            ),
-            for (final image in widget.sceneImages)
-              _sceneImage(image, viewport),
-            for (final zone in layout.zones)
-              _zoneRing(
-                zone.interactionId,
-                zone.center,
-                zone.interactionRadius,
-                viewport,
-              ),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ListenableBuilder(
-                  listenable: vm,
-                  builder: (context, _) => Stack(
-                    key: const Key('space_entities'),
-                    children: _entities(viewport),
-                  ),
-                ),
-              ),
-            ),
-            _overlay(),
-          ],
+        return ListenableBuilder(
+          listenable: vm,
+          builder: (context, _) => _scene(vm, layout, size),
         );
       },
+    );
+  }
+
+  Widget _scene(SpaceViewModel vm, SpaceLayout layout, Size size) {
+    final viewport = widget.cameraZoom == 1
+        ? WorldViewport(worldSize: layout.worldSize, viewportSize: size)
+        : WorldViewport.following(
+            worldSize: layout.worldSize,
+            viewportSize: size,
+            focus: vm.position,
+            zoom: widget.cameraZoom,
+          );
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (details) => _onTap(details.localPosition, viewport),
+              child: const ColoredBox(color: AppColors.deepWood),
+            ),
+          ),
+          Positioned.fromRect(
+            rect: viewport.worldRectOnScreen,
+            child: IgnorePointer(
+              child: widget.backgroundAsset == null
+                  ? _floor()
+                  : Image.asset(widget.backgroundAsset!, fit: BoxFit.cover),
+            ),
+          ),
+          for (final image in widget.sceneImages) _sceneImage(image, viewport),
+          for (final zone in layout.zones)
+            _zoneRing(
+              zone.interactionId,
+              zone.center,
+              zone.interactionRadius,
+              viewport,
+            ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Stack(
+                key: const Key('space_entities'),
+                children: _entities(viewport),
+              ),
+            ),
+          ),
+          _overlay(),
+        ],
+      ),
     );
   }
 
@@ -293,13 +343,14 @@ class _SpaceViewState extends State<SpaceView>
     );
     final diameter =
         viewport.worldToScreenLength(vm.movement.radius * 2) * scale;
-    final height = diameter * 1.8;
+    final width = diameter * _characterVisualWidthFactor;
+    final height = width * 1.5;
     final foot = viewport.worldToScreen(vm.position);
     return Positioned(
       key: const Key('space_character'),
-      left: foot.dx - diameter / 2,
+      left: foot.dx - width / 2,
       top: foot.dy + diameter / 2 - height,
-      width: diameter,
+      width: width,
       height: height,
       child: Semantics(label: '내 캐릭터', child: _characterBody(diameter)),
     );
@@ -307,7 +358,14 @@ class _SpaceViewState extends State<SpaceView>
 
   Widget _characterBody(double diameter) {
     final vm = widget.viewModel;
-    final art = widget.characterAsset ?? widget.art?.character;
+    final sprites = widget.characterSprites;
+    final art = sprites != null
+        ? sprites.frameFor(
+            facing: vm.heading.sprite,
+            moving: vm.isMoving,
+            walkSeconds: vm.walkSeconds,
+          )
+        : widget.characterAsset ?? widget.art?.character;
     if (art != null) {
       return ExcludeSemantics(
         child: Image.asset(
@@ -315,6 +373,7 @@ class _SpaceViewState extends State<SpaceView>
           key: const Key('space_character_art'),
           fit: BoxFit.contain,
           alignment: Alignment.bottomCenter,
+          gaplessPlayback: true,
           errorBuilder: (_, _, _) => _characterPlaceholder(vm, diameter),
         ),
       );
@@ -376,22 +435,35 @@ class _SpaceViewState extends State<SpaceView>
                     listenable: widget.viewModel,
                     builder: (context, _) => _interactButton(),
                   ),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: AppSpacing.small,
-                    runSpacing: AppSpacing.small,
-                    children: [
-                      for (final item in widget.menuItems)
-                        FilledButton.tonal(
-                          key: Key('space_menu_${item.interactionId}'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
+                  if (_menuOpen)
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: AppSpacing.small,
+                      runSpacing: AppSpacing.small,
+                      children: [
+                        for (final item in widget.menuItems)
+                          FilledButton.tonal(
+                            key: Key('space_menu_${item.interactionId}'),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            onPressed: () {
+                              setState(() => _menuOpen = false);
+                              widget.onInteract(item.interactionId);
+                            },
+                            child: Text(item.label),
                           ),
-                          onPressed: () =>
-                              widget.onInteract(item.interactionId),
-                          child: Text(item.label),
-                        ),
-                    ],
+                      ],
+                    ),
+                  if (_menuOpen) const SizedBox(height: AppSpacing.small),
+                  FilledButton.tonalIcon(
+                    key: const Key('space_menu_toggle'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: () => setState(() => _menuOpen = !_menuOpen),
+                    icon: Icon(_menuOpen ? Icons.close : Icons.menu),
+                    label: Text(_menuOpen ? '닫기' : '메뉴'),
                   ),
                 ],
               ),

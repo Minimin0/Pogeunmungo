@@ -23,6 +23,7 @@ flutter:
   assets:
     - assets/poc/audio/
     - assets/audio/sfx/
+    - assets/audio/music/
     - assets/data/
     - assets/images/books/
     - assets/images/space/backgrounds/
@@ -37,5 +38,12 @@ flutter:
     - assets/images/characters/animation/frames/mongle/talk/
     - assets/images/ui/lp_player/lp_disc_base_3x.png
     - assets/images/ui/lp_player/lp_label_01_3x.png
+    - assets/images/characters/animation/frames/visitor/idle_down/
+    - assets/images/characters/animation/frames/visitor/idle_left/
+    - assets/images/characters/animation/frames/visitor/idle_right/
     - assets/images/characters/animation/frames/visitor/idle_up/
+    - assets/images/characters/animation/frames/visitor/walk_down/
+    - assets/images/characters/animation/frames/visitor/walk_left/
+    - assets/images/characters/animation/frames/visitor/walk_right/
+    - assets/images/characters/animation/frames/visitor/walk_up/
     - assets/guest_journey/

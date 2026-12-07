@@ -1,3 +1,5 @@
+import '../../features/space/presentation/character_sprites.dart';
+
 /// 앱이 쓰는 이미지 에셋 경로. 출처와 상태는 `docs/engineering/ASSETS.md`에 있다.
 ///
 /// 실제로 화면에서 쓰는 파일만 등록한다. 새 에셋은 `pubspec.yaml`의 폴더 등록과
@@ -16,6 +18,12 @@ class AppAssets {
   /// 방문객(내 캐릭터) 대기 자세. 방향별 프레임이 없어 모든 방향에 쓴다.
   static const visitorIdleUp =
       'assets/images/characters/animation/frames/visitor/idle_up/00.png';
+
+  /// 방문객(내 캐릭터)의 4방향 대기(1장)·걷기(6장) 프레임. 대각선 프레임은 없어
+  /// 대각선 이동은 좌우 프레임을 쓴다.
+  static const visitorSprites = CharacterSprites(
+    root: 'assets/images/characters/animation/frames/visitor',
+  );
 
   /// 열람 책상(D05)의 펼친 책 장식. 책 내용을 담지 않은 독립 에셋이다.
   static const readingOpenBook = 'assets/images/space/reading/open_book.png';
@@ -47,13 +55,14 @@ class AppAssets {
   }
 
   /// 등록 점검용 전체 목록.
-  static const all = <String>[
+  static final all = <String>{
     readingCornerBackground,
     readingOpenBook,
     shopBackground,
     visitorIdleUp,
+    ...visitorSprites.allFrames,
     mongleNeutral,
     mongleSad,
     ...substituteCovers,
-  ];
+  }.toList();
 }

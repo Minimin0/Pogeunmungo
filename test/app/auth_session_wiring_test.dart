@@ -13,7 +13,7 @@ void main() {
     await tester.pumpWidget(
       const PogeunmungoApp(authNotice: '기기의 보안 저장소를 사용할 수 없어 로그인을 시작할 수 없어요.'),
     );
-    await tester.tap(find.text('로그인하기'));
+    await tester.tap(find.byKey(const Key('entrance_login')));
     await tester.pumpAndSettle();
     expect(find.textContaining('보안 저장소를 사용할 수 없어'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
@@ -28,7 +28,7 @@ void main() {
         authNotice: '이전 세션을 확인하지 못했어요. 다시 로그인해 주세요.',
       ),
     );
-    await tester.tap(find.text('로그인하기'));
+    await tester.tap(find.byKey(const Key('entrance_login')));
     await tester.pumpAndSettle();
     expect(find.textContaining('다시 로그인해 주세요'), findsOneWidget);
     expect(find.text('로그인', skipOffstage: false), findsWidgets);
@@ -42,7 +42,7 @@ void main() {
         '00000000-0000-0000-0000-000000000001';
     addTearDown(auth.dispose);
     await tester.pumpWidget(PogeunmungoApp(authRepository: auth));
-    await tester.tap(find.text('로그인하기'));
+    await tester.tap(find.byKey(const Key('entrance_login')));
     await tester.pumpAndSettle();
     expect(find.text('선택적 로그인'), findsOneWidget);
     await tester.enterText(

@@ -15,7 +15,8 @@ void main() {
   ) async {
     final recorder = RecordingSfxPlayer();
     final catalog = LocalCatalogRepository(
-      loader: () async => File('test/fixtures/catalog_synthetic.json').readAsStringSync(),
+      loader: () async =>
+          File('test/fixtures/catalog_synthetic.json').readAsStringSync(),
     );
     await tester.runAsync(catalog.list);
     await tester.pumpWidget(
@@ -32,6 +33,8 @@ void main() {
     await tester.tap(find.text('서점에 들어가기'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(recorder.played, contains(SfxId.doorBell));
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump();
     await tester.tap(find.text('몽글과 이야기'));
     await tester.pump();
     await tester.pumpAndSettle();
