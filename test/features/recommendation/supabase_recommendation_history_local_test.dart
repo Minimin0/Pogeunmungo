@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -52,18 +53,17 @@ void main() {
       );
       final id = newRecommendationRequestId();
       final emailSuffix = id.substring(0, 8);
+      final emailA = 'phase10-history-a-$emailSuffix@example.invalid';
+      final password = 'Synthetic-$emailSuffix';
       try {
         expect(
           (await repoA.list()).failureOrNull?.code,
           DomainErrorCode.unauthenticated,
         );
-        await authA.signUp(
-          'phase10-history-a-$emailSuffix@example.invalid',
-          'Synthetic-$emailSuffix',
-        );
+        await authA.signUp(emailA, password);
         await authB.signUp(
           'phase10-history-b-$emailSuffix@example.invalid',
-          'Synthetic-$emailSuffix',
+          password,
         );
         final switchingAuth = FakeAuthRepository()..emit(authA.current);
         final delayedCatalog = _DelayedCatalog(catalog);
@@ -121,6 +121,34 @@ void main() {
         );
         expect((await repoA.list()).valueOrNull?.length, 1);
         expect((await repoB.list()).valueOrNull, isEmpty);
+        final offline = SupabaseClient(
+          'http://127.0.0.1:55699',
+          localKey,
+          authOptions: const AuthClientOptions(
+            authFlowType: AuthFlowType.implicit,
+            autoRefreshToken: false,
+          ),
+        );
+        try {
+          await offline.auth.setInitialSession(
+            jsonEncode(first.auth.currentSession!.toJson()),
+          );
+          final offlineAuth = FakeAuthRepository()..emit(authA.current);
+          final offlineRepo = SupabaseRecommendationHistoryRepository(
+            client: offline,
+            auth: offlineAuth,
+            catalog: catalog,
+          );
+          expect(
+            (await offlineRepo.list()).failureOrNull?.code,
+            DomainErrorCode.networkUnavailable,
+          );
+          offlineRepo.dispose();
+          await offlineAuth.dispose();
+        } finally {
+          await offline.dispose();
+        }
+        expect((await repoA.list()).valueOrNull?.length, 1);
         expect(
           (await repoB.respond(
             id,
@@ -164,6 +192,29 @@ void main() {
           (await repoA.list()).failureOrNull?.code,
           DomainErrorCode.unauthenticated,
         );
+        final routed = SessionRecommendationHistory(
+          auth: authA,
+          memory: MemoryRecommendationHistory(catalog: catalog, auth: authA),
+          server: repoA,
+        );
+        expect(routed.isPersistent, isFalse);
+        expect(
+          (await routed.recordOffer(
+            book: book,
+            catalogVersion: version,
+            requestId: newRecommendationRequestId(),
+          )).isSuccess,
+          isTrue,
+        );
+        expect((await routed.list()).valueOrNull?.length, 1);
+        final authenticated = authA.changes.firstWhere(
+          (snapshot) => snapshot.userId != null,
+        );
+        await authA.signIn(emailA, password);
+        await authenticated;
+        expect(routed.isPersistent, isTrue);
+        expect((await routed.list()).valueOrNull?.length, 2);
+        routed.dispose();
       } finally {
         repoA.dispose();
         repoB.dispose();

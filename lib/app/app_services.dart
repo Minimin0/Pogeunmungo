@@ -11,6 +11,7 @@ import '../features/audio/domain/scene_audio.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/librarian/data/memory_conversation_records.dart';
 import '../features/recommendation/data/memory_recommendation_history.dart';
+import '../features/recommendation/data/supabase_recommendation_history_repository.dart';
 import '../features/bookshelf/data/memory_bookshelf_repository.dart';
 import '../features/bookshelf/domain/bookshelf_repository.dart';
 import '../features/catalog/data/local_catalog_repository.dart';
@@ -28,13 +29,15 @@ class AppServices {
     required this.shelf,
     this.auth,
     this.privateData,
+    RecommendationHistory? history,
   }) {
     audio = AudioController({
       for (final channel in AudioChannel.values) channel: JustAudioPort(),
     });
     sfx = AudioSfxPlayer(audio);
     sceneAudio = SceneAudio(audio);
-    history = MemoryRecommendationHistory(catalog: catalog, auth: auth);
+    this.history =
+        history ?? MemoryRecommendationHistory(catalog: catalog, auth: auth);
     conversations = MemoryConversationRecords(auth: auth);
   }
 
@@ -52,6 +55,17 @@ class AppServices {
     return AppServices(
       catalog: catalog,
       auth: auth,
+      history: auth != null && localClient != null
+          ? SessionRecommendationHistory(
+              auth: auth,
+              memory: MemoryRecommendationHistory(catalog: catalog, auth: auth),
+              server: SupabaseRecommendationHistoryRepository(
+                client: localClient,
+                auth: auth,
+                catalog: catalog,
+              ),
+            )
+          : null,
       privateData: auth != null && localClient != null
           ? SupabasePrivateDataRepository(localClient, auth)
           : null,
@@ -76,7 +90,7 @@ class AppServices {
 
   /// 장면별 BGM·자연음. 화면은 `enter`/`leave`만 부른다.
   late final SceneAudio sceneAudio;
-  late final MemoryRecommendationHistory history;
+  late final RecommendationHistory history;
   late final MemoryConversationRecords conversations;
 
   void dispose() {

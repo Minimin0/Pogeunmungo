@@ -53,7 +53,7 @@ class GuestJourneyPage extends StatefulWidget {
 
   /// 장면별 BGM. 없으면 음악 없이 동작한다(위젯 테스트 등).
   final SceneAudio? sceneAudio;
-  final MemoryRecommendationHistory? history;
+  final RecommendationHistory? history;
   final PrivateDataRepository? privateData;
 
   @override

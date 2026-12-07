@@ -41,8 +41,20 @@ class RecommendationHistoryItem {
   final Book book;
 }
 
+abstract interface class RecommendationHistory {
+  bool get isPersistent;
+  Future<Result<void>> recordOffer({
+    required Book book,
+    required String catalogVersion,
+    required String requestId,
+  });
+  Future<Result<List<RecommendationHistoryItem>>> list();
+  Future<Result<void>> respond(String id, RecommendationResponse response);
+  void dispose();
+}
+
 /// 현재 앱 세션의 추천 제안만 보관한다. 대화·감정 원문·추천 이유는 저장하지 않는다.
-class MemoryRecommendationHistory {
+class MemoryRecommendationHistory implements RecommendationHistory {
   MemoryRecommendationHistory({required this.catalog, AuthRepository? auth})
     : _userId = auth?.current.userId {
     _subscription = auth?.changes.listen((snapshot) {
@@ -60,6 +72,10 @@ class MemoryRecommendationHistory {
   int _generation = 0;
   bool _disposed = false;
 
+  @override
+  bool get isPersistent => false;
+
+  @override
   Future<Result<void>> recordOffer({
     required Book book,
     required String catalogVersion,
@@ -87,6 +103,7 @@ class MemoryRecommendationHistory {
     return const Success(null);
   }
 
+  @override
   Future<Result<List<RecommendationHistoryItem>>> list() async {
     if (_disposed) return _failure(DomainErrorCode.forbidden);
     final generation = _generation;
@@ -122,6 +139,7 @@ class MemoryRecommendationHistory {
     return Success(List.unmodifiable(visible));
   }
 
+  @override
   Future<Result<void>> respond(
     String id,
     RecommendationResponse response,
@@ -144,6 +162,7 @@ class MemoryRecommendationHistory {
     return const Success(null);
   }
 
+  @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;

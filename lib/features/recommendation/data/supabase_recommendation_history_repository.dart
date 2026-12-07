@@ -14,7 +14,7 @@ import 'memory_recommendation_history.dart';
 
 /// Local-stack product adapter. AppServices keeps guest and production history
 /// in memory until the privacy release gate explicitly enables persistence.
-class SupabaseRecommendationHistoryRepository {
+class SupabaseRecommendationHistoryRepository implements RecommendationHistory {
   SupabaseRecommendationHistoryRepository({
     required this._client,
     required this._auth,
@@ -29,6 +29,9 @@ class SupabaseRecommendationHistoryRepository {
   late final StreamSubscription<AuthSnapshot> _subscription;
   int _generation = 0;
   bool _disposed = false;
+
+  @override
+  bool get isPersistent => true;
 
   String? _user() {
     final snapshot = _auth.current;
@@ -51,6 +54,7 @@ class SupabaseRecommendationHistoryRepository {
   bool _sameUser(String user, int generation) =>
       generation == _generation && _user() == user;
 
+  @override
   Future<Result<void>> recordOffer({
     required Book book,
     required String catalogVersion,
@@ -110,6 +114,7 @@ class SupabaseRecommendationHistoryRepository {
     }
   }
 
+  @override
   Future<Result<List<RecommendationHistoryItem>>> list() async {
     final user = _user();
     if (user == null) return _fail(DomainErrorCode.unauthenticated);
@@ -160,6 +165,7 @@ class SupabaseRecommendationHistoryRepository {
     }
   }
 
+  @override
   Future<Result<void>> respond(
     String requestId,
     RecommendationResponse response,
@@ -201,6 +207,7 @@ class SupabaseRecommendationHistoryRepository {
     }
   }
 
+  @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -231,5 +238,56 @@ class SupabaseRecommendationHistoryRepository {
       return _fail(DomainErrorCode.storageFailure);
     }
     return _fail(DomainErrorCode.networkUnavailable);
+  }
+}
+
+/// Selects server storage only for an authenticated user in the local QA app.
+class SessionRecommendationHistory implements RecommendationHistory {
+  SessionRecommendationHistory({
+    required this.auth,
+    required this.memory,
+    required this.server,
+  });
+
+  final AuthRepository auth;
+  final MemoryRecommendationHistory memory;
+  final SupabaseRecommendationHistoryRepository server;
+
+  RecommendationHistory? get _current => switch (auth.current.status) {
+    AuthStatus.guest => memory,
+    AuthStatus.authenticated => server,
+    AuthStatus.expired => null,
+  };
+
+  @override
+  bool get isPersistent => _current == server;
+
+  @override
+  Future<Result<void>> recordOffer({
+    required Book book,
+    required String catalogVersion,
+    required String requestId,
+  }) =>
+      _current?.recordOffer(
+        book: book,
+        catalogVersion: catalogVersion,
+        requestId: requestId,
+      ) ??
+      Future.value(Failure(DomainFailure.of(DomainErrorCode.unauthenticated)));
+
+  @override
+  Future<Result<List<RecommendationHistoryItem>>> list() =>
+      _current?.list() ??
+      Future.value(Failure(DomainFailure.of(DomainErrorCode.unauthenticated)));
+
+  @override
+  Future<Result<void>> respond(String id, RecommendationResponse response) =>
+      _current?.respond(id, response) ??
+      Future.value(Failure(DomainFailure.of(DomainErrorCode.unauthenticated)));
+
+  @override
+  void dispose() {
+    memory.dispose();
+    server.dispose();
   }
 }
