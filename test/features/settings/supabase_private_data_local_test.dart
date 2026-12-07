@@ -39,6 +39,9 @@ void main() {
       final otherAuth = SupabaseAuthRepository(otherClient);
       final repo = SupabasePrivateDataRepository(client, auth);
       final otherRepo = SupabasePrivateDataRepository(otherClient, otherAuth);
+      final consentEvents = <bool>[];
+      final consentSubscription = repo.consentChanges.listen(consentEvents.add);
+      addTearDown(consentSubscription.cancel);
       final nonce = List.generate(
         12,
         (_) => Random.secure().nextInt(16).toRadixString(16),
@@ -181,9 +184,13 @@ void main() {
           DomainErrorCode.consentRequired,
         );
         expect((await repo.listConversations()).valueOrNull, isEmpty);
+        final grant = await repo.setConsent(true);
         expect(
-          (await repo.setConsent(true)).valueOrNull?.saveConversations,
+          grant.valueOrNull?.saveConversations,
           isTrue,
+          reason:
+              'grant=${grant.failureOrNull?.code}; '
+              'repo=${identityHashCode(repo)}, events=$consentEvents',
         );
         for (var i = 0; i < 50 && !repo.consentConfirmed; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -200,16 +207,27 @@ void main() {
           'synthetic first',
           'synthetic reply',
         ]);
+        final consentBeforeDuplicate = repo.consentConfirmed;
+        final realtimeBeforeDuplicate = client.realtime.isConnected;
         final duplicate = await repo.saveConversation(
           requestId: requestId,
           messages: const [
             ConversationMessage(role: 'user', content: 'changed'),
           ],
         );
-        expect(duplicate.valueOrNull?.messages, [
-          'synthetic first',
-          'synthetic reply',
-        ], reason: 'duplicate save failed: ${duplicate.failureOrNull?.code}');
+        expect(
+          duplicate.valueOrNull?.messages,
+          ['synthetic first', 'synthetic reply'],
+          reason:
+              'duplicate save failed: ${duplicate.failureOrNull?.code}; '
+              'repo=${identityHashCode(repo)}, '
+              'consentBefore=$consentBeforeDuplicate, '
+              'consentAfter=${repo.consentConfirmed}, '
+              'realtimeBefore=$realtimeBeforeDuplicate, '
+              'realtimeAfter=${client.realtime.isConnected}, '
+              'cachedConsent=${repo.cachedPreferences?.saveConversations}, '
+              'consentEvents=$consentEvents',
+        );
         expect(
           (await otherRepo.loadPreferences()).valueOrNull?.saveConversations,
           isFalse,
