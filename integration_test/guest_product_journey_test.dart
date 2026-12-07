@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:pogeunmungo/features/book_card/presentation/book_card_screen.dart';
+import 'package:pogeunmungo/features/bookshelf/presentation/bookshelf_screen.dart';
+import 'package:pogeunmungo/features/reading_desk/presentation/reading_desk_screen.dart';
 import 'package:pogeunmungo/features/recommendation/presentation/recommendation_page.dart';
 import 'package:pogeunmungo/features/rest/presentation/rest_page.dart';
 import 'package:pogeunmungo/features/space/domain/world_point.dart';
@@ -72,10 +75,44 @@ void main() {
     }
     expect(find.byType(RecommendationPage), findsOneWidget);
     expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
+    String shownTitle() => tester
+        .widget<Text>(
+          find
+              .descendant(
+                of: find.byKey(const Key('recommendation_book_card')),
+                matching: find.byType(Text),
+              )
+              .first,
+        )
+        .data!;
+    final firstTitle = shownTitle();
+    await tester.tap(find.text('다른 책 보기'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(shownTitle(), isNot(firstTitle));
+    await tester.tap(find.byKey(const Key('recommendation_open_card')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(BookCardScreen), findsOneWidget);
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await capture('D01_recommendation');
+    await capture('D01_book_card');
+    await tester.ensureVisible(find.byKey(const Key('book_card_read')));
+    await tester.tap(find.byKey(const Key('book_card_read')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ReadingDeskScreen), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await capture('D05_reading_desk');
+    await tester.tap(find.byKey(const Key('reading_desk_back')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('book_card_close')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(RecommendationPage), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await capture('C08_recommendation');
 
     await tester.tap(find.text('이 책 수락하기'));
     await tester.pump(const Duration(seconds: 5));
@@ -105,5 +142,14 @@ void main() {
     await tester.tap(find.text('서점으로 돌아가기'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(SpaceView), findsOneWidget);
+    await tester.tap(find.byKey(const Key('space_menu_toggle')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const Key('space_menu_myBookshelf')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(BookshelfScreen), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await capture('J01_bookshelf');
   });
 }

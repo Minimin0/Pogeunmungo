@@ -209,7 +209,7 @@ void main() {
         expect(duplicate.valueOrNull?.messages, [
           'synthetic first',
           'synthetic reply',
-        ]);
+        ], reason: 'duplicate save failed: ${duplicate.failureOrNull?.code}');
         expect(
           (await otherRepo.loadPreferences()).valueOrNull?.saveConversations,
           isFalse,
