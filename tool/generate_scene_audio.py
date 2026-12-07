@@ -124,7 +124,7 @@ def lp_start():
     crackle = (np.random.default_rng(7).random(len(t)) > 0.9985) * np.random.default_rng(8).standard_normal(len(t))
     crackle = band(crackle, 1500, 7000) * np.exp(-t * 3) * 4
     warm = np.sin(2 * np.pi * 196 * t) * 0.4 + np.sin(2 * np.pi * 294 * t) * 0.25
-    warm *= np.minimum(1, t / 0.25) * np.exp(-t * 2.2)
+    warm *= np.minimum(1, t / 0.25) * np.exp(-t * 1.4)
     return warm + crackle * 0.5
 
 
@@ -266,7 +266,7 @@ def nature_bird():
     air = band(noise(n, 41), 300, 1500) * 0.06
     buf = np.zeros(int(RATE * n))
     rng = np.random.default_rng(42)
-    for pos in rng.integers(0, len(buf), size=34):
+    for pos in rng.integers(0, len(buf), size=70):
         base = rng.uniform(2200, 4200)
         for k in range(int(rng.integers(2, 5))):
             length = int(RATE * 0.11)
@@ -274,7 +274,8 @@ def nature_bird():
             sweep = base * (1 + 0.25 * np.sin(2 * np.pi * 9 * tt + k)) * (1 + 0.5 * tt)
             chirp = np.sin(2 * np.pi * np.cumsum(sweep) / RATE) * np.sin(np.pi * tt / 0.11) ** 2
             add_circular(buf, int(pos) + k * int(RATE * 0.14), chirp * rng.uniform(0.25, 0.6))
-    return buf + air
+    # 새소리는 드문드문해서 평균 음량이 낮다. 가볍게 눌러 다른 자연음과 비슷하게 맞춘다.
+    return np.tanh((buf + air) * 1.4)
 
 
 def nature_wind():
