@@ -10,7 +10,7 @@ import 'package:pogeunmungo/app/routes.dart';
 import 'package:pogeunmungo/features/audio/domain/scene_audio.dart';
 import 'package:pogeunmungo/features/bookshelf/data/memory_bookshelf_repository.dart';
 import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
-import 'package:pogeunmungo/features/rest/presentation/rest_page.dart';
+import 'package:pogeunmungo/features/rest/presentation/my_room_page.dart';
 import 'package:pogeunmungo/features/space/presentation/space_view.dart';
 
 const _first = '11111111-1111-4111-8111-111111111111';
@@ -204,13 +204,9 @@ void main() {
     await tester.tap(find.byKey(const Key('reading_desk_rest')));
     await tester.pumpAndSettle();
     expect(find.text('준비 중입니다'), findsNothing, reason: '자리표시자가 아니다');
-    expect(find.text('휴식 공간'), findsOneWidget);
-    expect(find.text('휴식 타이머가 꺼져 있어요.'), findsOneWidget);
-    final page = tester.widget<RestPage>(find.byType(RestPage));
+    expect(find.text('나만의 방'), findsOneWidget);
+    final page = tester.widget<MyRoomPage>(find.byType(MyRoomPage));
     expect(page.audio, same(services.audio), reason: '앱 공유 AudioController');
-    expect(page.timerDuration, const Duration(minutes: 15));
-    expect(page.backgroundAsset, isNotNull);
-    expect(page.musicSourceId, isNotNull);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

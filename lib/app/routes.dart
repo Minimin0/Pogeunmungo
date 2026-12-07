@@ -8,6 +8,9 @@ class AppRoutes {
   static const bookshelf = '/bookshelf';
   static const rest = '/rest';
 
+  /// 함께 듣는 방(G01~G05, P2 가짜 데이터).
+  static const togetherRoom = '/together-room';
+
   /// 서점 입장 화면.
   static const entrance = '/entrance';
 
@@ -35,6 +38,7 @@ class AppRoutes {
     InteractionId.readingDesk => readingDesk,
     InteractionId.myBookshelf => bookshelf,
     InteractionId.myRoom => rest,
+    InteractionId.togetherRoom => togetherRoom,
     InteractionId.exit => entrance,
   };
 }

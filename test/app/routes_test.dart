@@ -25,6 +25,7 @@ void main() {
       expect(AppRoutes.recommendation, '/recommendation');
       expect(AppRoutes.bookshelf, '/bookshelf');
       expect(AppRoutes.rest, '/rest');
+      expect(AppRoutes.togetherRoom, '/together-room');
     });
 
     test('adds the settings route (K01 entry)', () {
@@ -48,6 +49,7 @@ void main() {
           InteractionId.readingDesk: AppRoutes.readingDesk,
           InteractionId.myBookshelf: AppRoutes.bookshelf,
           InteractionId.myRoom: AppRoutes.rest,
+          InteractionId.togetherRoom: AppRoutes.togetherRoom,
           InteractionId.exit: AppRoutes.entrance,
         },
       );
@@ -63,7 +65,8 @@ void main() {
         InteractionId.myBookshelf,
         InteractionId.emotionShelf,
         InteractionId.readingDesk,
-        InteractionId.myRoom, // 실제 RestPage (screen_wiring_test)
+        InteractionId.myRoom, // 나만의 방 (screen_wiring_test)
+        InteractionId.togetherRoom, // 함께 듣는 방
       };
       for (final interaction in InteractionId.values) {
         if (implemented.contains(interaction)) continue;

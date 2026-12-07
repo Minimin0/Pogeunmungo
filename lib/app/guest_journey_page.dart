@@ -13,8 +13,8 @@ import '../features/recommendation/presentation/another_book_request.dart';
 import '../features/recommendation/presentation/recommendation_catalog_gate.dart';
 import '../features/recommendation/presentation/recommendation_page.dart';
 import '../features/settings/data/supabase_private_data_repository.dart';
-import '../features/rest/domain/rest_timer.dart';
-import '../features/rest/presentation/rest_page.dart';
+import '../features/rest/presentation/my_room_page.dart';
+import '../features/together/presentation/together_page.dart';
 import '../features/space/domain/space_layout.dart';
 import '../features/space/domain/space_movement.dart';
 import '../features/space/domain/world_point.dart';
@@ -32,7 +32,6 @@ import 'routes.dart';
 const _shop = 'assets/guest_journey/shop_empty.png';
 const _counter = 'assets/guest_journey/counter_labeled.png';
 const _mongle = 'assets/guest_journey/mongle_idle.png';
-const _rest = 'assets/guest_journey/rest_room.png';
 
 /// 서점 공간 카메라 확대 배율. 캐릭터를 따라가며 월드를 이만큼 확대해 보여 준다.
 /// 시뮬레이터에서 보고 정한 **임시 값**이다.
@@ -54,7 +53,7 @@ class GuestJourneyPage extends StatefulWidget {
 
   /// 장면별 BGM. 없으면 음악 없이 동작한다(위젯 테스트 등).
   final SceneAudio? sceneAudio;
-  final MemoryRecommendationHistory? history;
+  final RecommendationHistory? history;
   final PrivateDataRepository? privateData;
 
   @override
@@ -141,6 +140,11 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
             interactionRadius: 85,
           ),
           InteractionZone(
+            interactionId: 'togetherRoom',
+            center: WorldPoint(62, 650),
+            interactionRadius: 35,
+          ),
+          InteractionZone(
             interactionId: 'myRoom',
             center: WorldPoint(330, 650),
             interactionRadius: 35,
@@ -188,6 +192,8 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
         _openLibrarian();
       case InteractionId.myRoom:
         _openRest();
+      case InteractionId.togetherRoom:
+        _openRest(together: true);
       case InteractionId.exit:
         _leave();
       case final other?:
@@ -293,7 +299,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
         });
   }
 
-  void _openRest() {
+  void _openRest({bool together = false}) {
     _stopShopMongle();
     // 휴식 화면이 음악·자연음을 직접 다룬다. 서점 BGM은 끄고 돌아오면 다시 튼다.
     _leaveScene();
@@ -303,27 +309,15 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
           for (final channel in AudioChannel.values)
             channel: const SilentAudioPort(),
         });
-    // shortcut: timer stays in this route; persist it after background policy is approved.
-    final timer = RestTimer(
-      onFinished: () async {
-        await audio.stop(AudioChannel.music);
-        await audio.stop(AudioChannel.nature);
-        audio.setEndsAt(null);
-      },
-    );
     final route = MaterialPageRoute<void>(
-      settings: const RouteSettings(name: AppRoutes.rest),
-      builder: (_) => RestPage(
-        audio: audio,
-        timer: timer,
-        timerDuration: const Duration(minutes: 15),
-        musicSourceId: SceneAudio.defaultTracks[AudioScene.rest]!.music,
-        natureSourceId: SceneAudio.defaultTracks[AudioScene.rest]!.nature,
-        backgroundAsset: _rest,
+      settings: RouteSettings(
+        name: together ? AppRoutes.togetherRoom : AppRoutes.rest,
       ),
+      builder: (_) => together
+          ? TogetherPage(audio: audio, nickname: _entrance.nickname)
+          : MyRoomPage(audio: audio),
     );
     Navigator.of(context).push(route).whenComplete(() async {
-      timer.dispose();
       // push 의 Future 는 pop 시작 시점에 끝난다. 휴식 화면의 dispose 가
       // 음악을 멈추기 전에 서점 BGM 을 틀면 곧바로 꺼지므로, 화면이 완전히
       // 사라진 뒤에 장면을 되돌린다.
@@ -401,7 +395,8 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
                 interactionId: 'librarianCounter',
                 label: '몽글과 이야기',
               ),
-              SpaceMenuItem(interactionId: 'myRoom', label: '휴식'),
+              SpaceMenuItem(interactionId: 'myRoom', label: '나만의 방'),
+              SpaceMenuItem(interactionId: 'togetherRoom', label: '함께 듣는 방'),
               SpaceMenuItem(interactionId: 'emotionShelf', label: '감정 서가'),
               SpaceMenuItem(interactionId: 'myBookshelf', label: '나만의 책장'),
               SpaceMenuItem(interactionId: 'readingDesk', label: '열람 책상'),

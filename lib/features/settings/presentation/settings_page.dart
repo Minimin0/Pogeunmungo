@@ -42,7 +42,7 @@ class SettingsPage extends StatefulWidget {
   });
 
   final MemoryConversationRecords conversations;
-  final MemoryRecommendationHistory history;
+  final RecommendationHistory history;
   final AudioController audio;
   final AuthRepository? auth;
   final PrivateDataRepository? privateData;
@@ -417,10 +417,20 @@ class _SettingsPageState extends State<SettingsPage>
           return _notice(messageFor(failure.messageKey));
         }
         final items = result.valueOrNull!;
-        if (items.isEmpty) return _notice('이 세션의 추천 이력이 없어요.');
+        if (items.isEmpty) {
+          return _notice(
+            widget.history.isPersistent
+                ? '저장된 추천 이력이 없어요.'
+                : '이 세션의 추천 이력이 없어요.',
+          );
+        }
         return ListView(
           children: [
-            _notice('추천 이력은 개인 책장과 별개이며, 이 세션이 끝나면 사라집니다.'),
+            _notice(
+              widget.history.isPersistent
+                  ? '추천 이력은 계정에 저장되며 개인 책장과 별개예요.'
+                  : '추천 이력은 개인 책장과 별개이며, 이 세션이 끝나면 사라집니다.',
+            ),
             for (final item in items)
               ListTile(
                 title: Text(item.book.title),
@@ -448,7 +458,11 @@ class _SettingsPageState extends State<SettingsPage>
     if (item == null) return _notice('도서를 표시할 수 없어요.');
     return ListView(
       children: [
-        _notice('이 세션의 추천 · 개인 책장과 별개'),
+        _notice(
+          widget.history.isPersistent
+              ? '계정의 추천 이력 · 개인 책장과 별개'
+              : '이 세션의 추천 · 개인 책장과 별개',
+        ),
         ListTile(
           title: Text(item.book.title),
           subtitle: Text(item.book.author),
@@ -567,7 +581,11 @@ class _SettingsPageState extends State<SettingsPage>
 
   Widget _logoutConfirm() => ListView(
     children: [
-      _notice('로그아웃하면 이 세션의 기록과 설정이 정리됩니다.'),
+      _notice(
+        widget.history.isPersistent
+            ? '로그아웃하면 기기에 보이는 기록과 설정이 정리됩니다. 계정에 저장된 기록은 유지돼요.'
+            : '로그아웃하면 이 세션의 기록과 설정이 정리됩니다.',
+      ),
       FilledButton(
         onPressed: _busy || widget.auth == null
             ? null

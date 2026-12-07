@@ -18,6 +18,9 @@ enum InteractionId {
   /// 나만의 방: 음악·자연음 휴식
   myRoom('myRoom'),
 
+  /// 함께 듣는 방: 모두가 같은 음악을 듣는 공용 방(B10, 왼쪽 아래)
+  togetherRoom('togetherRoom'),
+
   /// 서점 퇴장
   exit('exit');
 

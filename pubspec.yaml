@@ -16,6 +16,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
   flutter_lints: ^6.0.0
 
 flutter:
@@ -28,6 +30,7 @@ flutter:
     - assets/images/books/
     - assets/images/space/backgrounds/
     - assets/images/space/reading/
+    - assets/images/characters/visitors/
     - assets/images/characters/animation/frames/mongle/expression_neutral/
     - assets/images/characters/animation/frames/mongle/expression_sad/
     - assets/images/characters/animation/frames/mongle/expression_happy/

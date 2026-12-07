@@ -33,7 +33,7 @@ class RecommendationPage extends StatefulWidget {
   final RestGoal? restGoal;
   final VoidCallback onRest;
   final VoidCallback onReturnToShop;
-  final MemoryRecommendationHistory? history;
+  final RecommendationHistory? history;
 
   /// 추천한 책의 책 카드(D01)를 연다. 없으면 버튼을 보이지 않는다.
   final ValueChanged<BookCardArgs>? onOpenBookCard;
