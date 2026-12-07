@@ -63,6 +63,7 @@ void main() {
         InteractionId.myBookshelf,
         InteractionId.emotionShelf,
         InteractionId.readingDesk,
+        InteractionId.myRoom, // 실제 RestPage (screen_wiring_test)
       };
       for (final interaction in InteractionId.values) {
         if (implemented.contains(interaction)) continue;

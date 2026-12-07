@@ -86,7 +86,7 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
         AppRoutes.recommendation: (_) =>
             const FeaturePlaceholder(title: '도서 추천'),
         AppRoutes.bookshelf: (_) => bookshelfPage(_services),
-        AppRoutes.rest: (_) => const FeaturePlaceholder(title: '휴식'),
+        AppRoutes.rest: (_) => restPage(_services),
         AppRoutes.entrance: (_) => const FeaturePlaceholder(title: '서점 입장'),
         AppRoutes.bookSearch: (_) => bookSearchPage(_services),
         AppRoutes.emotionShelf: (_) => bookSearchPage(_services),
