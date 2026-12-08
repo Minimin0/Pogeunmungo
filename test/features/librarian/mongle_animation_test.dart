@@ -25,7 +25,8 @@ void main() {
         .widget<SpaceView>(find.byType(SpaceView))
         .sceneImages
         .single
-        .asset;
+        .assetListenable!
+        .value;
     final before = frame();
     await tester.pump(const Duration(milliseconds: 360));
     expect(frame(), isNot(before));

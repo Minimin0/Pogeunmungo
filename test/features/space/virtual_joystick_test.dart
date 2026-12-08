@@ -4,6 +4,7 @@ import 'package:pogeunmungo/features/space/presentation/virtual_joystick.dart';
 
 const _baseKey = Key('virtual_joystick');
 const _knobKey = Key('virtual_joystick_knob');
+const _visualKey = Key('virtual_joystick_visual');
 
 /// 조이스틱을 120x120으로 가운데에 놓고 입력 기록을 돌려준다.
 Future<List<Offset>> _pump(WidgetTester tester) async {
@@ -25,6 +26,41 @@ void main() {
     await _pump(tester);
 
     expect(tester.getSize(find.byKey(_baseKey)), const Size(120, 120));
+  });
+
+  testWidgets('visual appears on touch and fades away after release', (
+    tester,
+  ) async {
+    final events = await _pump(tester);
+    expect(tester.widget<AnimatedOpacity>(find.byKey(_visualKey)).opacity, 0);
+
+    final gesture = await tester.startGesture(_center(tester));
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(tester.widget<AnimatedOpacity>(find.byKey(_visualKey)).opacity, 1);
+
+    await gesture.moveTo(_center(tester) + const Offset(40, 0));
+    await gesture.up();
+    await tester.pump();
+    expect(events.last, Offset.zero);
+    expect(tester.widget<AnimatedOpacity>(find.byKey(_visualKey)).opacity, 0);
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(tester.getCenter(find.byKey(_knobKey)), _center(tester));
+  });
+
+  testWidgets('backgrounding hides visual and releases held input', (
+    tester,
+  ) async {
+    final events = await _pump(tester);
+    final gesture = await tester.startGesture(_center(tester));
+    await gesture.moveTo(_center(tester) + const Offset(40, 0));
+    expect(events.last, isNot(Offset.zero));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(events.last, Offset.zero);
+    expect(tester.widget<AnimatedOpacity>(find.byKey(_visualKey)).opacity, 0);
+    await gesture.up();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
 
   testWidgets('dragging right reports a unit vector to the right', (

@@ -37,6 +37,7 @@ flutter:
     - assets/images/characters/animation/frames/mongle/expression_think/
     - assets/images/characters/animation/frames/mongle/greet/
     - assets/images/characters/animation/frames/mongle/idle/
+    - assets/images/characters/animation/frames/mongle/expression_blink/
     - assets/images/characters/animation/frames/mongle/nod/
     - assets/images/characters/animation/frames/mongle/talk/
     - assets/images/ui/lp_player/lp_disc_base_3x.png

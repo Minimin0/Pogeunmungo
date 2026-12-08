@@ -32,9 +32,39 @@ class VirtualJoystick extends StatefulWidget {
   State<VirtualJoystick> createState() => _VirtualJoystickState();
 }
 
-class _VirtualJoystickState extends State<VirtualJoystick> {
+class _VirtualJoystickState extends State<VirtualJoystick>
+    with WidgetsBindingObserver {
   int? _pointer;
   Offset _value = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!TickerMode.valuesOf(context).enabled && _pointer != null) {
+      _pointer = null;
+      _value = Offset.zero;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onChanged(Offset.zero);
+      });
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _pointer != null) _release();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   double get _radius => widget.size / 2;
   double get _knobSize => widget.size * 0.4;
@@ -80,25 +110,30 @@ class _VirtualJoystickState extends State<VirtualJoystick> {
             key: const Key('virtual_joystick'),
             width: widget.size,
             height: widget.size,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.cream.withValues(alpha: 0.55),
-                border: Border.all(
-                  color: AppColors.warmBrown.withValues(alpha: 0.6),
-                  width: 2,
+            child: AnimatedOpacity(
+              key: const Key('virtual_joystick_visual'),
+              opacity: _pointer == null ? 0 : 1,
+              duration: Duration(milliseconds: _pointer == null ? 220 : 90),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.cream.withValues(alpha: 0.55),
+                  border: Border.all(
+                    color: AppColors.warmBrown.withValues(alpha: 0.6),
+                    width: 2,
+                  ),
                 ),
-              ),
-              child: Center(
-                child: Transform.translate(
-                  offset: _value * travel,
-                  child: Container(
-                    key: const Key('virtual_joystick_knob'),
-                    width: _knobSize,
-                    height: _knobSize,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.warmBrown,
+                child: Center(
+                  child: Transform.translate(
+                    offset: _value * travel,
+                    child: Container(
+                      key: const Key('virtual_joystick_knob'),
+                      width: _knobSize,
+                      height: _knobSize,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.warmBrown,
+                      ),
                     ),
                   ),
                 ),
