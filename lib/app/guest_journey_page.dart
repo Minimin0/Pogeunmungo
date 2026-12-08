@@ -21,6 +21,8 @@ import '../features/space/domain/space_movement.dart';
 import '../features/space/domain/world_point.dart';
 import '../features/space/presentation/entrance_screen.dart';
 import '../features/space/presentation/entrance_view_model.dart';
+import '../features/space/domain/shop_atmosphere.dart';
+import '../features/space/presentation/shop_atmosphere_overlay.dart';
 import '../features/space/presentation/space_view.dart';
 import '../features/space/presentation/space_view_model.dart';
 import '../shared/assets/app_assets.dart';
@@ -46,6 +48,7 @@ class GuestJourneyPage extends StatefulWidget {
     this.history,
     this.privateData,
     this.sceneAudio,
+    this.clock = DateTime.now,
     super.key,
   });
 
@@ -57,6 +60,9 @@ class GuestJourneyPage extends StatefulWidget {
   final SceneAudio? sceneAudio;
   final RecommendationHistory? history;
   final PrivateDataRepository? privateData;
+
+  /// 시간대별 서점 분위기에 쓰는 시계. 테스트에서 바꿀 수 있다.
+  final DateTime Function() clock;
 
   @override
   State<GuestJourneyPage> createState() => _GuestJourneyPageState();
@@ -443,13 +449,14 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
                     ],
                   ),
                 ),
+                ShopAtmosphereOverlay(now: widget.clock),
                 Positioned(
                   top: 0,
                   left: 0,
                   right: 0,
                   child: IgnorePointer(
                     child: Container(
-                      height: MediaQuery.paddingOf(context).top + 80,
+                      height: MediaQuery.paddingOf(context).top + 96,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
@@ -474,14 +481,31 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Row(
                         children: [
-                          const Expanded(
-                            child: Text(
-                              '포근문고',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 21,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  '포근문고',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  ShopAtmosphere.greetingFor(
+                                    ShopAtmosphere.phaseAt(widget.clock()),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           TextButton(
