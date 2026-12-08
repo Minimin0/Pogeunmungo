@@ -247,6 +247,7 @@ class _LibrarianPageState extends State<LibrarianPage> {
                         child: ExcludeSemantics(
                           child: Text(
                             model.visibleText,
+                            key: const Key('librarian_visible_text'),
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                         ),

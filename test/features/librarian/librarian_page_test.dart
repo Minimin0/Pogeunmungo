@@ -14,24 +14,25 @@ void main() {
   testWidgets('optional genre choices stay reachable on a small iPhone', (
     tester,
   ) async {
+    String? selectedGenre;
     tester.view.physicalSize = const Size(390, 667);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: MediaQuery(
-          data: MediaQueryData(disableAnimations: true),
+          data: const MediaQueryData(disableAnimations: true),
           child: LibrarianPage(
-            feelingOptions: {'tired_day': '지친 하루 끝에'},
-            restGoalOptions: {'comfort': '공감과 위로'},
-            genreOptions: {
+            feelingOptions: const {'tired_day': '지친 하루 끝에'},
+            restGoalOptions: const {'comfort': '공감과 위로'},
+            genreOptions: const {
               'essay': '에세이',
               'novel': '소설',
               'humanities': '인문',
               'self_help': '자기계발',
             },
-            onRecommendationRequested: _noRecommendation,
+            onRecommendationRequested: (_, _, genre) => selectedGenre = genre,
             playSpeech: _noSpeech,
             stopSpeech: _noSpeech,
           ),
@@ -47,6 +48,9 @@ void main() {
     expect(find.text('상관없어요'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('자기계발'), 120);
     expect(find.text('자기계발'), findsOneWidget);
+    await tester.tap(find.text('자기계발'));
+    await tester.pump();
+    expect(selectedGenre, 'self_help');
     expect(tester.takeException(), isNull);
   });
 
@@ -100,6 +104,10 @@ void main() {
       await tester.pump();
       await tester.scrollUntilVisible(find.text('다시 시작하고 싶을 때'), 160);
       expect(find.text('다시 시작하고 싶을 때'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('안전 안내 보기'), 160);
+      await tester.tap(find.text('안전 안내 보기'));
+      await tester.pump();
+      expect(find.textContaining('지금 안전이 걱정된다면'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

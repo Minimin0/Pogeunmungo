@@ -22,13 +22,20 @@ void main() {
         .writeAsBytes(bytes);
   }
 
+  Future<void> finishLine(WidgetTester tester) async {
+    final skip = find.text('문장 바로 보기');
+    if (skip.evaluate().isEmpty) return;
+    await tester.tap(skip);
+    await tester.pump();
+    expect(skip, findsNothing);
+  }
+
   testWidgets('guest enters, talks to Mongle, accepts a book and rests', (
     tester,
   ) async {
     await app.main();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('entrance_enter')), findsOneWidget);
-    await capture('A02');
 
     await tester.tap(find.byKey(const Key('entrance_enter')));
     await tester.pump(const Duration(seconds: 1));
@@ -58,6 +65,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('몽글 사서'), findsOneWidget);
 
+    await finishLine(tester);
     await tester.tap(find.text('이야기 시작하기'));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('이야기 나누기'), findsOneWidget);
@@ -68,22 +76,27 @@ void main() {
     await capture('C01_purpose');
 
     for (final choice in ['이야기 나누기', '지친 하루 끝에', '공감과 위로']) {
+      await finishLine(tester);
       await tester.tap(find.text(choice));
       await tester.pump(const Duration(seconds: 2));
     }
     expect(find.text('상관없어요'), findsOneWidget);
-    if (find.text('문장 바로 보기').evaluate().isNotEmpty) {
-      await tester.tap(find.text('문장 바로 보기'));
-      await tester.pump(const Duration(milliseconds: 300));
-    }
+    await finishLine(tester);
     expect(find.text('마음이 가는 책 종류가 있나요? 정하지 않아도 괜찮아요.'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('librarian_visible_text'))).data,
+      '마음이 가는 책 종류가 있나요? 정하지 않아도 괜찮아요.',
+    );
+    await Future<void>.delayed(const Duration(seconds: 8));
     await capture('C07_genre_revealed');
     await tester.ensureVisible(find.text('에세이'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('에세이'));
     await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
     expect(find.byType(RecommendationPage), findsOneWidget);
     expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
+    await capture('C08_genre_first');
     String shownTitle() => tester
         .widget<Text>(
           find
@@ -97,7 +110,9 @@ void main() {
     final firstTitle = shownTitle();
     await tester.tap(find.text('다른 책 보기'));
     await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
     expect(shownTitle(), isNot(firstTitle));
+    await capture('C08_retry');
     await tester.tap(find.byKey(const Key('recommendation_open_card')));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(BookCardScreen), findsOneWidget);
@@ -190,14 +205,19 @@ void main() {
     }
     await tester.tap(find.byKey(const Key('space_interact_button')));
     await tester.pump(const Duration(seconds: 1));
+    await finishLine(tester);
     await tester.tap(find.text('이야기 시작하기'));
     await tester.pump(const Duration(seconds: 2));
+    await finishLine(tester);
     await tester.tap(find.text('책 한 권 만나기'));
     await tester.pump(const Duration(seconds: 2));
+    await finishLine(tester);
     expect(find.text('상관없어요'), findsNothing);
     await tester.tap(find.text('공감과 위로'));
     await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
     expect(find.byType(RecommendationPage), findsOneWidget);
     expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
+    await capture('C08_quick');
   });
 }

@@ -154,6 +154,25 @@ void main() {
     expect(afterExclusion.valueOrNull?.book.id, essay.id);
   });
 
+  test('essay and self-help break equal core-fit ties', () {
+    for (final genre in ['essay', 'self_help']) {
+      final other = Book.fromJson(validBookJson()..['genres'] = ['novel']);
+      final preferred = Book.fromJson(
+        validBookJson(id: otherId)
+          ..['genres'] = [genre]
+          ..['isbn'] = null,
+      );
+      final result = engine.recommend(
+        books: [other, preferred],
+        catalogVersion: version,
+        theme: EmotionTheme.tiredDay,
+        restGoal: RestGoal.comfort,
+        preferredGenre: genre,
+      );
+      expect(result.valueOrNull?.book.id, preferred.id);
+    }
+  });
+
   test('excludes unreviewed, inactive, and excluded books', () {
     final draft = Book.fromJson(validBookJson()..['reviewStatus'] = 'draft');
     final inactive = Book.fromJson(
