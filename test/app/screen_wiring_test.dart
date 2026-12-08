@@ -179,19 +179,33 @@ void main() {
     const blink = ValueKey(
       'assets/images/characters/animation/frames/mongle/expression_blink/00.png',
     );
+    const open = ValueKey(
+      'assets/images/characters/animation/frames/mongle/idle/00.png',
+    );
+    String sceneAsset() =>
+        (tester.widget<Image>(find.byKey(open)).image as AssetImage).assetName;
+    expect(sceneAsset(), open.value);
     var blinkSeen = false;
     for (var i = 0; i < 35; i++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.byKey(blink).evaluate().isNotEmpty) {
+      if (sceneAsset() == blink.value) {
         blinkSeen = true;
         break;
       }
     }
     expect(blinkSeen, isTrue);
-    for (var i = 0; i < 12 && find.byKey(blink).evaluate().isNotEmpty; i++) {
+    expect(tester.widget<Image>(find.byKey(open)).gaplessPlayback, isTrue);
+    expect(
+      find.ancestor(
+        of: find.byKey(open),
+        matching: find.byType(AnimatedSwitcher),
+      ),
+      findsNothing,
+    );
+    for (var i = 0; i < 12 && sceneAsset() == blink.value; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.byKey(blink), findsNothing);
+    expect(sceneAsset(), open.value);
   });
 
   testWidgets('책 카드의 열람하기는 열람 책상(D05)을 열고 일어나기는 카드로 돌아간다', (tester) async {

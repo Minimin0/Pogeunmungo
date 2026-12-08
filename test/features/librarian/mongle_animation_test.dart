@@ -10,43 +10,46 @@ const fallback =
     'assets/images/characters/animation/frames/mongle/expression_neutral/00.png';
 
 void main() {
-  testWidgets('shop idle frame advances and pauses under Reduce Motion', (
-    tester,
-  ) async {
-    final catalog = LocalCatalogRepository(
-      loader: () async => '{"catalogVersion":"test-empty","books":[]}',
-    );
-    await tester.pumpWidget(
-      MaterialApp(home: GuestJourneyPage(catalog: catalog)),
-    );
-    await tester.tap(find.text('서점에 들어가기'));
-    await tester.pump(const Duration(milliseconds: 400));
-    String frame() => tester
-        .widget<SpaceView>(find.byType(SpaceView))
-        .sceneImages
-        .single
-        .assetListenable!
-        .value;
-    final before = frame();
-    await tester.pump(const Duration(milliseconds: 360));
-    expect(frame(), isNot(before));
-    await tester.pumpWidget(const SizedBox());
+  testWidgets(
+    'shop stays on one open frame between blinks and under Reduce Motion',
+    (tester) async {
+      final catalog = LocalCatalogRepository(
+        loader: () async => '{"catalogVersion":"test-empty","books":[]}',
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: GuestJourneyPage(catalog: catalog)),
+      );
+      await tester.tap(find.text('서점에 들어가기'));
+      await tester.pump(const Duration(milliseconds: 400));
+      String frame() => tester
+          .widget<SpaceView>(find.byType(SpaceView))
+          .sceneImages
+          .single
+          .assetListenable!
+          .value;
+      final before = frame();
+      await tester.pump(const Duration(milliseconds: 360));
+      expect(frame(), before);
+      await tester.pump(const Duration(milliseconds: 360));
+      expect(frame(), before);
+      await tester.pumpWidget(const SizedBox());
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: GuestJourneyPage(catalog: catalog),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: GuestJourneyPage(catalog: catalog),
+          ),
         ),
-      ),
-    );
-    await tester.tap(find.text('서점에 들어가기'));
-    await tester.pump(const Duration(milliseconds: 400));
-    final reducedFrame = frame();
-    await tester.pump(const Duration(seconds: 2));
-    expect(frame(), reducedFrame);
-    await tester.pumpWidget(const SizedBox());
-  });
+      );
+      await tester.tap(find.text('서점에 들어가기'));
+      await tester.pump(const Duration(milliseconds: 400));
+      final reducedFrame = frame();
+      await tester.pump(const Duration(seconds: 2));
+      expect(frame(), reducedFrame);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('greet, talk, nod, idle and safety use original frame cadence', (
     tester,
   ) async {
