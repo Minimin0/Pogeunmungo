@@ -153,6 +153,9 @@ void main() {
     await tester.pumpWidget(PogeunmungoApp(services: _services()));
     await tester.tap(find.text('서점에 들어가기'));
     await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.text('포근문고'), findsOneWidget);
+    expect(find.byTooltip('설정'), findsOneWidget);
     await tester.tap(find.text('책 찾기'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog_search_field')), findsOneWidget);
@@ -163,6 +166,32 @@ void main() {
     await tester.tap(find.text('감정 서가'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalog_theme_all')), findsOneWidget);
+  });
+
+  testWidgets('서점 몽글은 승인된 프레임으로 깜빡인 뒤 눈을 뜬다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(PogeunmungoApp(services: _services()));
+    await tester.tap(find.text('서점에 들어가기'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    const blink = ValueKey(
+      'assets/images/characters/animation/frames/mongle/expression_blink/00.png',
+    );
+    var blinkSeen = false;
+    for (var i = 0; i < 35; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.byKey(blink).evaluate().isNotEmpty) {
+        blinkSeen = true;
+        break;
+      }
+    }
+    expect(blinkSeen, isTrue);
+    for (var i = 0; i < 12 && find.byKey(blink).evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byKey(blink), findsNothing);
   });
 
   testWidgets('책 카드의 열람하기는 열람 책상(D05)을 열고 일어나기는 카드로 돌아간다', (tester) async {

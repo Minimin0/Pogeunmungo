@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -33,10 +34,15 @@ class SpaceArt {
 }
 
 class SpaceSceneImage {
-  const SpaceSceneImage({required this.asset, required this.worldRect});
+  const SpaceSceneImage({
+    required this.asset,
+    required this.worldRect,
+    this.assetListenable,
+  });
 
   final String asset;
   final Rect worldRect;
+  final ValueListenable<String>? assetListenable;
 }
 
 /// 원근 배율 범위. 최종 값은 디자인 확인 후 정하는 **임시 값**이다.
@@ -217,13 +223,6 @@ class _SpaceViewState extends State<SpaceView>
             ),
           ),
           for (final image in widget.sceneImages) _sceneImage(image, viewport),
-          for (final zone in layout.zones)
-            _zoneRing(
-              zone.interactionId,
-              zone.center,
-              zone.interactionRadius,
-              viewport,
-            ),
           Positioned.fill(
             child: IgnorePointer(
               child: Stack(
@@ -258,34 +257,20 @@ class _SpaceViewState extends State<SpaceView>
       top: topLeft.dy,
       width: viewport.worldToScreenLength(image.worldRect.width),
       height: viewport.worldToScreenLength(image.worldRect.height),
-      child: IgnorePointer(child: Image.asset(image.asset, fit: BoxFit.fill)),
-    );
-  }
-
-  Widget _zoneRing(
-    String id,
-    WorldPoint center,
-    double radius,
-    WorldViewport viewport,
-  ) {
-    final c = viewport.worldToScreen(center);
-    final r = viewport.worldToScreenLength(radius);
-    return Positioned(
-      key: Key('space_zone_$id'),
-      left: c.dx - r,
-      top: c.dy - r,
-      width: r * 2,
-      height: r * 2,
       child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.softSage.withValues(alpha: 0.6),
-              width: 2,
-            ),
-          ),
-        ),
+        child: image.assetListenable == null
+            ? Image.asset(image.asset, fit: BoxFit.fill)
+            : ValueListenableBuilder<String>(
+                valueListenable: image.assetListenable!,
+                builder: (context, asset, _) => AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 60),
+                  child: Image.asset(
+                    asset,
+                    key: ValueKey(asset),
+                    fit: BoxFit.fill,
+                  ),
+                ),
+              ),
       ),
     );
   }

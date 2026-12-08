@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../features/audio/data/silent_audio_port.dart';
 import '../features/audio/domain/audio_controller.dart';
@@ -27,6 +28,7 @@ import '../shared/catalog/taxonomy.dart';
 import '../shared/space/interaction_id.dart';
 import '../shared/audio/sfx_id.dart';
 import '../shared/audio/sfx_scope.dart';
+import 'theme.dart';
 import 'routes.dart';
 
 const _shop = 'assets/guest_journey/shop_empty.png';
@@ -68,13 +70,20 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
     'assets/images/characters/animation/frames/mongle/idle/02.png',
     'assets/images/characters/animation/frames/mongle/idle/03.png',
   ];
+  static const _shopBlink =
+      'assets/images/characters/animation/frames/mongle/expression_blink/00.png';
   late EntranceViewModel _entrance = EntranceViewModel();
   late SpaceViewModel _space = _newSpace();
   bool _inside = false;
   bool _openingLibrarian = false;
   bool _openingRecommendation = false;
   Timer? _shopMongleTimer;
+  Timer? _shopBlinkTimer;
+  Timer? _shopBlinkOpenTimer;
   int _shopMongleFrame = 0;
+  late final ValueNotifier<String> _shopMongleAsset = ValueNotifier(
+    _shopIdleFrames.first,
+  );
 
   @override
   void initState() {
@@ -100,27 +109,39 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
 
   void _startShopMongle() {
     _stopShopMongle();
+    _shopMongleFrame = 0;
+    _shopMongleAsset.value = _shopIdleFrames.first;
     if (!_inside ||
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context)) {
-      _shopMongleFrame = 0;
       return;
     }
-    for (final frame in _shopIdleFrames) {
+    for (final frame in [..._shopIdleFrames, _shopBlink]) {
       unawaited(precacheImage(AssetImage(frame), context));
     }
     _shopMongleTimer = Timer.periodic(const Duration(milliseconds: 360), (_) {
+      if (!mounted || !_inside || _shopBlinkOpenTimer?.isActive == true) return;
+      _shopMongleFrame = (_shopMongleFrame + 1) % _shopIdleFrames.length;
+      _shopMongleAsset.value = _shopIdleFrames[_shopMongleFrame];
+    });
+    _shopBlinkTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       if (!mounted || !_inside) return;
-      setState(
-        () =>
-            _shopMongleFrame = (_shopMongleFrame + 1) % _shopIdleFrames.length,
-      );
+      _shopMongleAsset.value = _shopBlink;
+      _shopBlinkOpenTimer = Timer(const Duration(milliseconds: 180), () {
+        if (mounted && _inside) {
+          _shopMongleAsset.value = _shopIdleFrames[_shopMongleFrame];
+        }
+      });
     });
   }
 
   void _stopShopMongle() {
     _shopMongleTimer?.cancel();
     _shopMongleTimer = null;
+    _shopBlinkTimer?.cancel();
+    _shopBlinkTimer = null;
+    _shopBlinkOpenTimer?.cancel();
+    _shopBlinkOpenTimer = null;
   }
 
   SpaceViewModel _newSpace() => SpaceViewModel(
@@ -161,6 +182,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _stopShopMongle();
+    _shopMongleAsset.dispose();
     _entrance.dispose();
     _space.dispose();
     super.dispose();
@@ -197,10 +219,17 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
       case InteractionId.exit:
         _leave();
       case final other?:
-        Navigator.of(context).pushNamed(AppRoutes.routeFor(other));
+        _pushShopRoute(AppRoutes.routeFor(other));
       case null:
         break;
     }
+  }
+
+  void _pushShopRoute(String route) {
+    _stopShopMongle();
+    Navigator.of(context).pushNamed(route).whenComplete(() {
+      if (mounted && _inside) _startShopMongle();
+    });
   }
 
   void _openLibrarian() {
@@ -368,50 +397,119 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: _inside
-        ? AppBar(
-            title: Text('포근문고 · ${_entrance.nickname}'),
-            actions: [
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.bookSearch),
-                child: const Text('책 찾기'),
-              ),
-              IconButton(
-                tooltip: '설정',
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.settings),
-                icon: const Icon(Icons.settings_outlined),
-              ),
-            ],
-          )
-        : null,
     body: _inside
-        ? SpaceView(
-            viewModel: _space,
-            cameraZoom: _cameraZoom,
-            menuItems: const [
-              SpaceMenuItem(
-                interactionId: 'librarianCounter',
-                label: '몽글과 이야기',
-              ),
-              SpaceMenuItem(interactionId: 'myRoom', label: '나만의 방'),
-              SpaceMenuItem(interactionId: 'togetherRoom', label: '함께 듣는 방'),
-              SpaceMenuItem(interactionId: 'emotionShelf', label: '감정 서가'),
-              SpaceMenuItem(interactionId: 'myBookshelf', label: '나만의 책장'),
-              SpaceMenuItem(interactionId: 'readingDesk', label: '열람 책상'),
-              SpaceMenuItem(interactionId: 'exit', label: '퇴장'),
-            ],
-            onInteract: _interact,
-            backgroundAsset: _shop,
-            characterSprites: AppAssets.visitorSprites,
-            obstacleAssets: const {0: _counter},
-            sceneImages: [
-              SpaceSceneImage(
-                asset: _shopIdleFrames[_shopMongleFrame],
-                worldRect: const Rect.fromLTWH(138.7, 280, 112.59, 154),
-              ),
-            ],
+        ? AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: SpaceView(
+                    viewModel: _space,
+                    cameraZoom: _cameraZoom,
+                    menuItems: const [
+                      SpaceMenuItem(
+                        interactionId: 'librarianCounter',
+                        label: '몽글과 이야기',
+                      ),
+                      SpaceMenuItem(interactionId: 'myRoom', label: '나만의 방'),
+                      SpaceMenuItem(
+                        interactionId: 'togetherRoom',
+                        label: '함께 듣는 방',
+                      ),
+                      SpaceMenuItem(
+                        interactionId: 'emotionShelf',
+                        label: '감정 서가',
+                      ),
+                      SpaceMenuItem(
+                        interactionId: 'myBookshelf',
+                        label: '나만의 책장',
+                      ),
+                      SpaceMenuItem(
+                        interactionId: 'readingDesk',
+                        label: '열람 책상',
+                      ),
+                      SpaceMenuItem(interactionId: 'exit', label: '퇴장'),
+                    ],
+                    onInteract: _interact,
+                    backgroundAsset: _shop,
+                    characterSprites: AppAssets.visitorSprites,
+                    obstacleAssets: const {0: _counter},
+                    sceneImages: [
+                      SpaceSceneImage(
+                        asset: _shopIdleFrames.first,
+                        assetListenable: _shopMongleAsset,
+                        worldRect: const Rect.fromLTWH(138.7, 280, 112.59, 154),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    child: Container(
+                      height: MediaQuery.paddingOf(context).top + 80,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.ink.withValues(alpha: 0.78),
+                            AppColors.ink.withValues(alpha: 0.4),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              '포근문고',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                _pushShopRoute(AppRoutes.bookSearch),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(64, 48),
+                            ),
+                            child: const Text('책 찾기'),
+                          ),
+                          IconButton(
+                            tooltip: '설정',
+                            onPressed: () => _pushShopRoute(AppRoutes.settings),
+                            icon: const Icon(Icons.settings_outlined),
+                            color: Colors.white,
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           )
         : Stack(
             children: [

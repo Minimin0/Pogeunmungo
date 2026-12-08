@@ -129,6 +129,17 @@ void main() {
       expect(rect.top, greaterThan(0));
     });
 
+    testWidgets('interaction zones remain usable without visible rings', (
+      tester,
+    ) async {
+      await _pump(tester, _viewModel(start: const WorldPoint(100, 100)));
+      expect(
+        find.byKey(const Key('space_zone_librarianCounter')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('space_interact_button')), findsOneWidget);
+    });
+
     testWidgets('builds nothing for an empty area without throwing', (
       tester,
     ) async {
