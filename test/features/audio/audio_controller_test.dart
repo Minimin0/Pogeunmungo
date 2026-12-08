@@ -81,6 +81,47 @@ void main() {
     );
   });
 
+  test(
+    'fadeOutAndStopRest lowers volume gradually, stops, then restores',
+    () async {
+      await controller.setVolume(AudioChannel.music, 0.6);
+      await controller.setVolume(AudioChannel.nature, 0.4);
+      await controller.play(AudioChannel.music, 'music-test');
+      await controller.play(AudioChannel.nature, 'nature-test');
+      ports[AudioChannel.music]!.volumeLog.clear();
+
+      await controller.fadeOutAndStopRest(
+        fadeDuration: const Duration(milliseconds: 100),
+      );
+
+      final log = ports[AudioChannel.music]!.volumeLog;
+      expect(log.length, greaterThan(3), reason: 'must step down, not jump');
+      expect(log.first, lessThan(0.6));
+      expect(log.contains(0.0), isTrue);
+      for (var i = 1; i < log.length - 1; i++) {
+        expect(log[i], lessThanOrEqualTo(log[i - 1]));
+      }
+      expect(controller.stateOf(AudioChannel.music).phase, AudioPhase.idle);
+      expect(controller.stateOf(AudioChannel.nature).phase, AudioPhase.idle);
+      // 다음 재생이 무음이 되지 않도록 원래 볼륨을 복원한다.
+      expect(controller.stateOf(AudioChannel.music).volume, 0.6);
+      expect(ports[AudioChannel.music]!.volume, 0.6);
+      expect(controller.stateOf(AudioChannel.nature).volume, 0.4);
+    },
+  );
+
+  test(
+    'fadeOutAndStopRest keeps muted playback silent and ignores idle',
+    () async {
+      await controller.fadeOutAndStopRest(fadeDuration: Duration.zero);
+      expect(controller.stateOf(AudioChannel.music).phase, AudioPhase.idle);
+      await controller.setMuted(true);
+      await controller.play(AudioChannel.music, 'music-test');
+      await controller.fadeOutAndStopRest(fadeDuration: Duration.zero);
+      expect(ports[AudioChannel.music]!.volume, 0);
+    },
+  );
+
   test('dispose releases all ports and rejects further playback', () async {
     await controller.play(AudioChannel.music, 'music-test');
     await controller.disposeAudio();
@@ -98,6 +139,7 @@ class FakeAudioPort implements AudioPort {
   bool disposed = false;
   int loads = 0;
   double volume = 0.4;
+  final volumeLog = <double>[];
 
   @override
   bool get playing => _playing;
@@ -118,7 +160,11 @@ class FakeAudioPort implements AudioPort {
   @override
   Future<void> stop() async => _playing = false;
   @override
-  Future<void> setVolume(double value) async => volume = value;
+  Future<void> setVolume(double value) async {
+    volume = value;
+    volumeLog.add(value);
+  }
+
   @override
   Future<void> dispose() async {
     disposed = true;

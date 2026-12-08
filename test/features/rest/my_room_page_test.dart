@@ -193,6 +193,33 @@ void main() {
     expect(h.audio.stateOf(AudioChannel.nature).phase, AudioPhase.idle);
   });
 
+  testWidgets('화면 잠금·백그라운드에서도 나만의 방 소리는 계속 재생된다', (tester) async {
+    final h = await _open(tester);
+    await _tap(tester, 'my_room_lp_bar');
+    await _tap(tester, 'my_room_lp_lp_03');
+    await _tap(tester, 'my_room_play_lp');
+    await _tap(tester, 'my_room_nature_rain');
+    expect(h.audio.stateOf(AudioChannel.music).phase, AudioPhase.playing);
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+      await tester.pump();
+      expect(
+        h.audio.stateOf(AudioChannel.music).phase,
+        AudioPhase.playing,
+        reason: '$state 에서도 음악이 이어져야 한다',
+      );
+      expect(h.audio.stateOf(AudioChannel.nature).phase, AudioPhase.playing);
+    }
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(h.audio.stateOf(AudioChannel.music).phase, AudioPhase.playing);
+  });
+
   testWidgets('나만의 방 타이머는 종료 시각을 공유하고 일시정지·취소·이탈 시 해제한다', (tester) async {
     final h = await _open(tester);
     await _tap(tester, 'my_room_timer');

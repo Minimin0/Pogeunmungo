@@ -25,26 +25,13 @@ class MyRoomPage extends StatefulWidget {
   State<MyRoomPage> createState() => _MyRoomPageState();
 }
 
-class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
+class _MyRoomPageState extends State<MyRoomPage> {
   late final MyRoomViewModel _vm = MyRoomViewModel(audio: widget.audio);
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) {
-      unawaited(widget.audio.pauseForInterruption().catchError((Object _) {}));
-    }
-  }
-
+  // 화면 잠금·백그라운드에서도 재생을 이어간다(UIBackgroundModes=audio).
+  // 전화·알람 같은 시스템 인터럽션은 오디오 세션이 처리한다.
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _vm.dispose();
     unawaited(widget.audio.stopRest().catchError((Object _) {}));
     super.dispose();

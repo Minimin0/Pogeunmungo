@@ -1,10 +1,22 @@
 import 'dart:async';
 
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../domain/audio_controller.dart';
 
 class JustAudioPort implements AudioPort {
+  static Future<void>? _sessionReady;
+
+  /// 재생 카테고리 오디오 세션을 한 번만 설정한다. 화면 잠금 중 재생과
+  /// 다른 앱 소리와의 인터럽션 처리에 필요하다. 실패해도 재생은 시도한다.
+  static Future<void> _configureSession() => _sessionReady ??= () async {
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+    } catch (_) {}
+  }();
+
   AudioPlayer? _player;
   StreamSubscription<PlaybackEvent>? _subscription;
 
@@ -34,6 +46,7 @@ class JustAudioPort implements AudioPort {
 
   @override
   Future<void> load(String sourceId, {required bool loop}) async {
+    await _configureSession();
     final player = _ensurePlayer();
     await player.setLoopMode(loop ? LoopMode.one : LoopMode.off);
     if (_asset == sourceId) {
