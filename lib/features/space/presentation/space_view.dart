@@ -262,13 +262,11 @@ class _SpaceViewState extends State<SpaceView>
             ? Image.asset(image.asset, fit: BoxFit.fill)
             : ValueListenableBuilder<String>(
                 valueListenable: image.assetListenable!,
-                builder: (context, asset, _) => AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 60),
-                  child: Image.asset(
-                    asset,
-                    key: ValueKey(asset),
-                    fit: BoxFit.fill,
-                  ),
+                builder: (context, asset, _) => Image.asset(
+                  asset,
+                  key: ValueKey(image.asset),
+                  fit: BoxFit.fill,
+                  gaplessPlayback: true,
                 ),
               ),
       ),

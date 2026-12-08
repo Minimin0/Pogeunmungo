@@ -64,12 +64,8 @@ class GuestJourneyPage extends StatefulWidget {
 
 class _GuestJourneyPageState extends State<GuestJourneyPage>
     with WidgetsBindingObserver {
-  static const _shopIdleFrames = [
-    'assets/images/characters/animation/frames/mongle/idle/00.png',
-    'assets/images/characters/animation/frames/mongle/idle/01.png',
-    'assets/images/characters/animation/frames/mongle/idle/02.png',
-    'assets/images/characters/animation/frames/mongle/idle/03.png',
-  ];
+  static const _shopOpen =
+      'assets/images/characters/animation/frames/mongle/idle/00.png';
   static const _shopBlink =
       'assets/images/characters/animation/frames/mongle/expression_blink/00.png';
   late EntranceViewModel _entrance = EntranceViewModel();
@@ -77,13 +73,9 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
   bool _inside = false;
   bool _openingLibrarian = false;
   bool _openingRecommendation = false;
-  Timer? _shopMongleTimer;
   Timer? _shopBlinkTimer;
   Timer? _shopBlinkOpenTimer;
-  int _shopMongleFrame = 0;
-  late final ValueNotifier<String> _shopMongleAsset = ValueNotifier(
-    _shopIdleFrames.first,
-  );
+  late final ValueNotifier<String> _shopMongleAsset = ValueNotifier(_shopOpen);
 
   @override
   void initState() {
@@ -109,35 +101,27 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
 
   void _startShopMongle() {
     _stopShopMongle();
-    _shopMongleFrame = 0;
-    _shopMongleAsset.value = _shopIdleFrames.first;
+    _shopMongleAsset.value = _shopOpen;
     if (!_inside ||
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context)) {
       return;
     }
-    for (final frame in [..._shopIdleFrames, _shopBlink]) {
+    for (final frame in [_shopOpen, _shopBlink]) {
       unawaited(precacheImage(AssetImage(frame), context));
     }
-    _shopMongleTimer = Timer.periodic(const Duration(milliseconds: 360), (_) {
-      if (!mounted || !_inside || _shopBlinkOpenTimer?.isActive == true) return;
-      _shopMongleFrame = (_shopMongleFrame + 1) % _shopIdleFrames.length;
-      _shopMongleAsset.value = _shopIdleFrames[_shopMongleFrame];
-    });
     _shopBlinkTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       if (!mounted || !_inside) return;
       _shopMongleAsset.value = _shopBlink;
-      _shopBlinkOpenTimer = Timer(const Duration(milliseconds: 180), () {
+      _shopBlinkOpenTimer = Timer(const Duration(milliseconds: 135), () {
         if (mounted && _inside) {
-          _shopMongleAsset.value = _shopIdleFrames[_shopMongleFrame];
+          _shopMongleAsset.value = _shopOpen;
         }
       });
     });
   }
 
   void _stopShopMongle() {
-    _shopMongleTimer?.cancel();
-    _shopMongleTimer = null;
     _shopBlinkTimer?.cancel();
     _shopBlinkTimer = null;
     _shopBlinkOpenTimer?.cancel();
@@ -436,7 +420,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
                     obstacleAssets: const {0: _counter},
                     sceneImages: [
                       SpaceSceneImage(
-                        asset: _shopIdleFrames.first,
+                        asset: _shopOpen,
                         assetListenable: _shopMongleAsset,
                         worldRect: const Rect.fromLTWH(138.7, 280, 112.59, 154),
                       ),
