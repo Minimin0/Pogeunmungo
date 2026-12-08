@@ -200,6 +200,27 @@ class AudioController extends ChangeNotifier {
   Future<void> stopRest() =>
       Future.wait([stop(AudioChannel.music), stop(AudioChannel.nature)]);
 
+  /// 수면 타이머 종료용. 재생 중인 음악·자연음을 [fadeDuration] 동안 서서히
+  /// 줄인 뒤 정지하고, 다음 재생이 무음이 되지 않도록 원래 볼륨을 복원한다.
+  Future<void> fadeOutAndStopRest({
+    Duration fadeDuration = const Duration(seconds: 10),
+  }) async {
+    const rest = [AudioChannel.music, AudioChannel.nature];
+    final original = {for (final c in rest) c: _volume[c]!};
+    final playing = rest.where((c) => _phase[c] == AudioPhase.playing);
+    await Future.wait(playing.map((c) => fade(c, 0, fadeDuration)));
+    await stopRest();
+    for (final c in rest) {
+      _volume[c] = original[c]!;
+    }
+    notifyListeners();
+    await Future.wait(
+      rest.map(
+        (c) => _run(c, () => _ports[c]!.setVolume(_muted ? 0 : original[c]!)),
+      ),
+    );
+  }
+
   Future<void> fade(AudioChannel channel, double target, Duration duration) {
     if (channel != AudioChannel.music && channel != AudioChannel.nature) {
       throw ArgumentError.value(channel, 'channel');

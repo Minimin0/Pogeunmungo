@@ -20,7 +20,7 @@ class _MyRoomTimerControlState extends State<MyRoomTimerControl>
   late final RestTimer _timer = RestTimer(
     onFinished: () async {
       try {
-        await widget.audio.stopRest();
+        await widget.audio.fadeOutAndStopRest();
       } finally {
         widget.audio.setEndsAt(null);
       }
