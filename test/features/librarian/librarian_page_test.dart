@@ -7,10 +7,49 @@ import 'package:pogeunmungo/features/librarian/domain/conversation_message.dart'
 import 'package:pogeunmungo/features/librarian/data/memory_conversation_records.dart';
 import 'package:pogeunmungo/shared/result/result.dart';
 
-void _noRecommendation(String? feeling, String? restGoal) {}
+void _noRecommendation(String? feeling, String? restGoal, String? genre) {}
 Future<void> _noSpeech() async {}
 
 void main() {
+  testWidgets('optional genre choices stay reachable on a small iPhone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 667);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: LibrarianPage(
+            feelingOptions: {'tired_day': '지친 하루 끝에'},
+            restGoalOptions: {'comfort': '공감과 위로'},
+            genreOptions: {
+              'essay': '에세이',
+              'novel': '소설',
+              'humanities': '인문',
+              'self_help': '자기계발',
+            },
+            onRecommendationRequested: _noRecommendation,
+            playSpeech: _noSpeech,
+            stopSpeech: _noSpeech,
+          ),
+        ),
+      ),
+    );
+    for (final choice in ['이야기 시작하기', '이야기 나누기', '지친 하루 끝에', '공감과 위로']) {
+      await tester.ensureVisible(find.text(choice));
+      await tester.pump();
+      await tester.tap(find.text(choice));
+      await tester.pump();
+    }
+    expect(find.text('상관없어요'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('자기계발'), 120);
+    expect(find.text('자기계발'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'C01 keeps the approved scene and a scrollable dialogue sheet on a small iPhone',
     (tester) async {
@@ -31,6 +70,7 @@ void main() {
                 'fresh_start': '다시 시작하고 싶을 때',
               },
               restGoalOptions: {},
+              genreOptions: {},
               onRecommendationRequested: _noRecommendation,
               playSpeech: _noSpeech,
               stopSpeech: _noSpeech,
@@ -74,6 +114,7 @@ void main() {
           child: LibrarianPage(
             feelingOptions: const {},
             restGoalOptions: const {},
+            genreOptions: const {},
             onRecommendationRequested: _noRecommendation,
             playSpeech: _noSpeech,
             stopSpeech: _noSpeech,
@@ -105,6 +146,7 @@ void main() {
         child: LibrarianPage(
           feelingOptions: {},
           restGoalOptions: {},
+          genreOptions: {},
           onRecommendationRequested: _noRecommendation,
           playSpeech: _noSpeech,
           stopSpeech: _noSpeech,
@@ -138,7 +180,8 @@ void main() {
           child: LibrarianPage(
             feelingOptions: const {},
             restGoalOptions: const {},
-            onRecommendationRequested: (_, _) {},
+            genreOptions: const {},
+            onRecommendationRequested: (_, _, _) {},
             playSpeech: () async {},
             stopSpeech: () async {},
             onSaveConversation: (messages) async {
@@ -172,40 +215,68 @@ void main() {
     );
   });
 
-  testWidgets('choice flow hands off selections without a saved conversation', (
-    tester,
-  ) async {
-    String? feeling;
-    String? goal;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: LibrarianPage(
-            feelingOptions: const {'tired_day': '지친 하루 끝에'},
-            restGoalOptions: const {'comfort': '공감과 위로'},
-            onRecommendationRequested: (f, g) {
-              feeling = f;
-              goal = g;
-            },
-            playSpeech: () async {},
-            stopSpeech: () async {},
+  testWidgets(
+    'genre choice reaches recommendation but stays out of saved conversation',
+    (tester) async {
+      String? feeling;
+      String? goal;
+      String? selectedGenre;
+      List<ConversationMessage>? savedMessages;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: LibrarianPage(
+              feelingOptions: const {'tired_day': '지친 하루 끝에'},
+              restGoalOptions: const {'comfort': '공감과 위로'},
+              genreOptions: const {'essay': '에세이'},
+              onRecommendationRequested: (f, g, genre) {
+                feeling = f;
+                goal = g;
+                selectedGenre = genre;
+              },
+              playSpeech: () async {},
+              stopSpeech: () async {},
+              consentConfirmed: () => true,
+              onSaveConversation: (messages) async {
+                savedMessages = messages;
+                return Success(
+                  SavedConversation(
+                    id: '00000000-0000-4000-8000-000000000001',
+                    savedAt: DateTime.utc(2026),
+                    messages: const [],
+                  ),
+                );
+              },
+            ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.text('이야기 시작하기'));
-    await tester.pump();
-    await tester.tap(find.text('이야기 나누기'));
-    await tester.pump();
-    await tester.tap(find.text('지친 하루 끝에'));
-    await tester.pump();
-    await tester.tap(find.text('공감과 위로'));
-    await tester.pump();
-    expect(feeling, 'tired_day');
-    expect(goal, 'comfort');
-    expect(find.text('어울리는 책 한 권을 찾아볼게요.'), findsOneWidget);
-  });
+      );
+      await tester.tap(find.text('이야기 시작하기'));
+      await tester.pump();
+      await tester.tap(find.text('이야기 나누기'));
+      await tester.pump();
+      await tester.tap(find.text('지친 하루 끝에'));
+      await tester.pump();
+      await tester.tap(find.text('공감과 위로'));
+      await tester.pump();
+      expect(find.text('상관없어요'), findsOneWidget);
+      await tester.tap(find.text('에세이'));
+      await tester.pump();
+      expect(feeling, 'tired_day');
+      expect(goal, 'comfort');
+      expect(selectedGenre, 'essay');
+      expect(find.text('어울리는 책 한 권을 찾아볼게요.'), findsOneWidget);
+      await tester.tap(find.text('대화 끝내기'));
+      await tester.pump();
+      await tester.tap(find.text('이 대화 저장'));
+      await tester.pump();
+      expect(
+        savedMessages?.map((message) => message.content),
+        isNot(contains('에세이')),
+      );
+    },
+  );
 
   testWidgets('safety choice stops speech and blocks recommendation', (
     tester,
@@ -217,7 +288,8 @@ void main() {
         home: LibrarianPage(
           feelingOptions: const {},
           restGoalOptions: const {},
-          onRecommendationRequested: (_, _) => recommendations++,
+          genreOptions: const {},
+          onRecommendationRequested: (_, _, _) => recommendations++,
           playSpeech: () async {},
           stopSpeech: () async => stopped++,
           onSaveConversation: (_) async => throw StateError('must not save'),

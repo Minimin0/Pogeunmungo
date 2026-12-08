@@ -25,6 +25,10 @@ void main() {
         isTrue,
       );
       expect(dialogue.restGoalId, 'comfort');
+      expect(dialogue.state, DialogueState.genreSelection);
+      expect(send(DialogueEventType.selectGenre, choiceId: 'unknown'), isFalse);
+      expect(send(DialogueEventType.selectGenre, choiceId: 'essay'), isTrue);
+      expect(dialogue.preferredGenreId, 'essay');
       expect(dialogue.state, DialogueState.recommendation);
       expect(
         send(DialogueEventType.continueToBook, choiceId: 'comfort'),
@@ -38,6 +42,7 @@ void main() {
       expect(dialogue.state, DialogueState.greeting);
       expect(dialogue.feelingId, isNull);
       expect(dialogue.restGoalId, isNull);
+      expect(dialogue.preferredGenreId, isNull);
     },
   );
 
@@ -84,5 +89,35 @@ void main() {
     expect(dialogue.state, DialogueState.clarification);
     expect(dialogue.restGoalId, isNull);
     expect(dialogue.apply(DialogueEvent(DialogueEventType.restart)), isFalse);
+  });
+
+  test('quick book skips genre and optional genre does not persist', () {
+    final quick = DialogueMachine();
+    quick.apply(DialogueEvent(DialogueEventType.begin));
+    quick.apply(DialogueEvent(DialogueEventType.quickBook));
+    quick.apply(
+      DialogueEvent(DialogueEventType.continueToBook, choiceId: 'comfort'),
+    );
+    expect(quick.state, DialogueState.recommendation);
+    expect(quick.preferredGenreId, isNull);
+
+    final ordinary = DialogueMachine();
+    ordinary.apply(DialogueEvent(DialogueEventType.begin));
+    ordinary.apply(DialogueEvent(DialogueEventType.talk));
+    ordinary.apply(
+      DialogueEvent(DialogueEventType.selectFeeling, choiceId: 'tired_day'),
+    );
+    ordinary.apply(
+      DialogueEvent(DialogueEventType.continueToBook, choiceId: 'comfort'),
+    );
+    expect(ordinary.state, DialogueState.genreSelection);
+    expect(
+      ordinary.apply(DialogueEvent(DialogueEventType.selectGenre)),
+      isTrue,
+    );
+    expect(ordinary.preferredGenreId, isNull);
+    ordinary.apply(DialogueEvent(DialogueEventType.close));
+    ordinary.apply(DialogueEvent(DialogueEventType.restart));
+    expect(ordinary.preferredGenreId, isNull);
   });
 }

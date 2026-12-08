@@ -16,6 +16,7 @@ class LibrarianPage extends StatefulWidget {
   const LibrarianPage({
     required this.feelingOptions,
     required this.restGoalOptions,
+    required this.genreOptions,
     required this.onRecommendationRequested,
     required this.playSpeech,
     required this.stopSpeech,
@@ -29,7 +30,8 @@ class LibrarianPage extends StatefulWidget {
 
   final Map<String, String> feelingOptions;
   final Map<String, String> restGoalOptions;
-  final void Function(String? feelingId, String? restGoalId)
+  final Map<String, String> genreOptions;
+  final void Function(String? feelingId, String? restGoalId, String? genreId)
   onRecommendationRequested;
   final Future<void> Function() playSpeech;
   final Future<void> Function() stopSpeech;
@@ -328,6 +330,15 @@ class _LibrarianPageState extends State<LibrarianPage> {
             choiceId: entry.key,
           );
         }
+      case DialogueState.genreSelection:
+        yield _button('상관없어요', DialogueEventType.selectGenre);
+        for (final entry in widget.genreOptions.entries) {
+          yield _button(
+            entry.value,
+            DialogueEventType.selectGenre,
+            choiceId: entry.key,
+          );
+        }
       case DialogueState.recommendation || DialogueState.retry:
         break;
       case DialogueState.safetyGuidance || DialogueState.completed:
@@ -368,7 +379,7 @@ class _LibrarianPageState extends State<LibrarianPage> {
       _saveable = false;
       _transcript.clear();
     } else if (_saveable) {
-      if (label != null) {
+      if (label != null && type != DialogueEventType.selectGenre) {
         _transcript.add(ConversationMessage(role: 'user', content: label));
       }
       _transcript.add(
@@ -379,6 +390,7 @@ class _LibrarianPageState extends State<LibrarianPage> {
       widget.onRecommendationRequested(
         model.machine.feelingId,
         model.machine.restGoalId,
+        model.machine.preferredGenreId,
       );
     }
   }

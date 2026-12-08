@@ -61,10 +61,8 @@ void main() {
     await tester.tap(find.text('이야기 시작하기'));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('이야기 나누기'), findsOneWidget);
-    if (find.text('문장 바로 보기').evaluate().isNotEmpty) {
-      await tester.tap(find.text('문장 바로 보기'));
-      await tester.pump(const Duration(milliseconds: 300));
-    }
+    await Future<void>.delayed(const Duration(seconds: 3));
+    await tester.pump();
     expect(find.text('어서 오세요,\n오늘은 어떻게 보내고 싶나요?'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 300));
     await capture('C01_purpose');
@@ -73,6 +71,17 @@ void main() {
       await tester.tap(find.text(choice));
       await tester.pump(const Duration(seconds: 2));
     }
+    expect(find.text('상관없어요'), findsOneWidget);
+    if (find.text('문장 바로 보기').evaluate().isNotEmpty) {
+      await tester.tap(find.text('문장 바로 보기'));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('마음이 가는 책 종류가 있나요? 정하지 않아도 괜찮아요.'), findsOneWidget);
+    await capture('C07_genre_revealed');
+    await tester.ensureVisible(find.text('에세이'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('에세이'));
+    await tester.pump(const Duration(seconds: 2));
     expect(find.byType(RecommendationPage), findsOneWidget);
     expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
     String shownTitle() => tester
@@ -155,5 +164,40 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     await capture('J01_bookshelf');
+  });
+
+  testWidgets('quick book keeps its short path without a genre question', (
+    tester,
+  ) async {
+    await app.main();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('entrance_enter')));
+    await tester.pump(const Duration(seconds: 1));
+    final space = tester.widget<SpaceView>(find.byType(SpaceView));
+    final viewport = WorldViewport.following(
+      worldSize: space.viewModel.movement.layout.worldSize,
+      viewportSize: tester.getSize(find.byType(SpaceView)),
+      focus: space.viewModel.position,
+      zoom: space.cameraZoom,
+    );
+    final destination = viewport.worldToScreen(const WorldPoint(195, 515));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(SpaceView)) +
+          Offset(destination.dx, destination.dy),
+    );
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.byKey(const Key('space_interact_button')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('이야기 시작하기'));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.text('책 한 권 만나기'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('상관없어요'), findsNothing);
+    await tester.tap(find.text('공감과 위로'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(RecommendationPage), findsOneWidget);
+    expect(find.byKey(const Key('recommendation_book_card')), findsOneWidget);
   });
 }

@@ -30,6 +30,7 @@ class LibrarianViewModel extends ChangeNotifier {
     DialogueState.purposeSelection => '어서 오세요,\n오늘은 어떻게 보내고 싶나요?',
     DialogueState.emotionInput => '지금 기분을 골라도 좋고, 말하지 않아도 괜찮아요.',
     DialogueState.clarification => '오늘은 어떤 쉼을 원하세요?',
+    DialogueState.genreSelection => '마음이 가는 책 종류가 있나요? 정하지 않아도 괜찮아요.',
     DialogueState.recommendation => '어울리는 책 한 권을 찾아볼게요.',
     DialogueState.retry => '다른 책을 찾아볼게요.',
     DialogueState.safetyGuidance => '지금 안전이 걱정된다면 가까운 사람이나 지역의 긴급 지원에 연락해 주세요.',

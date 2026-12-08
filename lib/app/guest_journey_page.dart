@@ -222,9 +222,16 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
     });
   }
 
-  void _openLibrarian() {
+  Future<void> _openLibrarian() async {
     if (_openingLibrarian) return;
     _openingLibrarian = true;
+    final availableBooks =
+        (await widget.catalog.list()).valueOrNull ?? const [];
+    if (!mounted || !_inside) {
+      _openingLibrarian = false;
+      return;
+    }
+    final availableGenres = {for (final book in availableBooks) ...book.genres};
     _stopShopMongle();
     _scene(AudioScene.librarian);
     final requestId = newConversationRequestId();
@@ -239,6 +246,11 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
               },
               restGoalOptions: {
                 for (final value in RestGoal.values) value.slug: value.label,
+              },
+              genreOptions: {
+                for (final entry in genreLabels.entries)
+                  if (availableGenres.contains(entry.key))
+                    entry.key: entry.value,
               },
               librarianAsset: _mongle,
               consentChanges: widget.privateData?.consentChanges,
@@ -259,11 +271,12 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
                       messages: messages,
                     )
                   : null,
-              onRecommendationRequested: (feelingId, goalId) =>
+              onRecommendationRequested: (feelingId, goalId, genreId) =>
                   _openRecommendation(
                     routeContext,
                     EmotionTheme.fromSlug(feelingId ?? ''),
                     RestGoal.fromSlug(goalId ?? ''),
+                    genreId,
                   ),
             ),
           ),
@@ -281,6 +294,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
     BuildContext from,
     EmotionTheme? theme,
     RestGoal? restGoal,
+    String? preferredGenre,
   ) {
     if (_openingRecommendation) return;
     _openingRecommendation = true;
@@ -301,6 +315,7 @@ class _GuestJourneyPageState extends State<GuestJourneyPage>
                 catalogVersion: catalogVersion,
                 theme: theme,
                 restGoal: restGoal,
+                preferredGenre: preferredGenre,
                 onRest: _openRest,
                 onReturnToShop: _returnToShop,
                 history: widget.history,

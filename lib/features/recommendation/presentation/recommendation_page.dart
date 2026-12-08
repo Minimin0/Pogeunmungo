@@ -19,6 +19,7 @@ class RecommendationPage extends StatefulWidget {
     required this.catalogVersion,
     required this.theme,
     required this.restGoal,
+    this.preferredGenre,
     required this.onRest,
     required this.onReturnToShop,
     this.history,
@@ -31,6 +32,7 @@ class RecommendationPage extends StatefulWidget {
   final String catalogVersion;
   final EmotionTheme? theme;
   final RestGoal? restGoal;
+  final String? preferredGenre;
   final VoidCallback onRest;
   final VoidCallback onReturnToShop;
   final RecommendationHistory? history;
@@ -79,7 +81,8 @@ class _RecommendationPageState extends State<RecommendationPage> {
     if (oldWidget.catalogVersion != widget.catalogVersion ||
         oldWidget.books != widget.books ||
         oldWidget.theme != widget.theme ||
-        oldWidget.restGoal != widget.restGoal) {
+        oldWidget.restGoal != widget.restGoal ||
+        oldWidget.preferredGenre != widget.preferredGenre) {
       _excluded.clear();
       _select();
     }
@@ -97,6 +100,7 @@ class _RecommendationPageState extends State<RecommendationPage> {
       catalogVersion: widget.catalogVersion,
       theme: widget.theme,
       restGoal: widget.restGoal,
+      preferredGenre: widget.preferredGenre,
       excludedBookIds: _excluded,
     );
     final selected = result.valueOrNull;
