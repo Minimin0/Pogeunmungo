@@ -46,8 +46,13 @@ class _ShopAtmosphereOverlayState extends State<ShopAtmosphereOverlay> {
   @override
   Widget build(BuildContext context) {
     final colors = _tints[_phase];
+    // 낮에도 항상 Positioned여야 한다. 위치 없는 자식이 생기면 Stack이 0 크기로
+    // 줄어들어 서점 공간이 사라진다.
     if (colors == null) {
-      return const SizedBox.shrink(key: Key('shop_atmosphere_day'));
+      return const Positioned.fill(
+        key: Key('shop_atmosphere_day'),
+        child: SizedBox.shrink(),
+      );
     }
     return Positioned.fill(
       key: Key('shop_atmosphere_${_phase.name}'),

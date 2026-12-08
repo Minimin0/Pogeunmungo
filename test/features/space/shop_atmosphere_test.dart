@@ -4,6 +4,7 @@ import 'package:pogeunmungo/app/guest_journey_page.dart';
 import 'package:pogeunmungo/features/catalog/data/local_catalog_repository.dart';
 import 'package:pogeunmungo/features/space/domain/shop_atmosphere.dart';
 import 'package:pogeunmungo/features/space/presentation/shop_atmosphere_overlay.dart';
+import 'package:pogeunmungo/features/space/presentation/space_view.dart';
 
 DateTime _at(int h, [int m = 0]) => DateTime(2026, 12, 8, h, m);
 
@@ -79,6 +80,22 @@ void main() {
       expect(find.byKey(const Key('shop_atmosphere_evening')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
+  });
+
+  testWidgets('낮에도 서점 공간이 화면을 채운다(Stack이 줄어들지 않는다)', (tester) async {
+    final catalog = LocalCatalogRepository(
+      loader: () async => '{"catalogVersion":"test-empty","books":[]}',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GuestJourneyPage(catalog: catalog, clock: () => _at(13)),
+      ),
+    );
+    await tester.tap(find.text('서점에 들어가기'));
+    await tester.pump();
+    expect(find.byKey(const Key('space_character')), findsOneWidget);
+    expect(tester.getSize(find.byType(SpaceView)).width, greaterThan(100));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('서점 상단에 시간대 인사말이 보이고 원래 메뉴는 유지된다', (tester) async {
