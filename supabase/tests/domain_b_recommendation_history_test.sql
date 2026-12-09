@@ -82,16 +82,24 @@ select throws_ok($$update public.recommendation_history set response = 'maybe'
 -- B cannot see or touch A's history.
 set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222222222","session_id":"bbbbbbbb-0000-4000-8000-000000000002"}';
 select is((select count(*)::int from public.recommendation_history), 0, 'B cannot read A history');
-delete from public.recommendation_history;
+delete from public.recommendation_history
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and request_id = 'c0000000-0000-4000-8000-000000000001';
 reset role;
-select is((select count(*)::int from public.recommendation_history), 1, 'B cannot delete A history');
+select is((select count(*)::int from public.recommendation_history
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and request_id = 'c0000000-0000-4000-8000-000000000001'), 1, 'B cannot delete A history');
 
 -- A can delete their own history.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","session_id":"aaaaaaaa-0000-4000-8000-000000000001"}';
-delete from public.recommendation_history;
+delete from public.recommendation_history
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and request_id = 'c0000000-0000-4000-8000-000000000001';
 reset role;
-select is((select count(*)::int from public.recommendation_history), 0, 'A deletes their own history');
+select is((select count(*)::int from public.recommendation_history
+  where user_id = '11111111-1111-4111-8111-111111111111'
+    and request_id = 'c0000000-0000-4000-8000-000000000001'), 0, 'A deletes their own history');
 
 -- Signed out: a still-valid JWT with a deleted session reads and writes nothing.
 reset role;

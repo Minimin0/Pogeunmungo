@@ -22,9 +22,12 @@ class RecommendationEngine {
     required String catalogVersion,
     required EmotionTheme? theme,
     required RestGoal? restGoal,
+    String? preferredGenre,
     Set<String> excludedBookIds = const {},
   }) {
-    if (catalogVersion.trim().isEmpty || (theme == null && restGoal == null)) {
+    if (catalogVersion.trim().isEmpty ||
+        (theme == null && restGoal == null) ||
+        (preferredGenre != null && !isKnownGenre(preferredGenre))) {
       return Failure(DomainFailure.of(DomainErrorCode.invalidInput));
     }
     if (books.any((book) => book.catalogVersion != catalogVersion)) {
@@ -32,18 +35,26 @@ class RecommendationEngine {
     }
     RecommendationSelection? best;
     var bestMatches = 0;
+    var bestGenreMatch = false;
     for (final book in books) {
       if (!book.isRecommendable || excludedBookIds.contains(book.id)) continue;
       final matches =
           (theme != null && book.themes.contains(theme) ? 1 : 0) +
           (restGoal != null && book.restGoals.contains(restGoal) ? 1 : 0);
-      if (matches <= bestMatches) continue;
+      final genreMatch =
+          preferredGenre != null && book.genres.contains(preferredGenre);
+      if (matches == 0 ||
+          matches < bestMatches ||
+          (matches == bestMatches && (!genreMatch || bestGenreMatch))) {
+        continue;
+      }
       bestMatches = matches;
+      bestGenreMatch = genreMatch;
       best = RecommendationSelection(
         book,
         book.reasonFor(theme: theme, restGoal: restGoal),
       );
-      if (matches == 2) break;
+      if (matches == 2 && (preferredGenre == null || genreMatch)) break;
     }
     return Success(best);
   }

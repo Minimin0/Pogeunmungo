@@ -105,6 +105,10 @@ void main() {
         await tester.tap(find.text(choice));
         await tester.pump(const Duration(seconds: 2));
       }
+      await tester.ensureVisible(find.text('에세이'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('에세이'));
+      await tester.pump(const Duration(seconds: 2));
       expect(find.byType(RecommendationPage), findsOneWidget);
       String shownTitle() => tester
           .widget<Text>(

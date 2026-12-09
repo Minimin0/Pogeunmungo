@@ -70,6 +70,109 @@ void main() {
     expect(result.valueOrNull?.reason.source, ReasonSource.fallback);
   });
 
+  test('core fit outranks genre and genre breaks only core ties', () {
+    final lowerFitGenre = Book.fromJson(
+      validBookJson()
+        ..['restGoals'] = ['light_rest']
+        ..['genres'] = ['novel']
+        ..['recommendationReasons'] = {
+          'default': '합성 소개',
+          'theme:tired_day': '테마 이유',
+        },
+    );
+    final strongerFit = Book.fromJson(
+      validBookJson(id: otherId)
+        ..['genres'] = ['essay']
+        ..['isbn'] = null,
+    );
+    final coreFirst = engine.recommend(
+      books: [lowerFitGenre, strongerFit],
+      catalogVersion: version,
+      theme: EmotionTheme.tiredDay,
+      restGoal: RestGoal.comfort,
+      preferredGenre: 'novel',
+    );
+    expect(coreFirst.valueOrNull?.book.id, strongerFit.id);
+
+    final tiedGenre = Book.fromJson(
+      validBookJson(id: otherId)
+        ..['genres'] = ['novel']
+        ..['isbn'] = null,
+    );
+    final tied = engine.recommend(
+      books: [strongerFit, tiedGenre],
+      catalogVersion: version,
+      theme: EmotionTheme.tiredDay,
+      restGoal: RestGoal.comfort,
+      preferredGenre: 'novel',
+    );
+    expect(tied.valueOrNull?.book.id, tiedGenre.id);
+    expect(
+      engine
+          .recommend(
+            books: [strongerFit, tiedGenre],
+            catalogVersion: version,
+            theme: EmotionTheme.tiredDay,
+            restGoal: RestGoal.comfort,
+          )
+          .valueOrNull
+          ?.book
+          .id,
+      strongerFit.id,
+    );
+    expect(
+      engine
+          .recommend(
+            books: [strongerFit],
+            catalogVersion: version,
+            theme: EmotionTheme.tiredDay,
+            restGoal: RestGoal.comfort,
+            preferredGenre: 'novel',
+          )
+          .valueOrNull
+          ?.book
+          .id,
+      strongerFit.id,
+    );
+  });
+
+  test('genre preference survives exclusions without forcing a zero match', () {
+    final essay = Book.fromJson(validBookJson());
+    final novel = Book.fromJson(
+      validBookJson(id: otherId)
+        ..['genres'] = ['novel']
+        ..['isbn'] = null,
+    );
+    final afterExclusion = engine.recommend(
+      books: [essay, novel],
+      catalogVersion: version,
+      theme: EmotionTheme.tiredDay,
+      restGoal: RestGoal.comfort,
+      preferredGenre: 'novel',
+      excludedBookIds: {novel.id},
+    );
+    expect(afterExclusion.valueOrNull?.book.id, essay.id);
+  });
+
+  test('essay and self-help break equal core-fit ties', () {
+    for (final genre in ['essay', 'self_help']) {
+      final other = Book.fromJson(validBookJson()..['genres'] = ['novel']);
+      final preferred = Book.fromJson(
+        validBookJson(id: otherId)
+          ..['genres'] = [genre]
+          ..['isbn'] = null,
+      );
+      final result = engine.recommend(
+        books: [other, preferred],
+        catalogVersion: version,
+        theme: EmotionTheme.tiredDay,
+        restGoal: RestGoal.comfort,
+        preferredGenre: genre,
+      );
+      expect(result.valueOrNull?.book.id, preferred.id);
+    }
+  });
+
   test('excludes unreviewed, inactive, and excluded books', () {
     final draft = Book.fromJson(validBookJson()..['reviewStatus'] = 'draft');
     final inactive = Book.fromJson(

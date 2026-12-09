@@ -70,6 +70,11 @@ Future<void> _walkToRecommendation(
   await tester.tap(find.text('공감과 위로'));
   await tester.pump();
   await tester.pump(const Duration(seconds: 3));
+  await tester.ensureVisible(find.text('상관없어요'));
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.tap(find.text('상관없어요'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 3));
 }
 
 void main() {

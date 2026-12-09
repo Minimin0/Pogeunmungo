@@ -46,4 +46,35 @@ void main() {
     expect(model.state, DialogueState.emotionInput);
     model.dispose();
   });
+
+  testWidgets('genre question fully reveals and stops updating', (
+    tester,
+  ) async {
+    final model = LibrarianViewModel(
+      playSpeech: () async {},
+      stopSpeech: () async {},
+    );
+    model.skip();
+    model.choose(DialogueEvent(DialogueEventType.begin));
+    model.skip();
+    model.choose(DialogueEvent(DialogueEventType.talk));
+    model.skip();
+    model.choose(
+      DialogueEvent(DialogueEventType.selectFeeling, choiceId: 'tired_day'),
+    );
+    model.skip();
+    model.choose(
+      DialogueEvent(DialogueEventType.continueToBook, choiceId: 'comfort'),
+    );
+    expect(model.state, DialogueState.genreSelection);
+    for (var i = 0; i < model.fullText.length; i++) {
+      await tester.pump(const Duration(milliseconds: 45));
+    }
+    expect(model.visibleText, model.fullText);
+    expect(model.revealing, isFalse);
+    model.skip();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(model.visibleText, model.fullText);
+    model.dispose();
+  });
 }

@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/route_args.dart';
+import '../../../app/theme.dart';
+import '../../../shared/assets/app_assets.dart';
 import '../../../shared/catalog/book.dart';
 import '../../../shared/catalog/taxonomy.dart';
 import '../../../shared/messages/messages_ko.dart';
@@ -19,6 +23,7 @@ class RecommendationPage extends StatefulWidget {
     required this.catalogVersion,
     required this.theme,
     required this.restGoal,
+    this.preferredGenre,
     required this.onRest,
     required this.onReturnToShop,
     this.history,
@@ -31,6 +36,7 @@ class RecommendationPage extends StatefulWidget {
   final String catalogVersion;
   final EmotionTheme? theme;
   final RestGoal? restGoal;
+  final String? preferredGenre;
   final VoidCallback onRest;
   final VoidCallback onReturnToShop;
   final RecommendationHistory? history;
@@ -79,7 +85,8 @@ class _RecommendationPageState extends State<RecommendationPage> {
     if (oldWidget.catalogVersion != widget.catalogVersion ||
         oldWidget.books != widget.books ||
         oldWidget.theme != widget.theme ||
-        oldWidget.restGoal != widget.restGoal) {
+        oldWidget.restGoal != widget.restGoal ||
+        oldWidget.preferredGenre != widget.preferredGenre) {
       _excluded.clear();
       _select();
     }
@@ -97,6 +104,7 @@ class _RecommendationPageState extends State<RecommendationPage> {
       catalogVersion: widget.catalogVersion,
       theme: widget.theme,
       restGoal: widget.restGoal,
+      preferredGenre: widget.preferredGenre,
       excludedBookIds: _excluded,
     );
     final selected = result.valueOrNull;
@@ -236,74 +244,200 @@ class _RecommendationPageState extends State<RecommendationPage> {
               .firstOrNull;
     final current =
         card?.isCurrentCatalogVersion(widget.catalogVersion) ?? true;
-    return Scaffold(
-      appBar: AppBar(title: const Text('도서 추천')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: Stack(
+          fit: StackFit.expand,
           children: [
-            if (_failure != null || !current) ...[
-              Text(
-                _failure == DomainErrorCode.catalogMismatch || !current
-                    ? '카탈로그가 바뀌어 추천을 표시할 수 없어요. 서점에서 다시 시작해 주세요.'
-                    : messageFor('error.${_failure!.name}'),
-              ),
-              if (current && _failure != DomainErrorCode.catalogMismatch)
-                TextButton(
-                  onPressed: () => setState(_select),
-                  child: const Text('다시 시도'),
-                ),
-            ] else if (book == null)
-              const Text('지금 조건에 맞는 책이 없어요. 다른 기분이나 쉼을 골라 주세요.')
-            else ...[
-              Card(
-                key: const Key('recommendation_book_card'),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        book.title,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Text(book.author),
-                      const SizedBox(height: 16),
-                      Text(book.summary),
-                      const SizedBox(height: 16),
-                      Text(card!.reasonText!),
-                      if (!card.reasonIsPersonalized)
-                        const Text('이 문구는 기본 도서 소개예요.'),
-                    ],
+            ExcludeSemantics(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                    child: Image.asset(
+                      AppAssets.readingCornerBackground,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const ColoredBox(color: AppColors.walnut),
+                    ),
                   ),
-                ),
+                  ColoredBox(color: AppColors.deepWood.withValues(alpha: 0.6)),
+                ],
               ),
-              if (widget.onOpenBookCard case final open?)
-                FilledButton.tonal(
-                  key: const Key('recommendation_open_card'),
-                  onPressed: _responding ? null : () => open(card),
-                  child: const Text('책 카드 열기'),
-                ),
-              TextButton(
-                onPressed: _responding ? null : _another,
-                child: const Text('다른 책 보기'),
-              ),
-              if (widget.history != null)
-                TextButton(
-                  onPressed: _accepted || _responding ? null : _accept,
-                  child: Text(_accepted ? '수락됨' : '이 책 수락하기'),
-                ),
-              if (_actionError case final error?)
-                Semantics(liveRegion: true, child: Text(error)),
-            ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: widget.onRest,
-              child: const Text('휴식 공간으로 가기'),
             ),
-            TextButton(
-              onPressed: widget.onReturnToShop,
-              child: const Text('서점으로 돌아가기'),
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: Row(
+                      children: [
+                        Material(
+                          color: AppColors.cream,
+                          borderRadius: BorderRadius.circular(18),
+                          child: IconButton(
+                            tooltip: '뒤로 가기',
+                            color: AppColors.ink,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 48,
+                              height: 48,
+                            ),
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: const Icon(
+                              Icons.chevron_left_rounded,
+                              size: 30,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.ink.withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                '도서 추천',
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      children: [
+                        if (_failure != null || !current) ...[
+                          Text(
+                            _failure == DomainErrorCode.catalogMismatch ||
+                                    !current
+                                ? '카탈로그가 바뀌어 추천을 표시할 수 없어요. 서점에서 다시 시작해 주세요.'
+                                : messageFor('error.${_failure!.name}'),
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          if (current &&
+                              _failure != DomainErrorCode.catalogMismatch)
+                            TextButton(
+                              onPressed: () => setState(_select),
+                              child: const Text('다시 시도'),
+                            ),
+                        ] else if (book == null)
+                          const Text(
+                            '지금 조건에 맞는 책이 없어요. 다른 기분이나 쉼을 골라 주세요.',
+                            style: TextStyle(color: Colors.white),
+                          )
+                        else ...[
+                          Card(
+                            key: const Key('recommendation_book_card'),
+                            color: AppColors.surface,
+                            elevation: 3,
+                            shadowColor: AppColors.ink.withValues(alpha: 0.2),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    book.title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall
+                                        ?.copyWith(
+                                          color: AppColors.ink,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                  Text(book.author),
+                                  const SizedBox(height: 16),
+                                  Text(book.summary),
+                                  const SizedBox(height: 16),
+                                  Text(card!.reasonText!),
+                                  if (!card.reasonIsPersonalized)
+                                    const Text('이 문구는 기본 도서 소개예요.'),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (widget.history != null)
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.apricot,
+                                foregroundColor: AppColors.ink,
+                                minimumSize: const Size.fromHeight(54),
+                              ),
+                              onPressed: _accepted || _responding
+                                  ? null
+                                  : _accept,
+                              child: Text(_accepted ? '수락됨' : '이 책 수락하기'),
+                            ),
+                          if (widget.onOpenBookCard case final open?)
+                            OutlinedButton(
+                              key: const Key('recommendation_open_card'),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppColors.cream,
+                                foregroundColor: AppColors.ink,
+                                minimumSize: const Size.fromHeight(52),
+                                side: const BorderSide(color: AppColors.walnut),
+                              ),
+                              onPressed: _responding ? null : () => open(card),
+                              child: const Text('책 카드 열기'),
+                            ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: _responding ? null : _another,
+                            child: const Text('다른 책 보기'),
+                          ),
+                          if (_actionError case final error?)
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                error,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                            ),
+                        ],
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(48),
+                            side: const BorderSide(color: Colors.white70),
+                          ),
+                          onPressed: widget.onRest,
+                          child: const Text('휴식 공간으로 가기'),
+                        ),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: widget.onReturnToShop,
+                          child: const Text('서점으로 돌아가기'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

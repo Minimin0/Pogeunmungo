@@ -5,6 +5,7 @@ enum DialogueState {
   purposeSelection,
   emotionInput,
   clarification,
+  genreSelection,
   recommendation,
   retry,
   safetyGuidance,
@@ -18,6 +19,7 @@ enum DialogueEventType {
   declineToTalk,
   selectFeeling,
   continueToBook,
+  selectGenre,
   anotherBook,
   accept,
   requestSafetyHelp,
@@ -39,6 +41,8 @@ class DialogueMachine {
   DialogueState state = DialogueState.greeting;
   String? feelingId;
   String? restGoalId;
+  String? preferredGenreId;
+  bool _skipGenre = false;
 
   bool apply(DialogueEvent event) {
     if (event.type == DialogueEventType.restart) {
@@ -46,10 +50,13 @@ class DialogueMachine {
       state = DialogueState.greeting;
       feelingId = null;
       restGoalId = null;
+      preferredGenreId = null;
+      _skipGenre = false;
       return true;
     }
     if (state == DialogueState.completed) return false;
     if (event.type == DialogueEventType.close) {
+      preferredGenreId = null;
       state = DialogueState.completed;
       return true;
     }
@@ -58,6 +65,7 @@ class DialogueMachine {
       state = DialogueState.safetyGuidance;
       feelingId = null;
       restGoalId = null;
+      preferredGenreId = null;
       return true;
     }
 
@@ -69,6 +77,12 @@ class DialogueMachine {
     if (event.type == DialogueEventType.continueToBook &&
         state == DialogueState.clarification &&
         (choice == null || RestGoal.fromSlug(choice) == null)) {
+      return false;
+    }
+    if (event.type == DialogueEventType.selectGenre &&
+        state == DialogueState.genreSelection &&
+        choice != null &&
+        !isKnownGenre(choice)) {
       return false;
     }
     final next = switch ((state, event.type)) {
@@ -85,6 +99,10 @@ class DialogueMachine {
       (DialogueState.emotionInput, DialogueEventType.declineToTalk) =>
         DialogueState.clarification,
       (DialogueState.clarification, DialogueEventType.continueToBook) =>
+        _skipGenre
+            ? DialogueState.recommendation
+            : DialogueState.genreSelection,
+      (DialogueState.genreSelection, DialogueEventType.selectGenre) =>
         DialogueState.recommendation,
       (DialogueState.recommendation, DialogueEventType.anotherBook) =>
         DialogueState.retry,
@@ -96,6 +114,12 @@ class DialogueMachine {
     };
     if (next == null) return false;
     if (event.type == DialogueEventType.selectFeeling) feelingId = choice;
+    if (state == DialogueState.purposeSelection &&
+        (event.type == DialogueEventType.quickBook ||
+            event.type == DialogueEventType.declineToTalk)) {
+      _skipGenre = true;
+    }
+    if (event.type == DialogueEventType.selectGenre) preferredGenreId = choice;
     if (event.type == DialogueEventType.continueToBook &&
         state == DialogueState.clarification) {
       restGoalId = choice;

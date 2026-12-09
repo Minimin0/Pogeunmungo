@@ -17,6 +17,16 @@ Future<void> openRoute(
 }
 
 void main() {
+  testWidgets('product app hides the debug banner', (tester) async {
+    await tester.pumpWidget(const PogeunmungoApp());
+    expect(
+      tester
+          .widget<MaterialApp>(find.byType(MaterialApp))
+          .debugShowCheckedModeBanner,
+      isFalse,
+    );
+  });
+
   group('AppRoutes', () {
     test('keeps the existing route names', () {
       expect(AppRoutes.space, '/');
