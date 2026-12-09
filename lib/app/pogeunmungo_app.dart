@@ -60,6 +60,7 @@ class _PogeunmungoAppState extends State<PogeunmungoApp> {
   Widget build(BuildContext context) => SfxScope(
     player: _services.sfx,
     child: MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: '포근문고',
       theme: AppTheme.light,
       home: GuestJourneyPage(
