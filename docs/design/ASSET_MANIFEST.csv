@@ -1,0 +1,19 @@
+﻿asset_id,screen_ids,proposed_product_path,format,production_requirement,owner,status,rights
+logo_sheep,A01/A02,brand/logo_sheep.png,투명 PNG,원본 로고를 고해상도 독립 파일로 확보,B,TO_PRODUCE,미확인
+entry_backdrop,A02/A03,backgrounds/entry.webp,opaque WebP,"서점 동일 구도, UI/문구 없음",B,TO_PRODUCE,미확인
+shop_base,B01–B09,backgrounds/shop_base.webp,opaque WebP,사서/방문객/가구 전경/글자 제거한 깨끗한 월드,B,TO_PRODUCE,미확인
+shop_foreground,B01–B09,furniture/shop_counter.png,RGBA PNG,"카운터, 책장 등 전경 개별, 발 pivot과 collider metadata",B,TO_PRODUCE,미확인
+shelves,B06,furniture/emotion_shelves.png,RGBA PNG,"테마 서가 개별, 배경에서 제거 후 깊이 정렬",B,TO_PRODUCE,미확인
+avatar_idle,B/F,characters/visitor_idle_{direction}.png,RGBA PNG,정면/후면/좌/우 동일 니트 모자·의상,B,TO_PRODUCE,미확인
+avatar_walk,B02/B03,sprites/visitor_walk_{direction}.png,RGBA spritesheet,"각 방향 동일 cell, 발 pivot, 4–8 frames 제안",B,TO_PRODUCE,미확인
+librarian_base,C01–C08,characters/mongle_idle.png,RGBA PNG,"금테 안경·양털·귀·표정 유지, 정면",A,TO_PRODUCE,미확인
+librarian_faces,C04–C07/H01,characters/mongle_{expression}.png,RGBA PNG,"중립/온화/생각/차분, 얼굴 비율 유지",A,TO_PRODUCE,미확인
+reading_backdrop,D01–D05,backgrounds/reading_desk.webp,opaque WebP,책 카드·UI 없는 열람 책상,B,TO_PRODUCE,미확인
+book_cover_placeholder,D/E/J,books/cover_placeholder.png,PNG,권리 확인 전 자체 제작 공통 표지,B,TO_PRODUCE,미확인
+rest_backdrop,F01–F06,backgrounds/rest_room.webp,opaque WebP,창밖 숲·마루·가구; UI 없는 장면,A,TO_PRODUCE,미확인
+turntable,F01–F06,furniture/turntable.png,RGBA PNG,턴테이블 본체와 LP 별도,A,TO_PRODUCE,미확인
+lp_disc,F02–F04,audio_art/lp_disc.png,RGBA PNG,"원형 LP, 회전 중심 메타데이터",A,TO_PRODUCE,미확인
+icons,B01/E/K,icons/*.svg,SVG 또는 Flutter icon,원본 시각 언어의 선형 아이콘; 접근성 라벨,공동,TO_PRODUCE,미확인
+music,F02–F04,audio/music/*,권리 확인 오디오,"loop 가능, 메타데이터·라이선스",A,TO_PRODUCE,미확인
+nature,F05,audio/nature/*,권리 확인 오디오,자연음 독립 루프,A,TO_PRODUCE,미확인
+sfx,A/B/C/D/J/H,audio/sfx/*,WAV/압축 오디오,입장/발걸음/책/퇴장·독자 발화음,A,TO_PRODUCE,미확인

@@ -1,0 +1,53 @@
+name: pogeunmungo
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.2
+
+dependencies:
+  audio_session: 0.2.4
+  flutter:
+    sdk: flutter
+  just_audio: 0.10.6
+  supabase_flutter: 2.18.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/poc/audio/
+    - assets/audio/sfx/
+    - assets/audio/music/
+    - assets/data/
+    - assets/images/books/
+    - assets/images/space/backgrounds/
+    - assets/images/space/reading/
+    - assets/images/characters/visitors/
+    - assets/images/characters/animation/frames/mongle/expression_neutral/
+    - assets/images/characters/animation/frames/mongle/expression_sad/
+    - assets/images/characters/animation/frames/mongle/expression_happy/
+    - assets/images/characters/animation/frames/mongle/expression_think/
+    - assets/images/characters/animation/frames/mongle/greet/
+    - assets/images/characters/animation/frames/mongle/idle/
+    - assets/images/characters/animation/frames/mongle/expression_blink/
+    - assets/images/characters/animation/frames/mongle/nod/
+    - assets/images/characters/animation/frames/mongle/talk/
+    - assets/images/ui/lp_player/lp_disc_base_3x.png
+    - assets/images/ui/lp_player/lp_label_01_3x.png
+    - assets/images/characters/animation/frames/visitor/idle_down/
+    - assets/images/characters/animation/frames/visitor/idle_left/
+    - assets/images/characters/animation/frames/visitor/idle_right/
+    - assets/images/characters/animation/frames/visitor/idle_up/
+    - assets/images/characters/animation/frames/visitor/walk_down/
+    - assets/images/characters/animation/frames/visitor/walk_left/
+    - assets/images/characters/animation/frames/visitor/walk_right/
+    - assets/images/characters/animation/frames/visitor/walk_up/
+    - assets/guest_journey/

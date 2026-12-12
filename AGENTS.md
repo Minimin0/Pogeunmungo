@@ -1,11 +1,17 @@
 # 포근문고 개발 규칙
 
 ## 기준 문서 및 범위
-- docs/PRODUCT_SPEC_V2.md를 제품 및 개발 명세의 기준으로 사용한다.
-- Flutter와 Dart는 필수 기술이다. Android를 우선 검증한다.
+- docs/PRODUCT_SPEC_V2.md를 제품 및 개발 명세의 기준으로 사용한다. docs/engineering/FOUNDATION_REVIEW_DECISIONS.md의 합의된 변경 범위가 이전 제안보다 우선하며, 보안·실기기·세부 계약 미검증 사항은 승인된 것으로 간주하지 않는다.
+- Flutter와 Dart는 필수 기술이다. iOS를 우선 검증하고 Android는 향후 호환성 검증 대상으로 둔다.
 - 기술 권장안 및 미확정 사항을 임의로 확정하지 않는다. SDK·패키지 버전은 호환성 검증 후 고정한다.
 - P0를 우선 구현하고, P1/P2는 팀 합의 및 P0 검증 후 진행한다.
 - 기존 디자인 시안은 참고 자료이며 완성된 앱으로 취급하지 않는다.
+
+## UI/UX 디자인 참조
+- UI 구현 전 `docs/design/README.md`, `USER_FLOW_V2.md`, `SCREEN_TRANSITIONS.md`를 확인한다.
+- 화면별 PNG는 디자인 레퍼런스로 사용하며 기존 시안을 임의로 재해석하지 않는다. 공통 디자인 변경은 두 담당자가 검토한다.
+- 전체 화면 PNG를 앱 UI에 배치하지 않는다. 실제 화면은 Flutter 위젯으로 구현하고 배경·캐릭터·가구 등은 독립 에셋으로 사용한다.
+- 제품 정책은 최신 `docs/PRODUCT_SPEC_V2.md`와 `docs/engineering/SECURITY_CONTRACT.md`를 우선한다. P1/P2 기능을 P0에 임의로 포함하지 않는다.
 
 ## 구현
 - Feature-first 구조 및 필요한 범위의 MVVM/Repository를 사용한다.
@@ -27,6 +33,8 @@
 - 기존 팀원의 변경을 임의로 삭제하거나 덮어쓰지 않는다. 강제 푸시를 금지한다.
 - 변경은 작업 범위에 맞게 최소화하고, 공통 인터페이스 변경은 팀과 합의한다.
 - Flutter 초기화 후 dart format, flutter analyze, flutter test를 변경에 맞게 수행한다.
+- iPhone 시뮬레이터와 실기기에서 검증하고 Xcode 빌드·디버깅, 개발용 코드 서명과 설치를 확인한다. 백그라운드 오디오와 AVAudioSession은 실기기에서 검증한다.
+- iOS 앱 빌드와 시연을 산출물로 준비한다. macOS 기반 iOS 빌드 CI를 검토하고 학교의 Android/APK 필수 제출 여부를 확인한다.
 - DB 변경은 마이그레이션으로 관리하고 소유권·RLS 테스트를 추가한다.
 - 실행하지 않은 테스트나 구현하지 않은 기능을 완료했다고 보고하지 않는다.
 - 작업 결과에 변경 파일, 검증 결과, 미확정 사항 및 남은 리스크를 명시한다.
